@@ -86,14 +86,27 @@ namespace RepaPOS.Conector
                     if (deFabrica != "") { t["modelo"] = deFabrica; t["modelo_tecnico"] = deFabrica; }
                 }
                 if (d.Vid == "04E8") LeerModemSamsung(t, d, dispositivos);   // modelo de fábrica, serie e IMEI sin adb
-                AdbEquipo a;
-                if (d.Serial != "" && adb.TryGetValue(d.Serial, out a))
+                AdbEquipo a = null;
+                bool porAdb = false;
+                if (d.Serial == "" || !adb.TryGetValue(d.Serial, out a))
+                {
+                    // sin servidor de adb que lo tenga: se le pregunta directo por USB si tiene la depuración activa
+                    string ruta = AdbUsb.RutaDe(d.Vid, d.Pid, d.Serial);
+                    if (ruta != null)
+                    {
+                        var u = AdbUsb.Leer(ruta);
+                        if (u.Props != null && u.Props.Count > 0) a = AdbEquipo.DesdeUsb(u);
+                        else if (u.Aviso != null) t["aviso"] = u.Aviso;
+                    }
+                }
+                if (a != null)
                 {
                     if (a.Estado == "device")
                     {
+                        porAdb = true;
                         if (a.Modelo != "") t["modelo_tecnico"] = a.Modelo;
                         if (a.Comercial != "") t["modelo"] = a.Comercial;
-                        else if (a.Modelo != "" && (string)t["modelo"] == "") t["modelo"] = a.Modelo;
+                        else if (a.Modelo != "" && ((string)t["modelo"] == "" || sinNombre)) t["modelo"] = a.Modelo;
                         if (a.Marca != "") t["marca"] = a.Marca;
                         if (a.Android != "") t["sistema"] = "Android " + a.Android;
                         if (a.Imei != "" && t["imei"] == null) t["imei"] = a.Imei;
@@ -102,17 +115,17 @@ namespace RepaPOS.Conector
                     else if (a.Estado == "unauthorized")
                         t["aviso"] = "Acepta \"Permitir depuración USB\" en el teléfono para leer el modelo exacto.";
                 }
-                if (d.Serial == "") t["aviso"] = "El teléfono no reportó número de serie por USB. Desbloquéalo y elige \"Transferir archivos\".";
-                // sigue sin el nombre comercial (ni adb que lo dé): se pide desbloquearlo
-                else if (sinNombre && !t.ContainsKey("aviso") && !((string)t["modo"]).Contains("ADB"))
+                if (d.Serial == "" && !porAdb) t["aviso"] = "El teléfono no reportó número de serie por USB. Desbloquéalo y elige \"Transferir archivos\".";
+                // sigue sin el nombre comercial (ni adb que lo dé): se pide desbloquearlo o activar la depuración
+                else if (sinNombre && !t.ContainsKey("aviso") && !porAdb)
                     t["aviso"] = ((string)t["modelo"] != "" ? "Se leyó el modelo de fábrica (" + t["modelo"] + "). " : "")
-                        + "Para el nombre comercial, desbloquea el teléfono, elige \"Transferencia de archivos\" y vuelve a detectar."
+                        + "Para el nombre comercial, desbloquea el teléfono y elige \"Transferencia de archivos\", o activa la depuración USB, y vuelve a detectar."
                         + (t["imei"] == null ? " El IMEI márcalo con *#06#." : "");
-                // sin módem (Samsung) ni adb que lo dé, el IMEI no se puede leer por USB: se marca *#06#
+                // sin módem (Samsung) ni Android viejo, el IMEI no se puede leer por USB: se marca *#06#
                 if (t["imei"] == null && !t.ContainsKey("aviso"))
-                    t["aviso"] = ((string)t["modo"]).Contains("ADB")
-                        ? "Este Android no deja leer el IMEI por USB (Android 10 o más nuevo): márcalo con *#06# y escríbelo."
-                        : "El IMEI de esta marca no se puede leer por MTP: márcalo con *#06# y escríbelo (o activa la depuración USB para intentarlo).";
+                    t["aviso"] = porAdb
+                        ? "Este Android no deja leer el IMEI por USB (Android 10 o más nuevo, sin root): márcalo con *#06# y escríbelo."
+                        : "El IMEI de esta marca no se puede leer por MTP: márcalo con *#06# y escríbelo.";
                 resultado.Add(t);
             }
 
@@ -345,7 +358,9 @@ namespace RepaPOS.Conector
                         if (props == null || props.Length == 0 || props[0]["Data"] == null) return "";
                         string v = props[0]["Data"].ToString().Trim();
                         // descriptores genéricos que no dicen el modelo ("SAMSUNG_Android", "MTP", "Mi", "Xiaomi"…)
-                        if (v.Length < 3 || Regex.IsMatch(v, @"android|\bmtp\b|composite|\badb\b|^usb|^(xiaomi|motorola|mi|redmi|poco|generic)$", RegexOptions.IgnoreCase)) return "";
+                        if (v.Length < 3 || Regex.IsMatch(v, @"android|\bmtp\b|composite|\badb\b|^usb|^(xiaomi|motorola|mi|redmi|poco|generic|oppo|realme|vivo)$", RegexOptions.IgnoreCase)) return "";
+                        // OPPO, Realme y otros con Qualcomm mandan la placa, no el modelo ("KHAJE-QRD_CID:043A_SN:7CBD110D")
+                        if (Regex.IsMatch(v, @"_SN:|CID:|-QRD|-IDP|-MTP\b", RegexOptions.IgnoreCase)) return "";
                         return v;
                     }
                 }
@@ -443,17 +458,7 @@ namespace RepaPOS.Conector
                 if (a.Estado == "device")
                 {
                     string serie = m.Groups[1].Value;
-                    a.Marca = Titulo(Prop(serie, "ro.product.brand"));
-                    a.Android = Prop(serie, "ro.build.version.release");
-                    // nombre comercial (Samsung, Xiaomi y otros lo guardan en alguna de estas)
-                    foreach (var clave in new[] { "ro.product.marketname", "ro.product.vendor.marketname", "ro.vendor.oplus.market.name",
-                        "ro.oppo.market.name", "ro.vivo.market.name", "ro.config.marketing_name", "ro.vendor.product.display" })
-                    {
-                        a.Comercial = Prop(serie, clave);
-                        if (a.Comercial != "") break;
-                    }
-                    string modelo = Prop(serie, "ro.product.model");
-                    if (modelo != "") a.Modelo = modelo;
+                    a.Llenar(clave => Prop(serie, clave));
                     a.Imei = LeerImei(serie);
                 }
                 r[m.Groups[1].Value] = a;
@@ -461,30 +466,74 @@ namespace RepaPOS.Conector
             return r;
         }
 
+        // nombre comercial (Samsung, Xiaomi, OPPO, Realme, Vivo… lo guardan en alguna de estas)
+        static readonly string[] ClavesComercial = { "ro.product.marketname", "ro.product.vendor.marketname", "ro.vendor.oplus.market.name",
+            "ro.oppo.market.name", "ro.vendor.oplus.market.enname", "ro.vivo.market.name", "ro.config.marketing_name",
+            "ro.product.odm.marketname", "ro.vendor.product.display" };
+
+        /// <summary>Marca, modelo, nombre comercial y Android a partir de las propiedades del sistema.</summary>
+        public void Llenar(Func<string, string> prop)
+        {
+            Marca = Titulo(prop("ro.product.brand") ?? "");
+            Android = prop("ro.build.version.release") ?? "";
+            foreach (var clave in ClavesComercial)
+            {
+                Comercial = (prop(clave) ?? "").Trim();
+                if (Comercial != "") break;
+            }
+            string modelo = (prop("ro.product.model") ?? "").Trim();
+            if (modelo != "") Modelo = modelo;
+            // OPPO, Realme y OnePlus a veces ponen el modelo de fábrica (CPH2387) en ro.product.name / odm
+            if (Modelo == "") Modelo = (prop("ro.product.odm.model") ?? "").Trim();
+            if (Marca.Equals("Oppo", StringComparison.OrdinalIgnoreCase)) Marca = "Oppo";
+            if (Marca.Equals("Realme", StringComparison.OrdinalIgnoreCase)) Marca = "Realme";
+        }
+
+        /// <summary>Lo mismo pero leyendo el teléfono directo por USB (sin servidor de adb).</summary>
+        public static AdbEquipo DesdeUsb(AdbUsb.Resultado r)
+        {
+            var a = new AdbEquipo { Estado = "device" };
+            string v;
+            a.Llenar(clave => r.Props.TryGetValue(clave, out v) ? v : "");
+            if (r.Imei != "") a.Imei = r.Imei;
+            else
+                foreach (var clave in ClavesImei)
+                    if (r.Props.TryGetValue(clave, out v) && EsImei(v)) { a.Imei = v; break; }
+            return a;
+        }
+
         /// <summary>
         /// El IMEI por adb, en lo posible: algunos modelos lo dejan en propiedades del sistema y los Android viejos
         /// (hasta 9) lo dan con "service call iphonesubinfo". Android 10+ lo bloquea sin root: entonces queda vacío.
         /// Solo se acepta un número de 15 dígitos que pase la verificación de Luhn (nunca uno inventado).
         /// </summary>
+        static readonly string[] ClavesImei = { "persist.radio.imei", "ro.gsm.imei", "ro.ril.oem.imei", "persist.sys.imei", "ril.imei", "persist.radio.imei1", "vendor.ril.imei" };
+        public static readonly string[] ComandosImei = { "service call iphonesubinfo 1 s16 com.android.shell", "service call iphonesubinfo 1", "service call iphonesubinfo 3 i32 0 s16 com.android.shell" };
+
         static string LeerImei(string serie)
         {
-            foreach (var clave in new[] { "persist.radio.imei", "ro.gsm.imei", "ro.ril.oem.imei", "persist.sys.imei", "ril.imei", "persist.radio.imei1", "vendor.ril.imei" })
+            foreach (var clave in ClavesImei)
             {
                 string v = Prop(serie, clave);
                 if (EsImei(v)) return v;
             }
-            foreach (var cmd in new[] { "service call iphonesubinfo 1 s16 com.android.shell", "service call iphonesubinfo 1", "service call iphonesubinfo 3 i32 0 s16 com.android.shell" })
+            foreach (var cmd in ComandosImei)
             {
-                string salida = Servidor.Shell(serie, cmd) ?? "";
-                // "Result: Parcel(0x00000000: 00000000 0000000f 00350033 '........3.5.9.3.')": los dígitos van entre comillas
-                var sb = new StringBuilder();
-                foreach (Match q in Regex.Matches(salida, @"'([^']*)'"))
-                    foreach (char ch in q.Groups[1].Value)
-                        if (char.IsDigit(ch)) sb.Append(ch);
-                string digitos = sb.ToString();
-                if (digitos.Length >= 15 && EsImei(digitos.Substring(0, 15))) return digitos.Substring(0, 15);
+                string imei = ImeiDeParcel(Servidor.Shell(serie, cmd));
+                if (imei != "") return imei;
             }
             return "";
+        }
+
+        /// <summary>"Result: Parcel(0x00000000: 00000000 0000000f 00350033 '........3.5.9.3.')": los dígitos van entre comillas.</summary>
+        public static string ImeiDeParcel(string salida)
+        {
+            var sb = new StringBuilder();
+            foreach (Match q in Regex.Matches(salida ?? "", @"'([^']*)'"))
+                foreach (char ch in q.Groups[1].Value)
+                    if (char.IsDigit(ch)) sb.Append(ch);
+            string digitos = sb.ToString();
+            return digitos.Length >= 15 && EsImei(digitos.Substring(0, 15)) ? digitos.Substring(0, 15) : "";
         }
 
         public static bool EsImei(string v)
