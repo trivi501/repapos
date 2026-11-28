@@ -2087,3 +2087,28 @@ app-grafica-barras {
   padding: 0.5rem 0.75rem;
   color: var(--color-text-muted);
 }
+
+/* Vista previa de un mensaje de WhatsApp antes de enviarlo */
+.modal-vista-wa {
+  max-width: 32rem;
+  width: 100%;
+}
+
+.burbuja-wa {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px 8px 8px 0;
+  background: #dcf8c6;
+  color: #111b21;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='dark'] .burbuja-wa {
+  background: #005c4b;
+  color: #e9edef;
+}

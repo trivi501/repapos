@@ -93,7 +93,7 @@
     <span>
       <b>{{ c.nombre }}</b> debe <b>{{ c.debe | dinero }}</b> de {{ c.telefonos }} {{ c.telefonos === 1 ? 'teléfono entregado' : 'teléfonos entregados' }}{{ c.a_pagar < c.debe ? ' (' + (c.a_pagar | dinero) + ' quitando su saldo a favor)' : '' }}.
     </span>
-    <a class="btn btn-whatsapp btn-sm" [href]="c.url" target="_blank" rel="noopener">📲 Enviar saldo por WhatsApp</a>
+    <button class="btn btn-whatsapp btn-sm" type="button" (click)="previsualizarSaldo(c)">📲 Enviar saldo por WhatsApp</button>
     @if (!c.tiene_whatsapp) {
       <small class="tenue">No tiene WhatsApp guardado: elegirás el contacto al abrir WhatsApp.</small>
     }
@@ -218,6 +218,35 @@
     @if (auth.tienePermiso('telefonos.eliminar')) {
       <button class="menu-item peligro" (click)="abrirFormulario(m.t.id, true)">🗑️ Eliminar…</button>
     }
+  </div>
+}
+
+@if (vistaSaldo(); as v) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? vistaSaldo.set(null) : null">
+    <div class="modal modal-vista-wa" role="dialog" aria-modal="true" aria-labelledby="titulo-vista-wa" (keydown.escape)="vistaSaldo.set(null)">
+      <div class="modal-header">
+        <h2 id="titulo-vista-wa">📲 Saldo de {{ v.nombre }}</h2>
+        <button class="btn btn-secondary" type="button" (click)="vistaSaldo.set(null)" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="tenue">Así le va a llegar el mensaje{{ v.numero ? ' al ' + v.numero : '' }}. Puedes cambiarlo antes de enviarlo.</p>
+      @if (editandoSaldo()) {
+        <div class="form-field">
+          <label for="texto-saldo-wa">Mensaje</label>
+          <textarea id="texto-saldo-wa" rows="12" [(ngModel)]="v.texto"></textarea>
+          <span class="ayuda">*texto* sale en negritas en WhatsApp.</span>
+        </div>
+      } @else {
+        <div class="burbuja-wa" [innerHTML]="formatoWhatsapp(v.texto)"></div>
+      }
+      @if (!v.numero) {
+        <p class="ayuda">No tiene WhatsApp guardado: elegirás el contacto al abrir WhatsApp.</p>
+      }
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" (click)="editandoSaldo.set(!editandoSaldo())">{{ editandoSaldo() ? '👁️ Ver cómo queda' : '✏️ Editar mensaje' }}</button>
+        <button class="btn btn-secondary" type="button" (click)="copiarSaldo(v.texto)">📋 Copiar</button>
+        <a class="btn btn-whatsapp" [href]="enlaceWhatsapp(v)" target="_blank" rel="noopener" (click)="vistaSaldo.set(null)">📲 Enviar por WhatsApp</a>
+      </div>
+    </div>
   </div>
 }
 

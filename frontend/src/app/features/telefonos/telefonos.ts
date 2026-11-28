@@ -306,6 +306,36 @@ export class Telefonos implements OnInit {
     this.accion(t, 'entregado');
   }
 
+  // ---- "Enviar saldo por WhatsApp": primero se ve (y se puede cambiar) el mensaje
+  readonly vistaSaldo = signal<{ nombre: string; numero: string; texto: string } | null>(null);
+  readonly editandoSaldo = signal(false);
+
+  previsualizarSaldo(c: Cuenta): void {
+    const url = new URL(c.url);
+    this.editandoSaldo.set(false);
+    this.vistaSaldo.set({ nombre: c.nombre, numero: url.pathname.replace(/\D/g, ''), texto: url.searchParams.get('text') ?? '' });
+  }
+
+  enlaceWhatsapp(v: { numero: string; texto: string }): string {
+    return `https://wa.me/${v.numero}?text=${encodeURIComponent(v.texto)}`;
+  }
+
+  /** Como se ve en WhatsApp: *negritas*, _cursiva_ y saltos de línea. */
+  formatoWhatsapp(texto: string): string {
+    return texto
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+      .replace(/(^|\s)_([^_\n]+)_/g, '$1<em>$2</em>')
+      .replace(/\n/g, '<br>');
+  }
+
+  copiarSaldo(texto: string): void {
+    navigator.clipboard.writeText(texto).then(
+      () => this.avisos.ok('Mensaje copiado.'),
+      () => this.avisos.fallo('No se pudo copiar el mensaje.'),
+    );
+  }
+
   // ---- "Abonar a locatario": un monto que se descuenta de sus trabajos ya hechos, con forma de pago y nota
   readonly abonoLocatario = signal<{ inicial: number | null } | null>(null);
 
