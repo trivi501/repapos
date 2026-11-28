@@ -92,7 +92,7 @@ class Telefono extends Model
     }
 
     /** Cambia lo pagado y registra la diferencia como cobro en la caja de hoy. */
-    public function cambiarPagado(float $nuevo, string $concepto): void
+    public function cambiarPagado(float $nuevo, string $concepto, ?string $metodo = null): void
     {
         $diferencia = round($nuevo - (float) $this->pagado, 2);
         $this->pagado = $nuevo;
@@ -106,7 +106,7 @@ class Telefono extends Model
                 'concepto' => $diferencia > 0 ? $concepto : 'Corrección (se restó)',
                 'monto' => $diferencia,
                 'user_id' => auth()->id(),
-            ]);
+            ] + ($metodo ? ['metodo' => $metodo] : []));
             $pago->taller_id = $this->taller_id;
             $pago->sucursal_id = $this->sucursal_id;
             $pago->save();

@@ -4,6 +4,9 @@
     @if (auth.tienePermiso('telefonos.crear')) {
       <button class="btn btn-primary" type="button" (click)="abrirFormulario(null)">+ Alta de teléfono</button>
     }
+    @if (auth.tienePermiso('telefonos.cobrar')) {
+      <button class="btn btn-secondary" type="button" (click)="abrirAbonoLocatario()">💵 Abonar a locatario</button>
+    }
     <button class="btn btn-secondary" (click)="exportar()">Exportar a Excel</button>
   </div>
 </div>
@@ -207,6 +210,7 @@
       @if (m.t.saldo > 0) {
         <button class="menu-item" (click)="liquidar(m.t)">💲 Liquidar {{ m.t.saldo | dinero }}</button>
       }
+      <button class="menu-item" (click)="abrirAbonoLocatario(m.t.locatario_id)">💵 Abonar a {{ m.t.locatario?.nombre }} (a sus trabajos hechos)…</button>
     }
     @if (m.t.aviso_url) {
       <a class="menu-item" [href]="m.t.aviso_url" target="_blank" rel="noopener" (click)="menu.set(null)">💬 {{ m.t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp' }}</a>
@@ -215,6 +219,10 @@
       <button class="menu-item peligro" (click)="abrirFormulario(m.t.id, true)">🗑️ Eliminar…</button>
     }
   </div>
+}
+
+@if (abonoLocatario(); as a) {
+  <app-abono-locatario [locatarios]="locatarios()" [inicial]="a.inicial" (cerrar)="abonoLocatario.set(null)" (abonado)="cargar()" />
 }
 
 @if (formulario(); as f) {

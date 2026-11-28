@@ -13,6 +13,7 @@ import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detectar-usb/detectar-usb';
 import { DialogoService } from '../../core/services/dialogo.service';
 import { textoPlan, type Elegido } from '../saldos/saldo-plan';
+import { AbonoLocatario } from './abono-locatario';
 
 export interface Telefono {
   id: number;
@@ -67,7 +68,7 @@ interface Cuenta {
 
 @Component({
   selector: 'app-telefonos',
-  imports: [TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb],
+  imports: [TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario],
   templateUrl: './telefonos.html',
   // tabla compacta: caben más teléfonos en pantalla sin desplazarse a los lados
   styles: `
@@ -303,6 +304,14 @@ export class Telefonos implements OnInit {
     this.menu.set(null);
     if (pregunta && !await this.dialogo.confirmar(pregunta)) return;
     this.accion(t, 'entregado');
+  }
+
+  // ---- "Abonar a locatario": un monto que se descuenta de sus trabajos ya hechos, con forma de pago y nota
+  readonly abonoLocatario = signal<{ inicial: number | null } | null>(null);
+
+  abrirAbonoLocatario(locatarioId: number | null = null): void {
+    this.menu.set(null);
+    this.abonoLocatario.set({ inicial: locatarioId ?? (this.filtros.locatario ? Number(this.filtros.locatario) : null) });
   }
 
   abonar(t: Telefono): void {

@@ -980,6 +980,39 @@ class RepaposTest extends TestCase
         $this->postJson("/api/ordenes/{$normal['id']}/accion", ['accion' => 'estatus', 'estado' => 'rechazado', 'motivo' => 'x'])->assertUnprocessable();
     }
 
+    public function test_abonar_a_locatario_reparte_en_trabajos_hechos_con_forma_de_pago_y_nota(): void
+    {
+        // entregado más nuevo, listo más viejo, en taller (no cuenta), no quedó (no cuenta)
+        $entregado = $this->telefonoDe($this->adminA, ['fecha_recibido' => '2026-11-05', 'total' => 300, 'pagado' => 0]);
+        $this->postJson("/api/telefonos/{$entregado->id}/accion", ['accion' => 'entregado'])->assertOk();
+        $listo = $this->telefonoDe($this->adminA, ['fecha_recibido' => '2026-11-01', 'total' => 500, 'pagado' => 100, 'resultado' => 'LISTO']);
+        $enTaller = $this->telefonoDe($this->adminA, ['fecha_recibido' => '2026-10-01', 'total' => 900, 'pagado' => 0]);
+        $loc = $entregado->locatario_id;
+
+        $this->getJson("/api/abono-locatario/{$loc}?monto=500")->assertOk()
+            ->assertJsonPath('debe_hechos', 700)->assertJsonPath('trabajos', 2)
+            ->assertJsonPath('plan.0.id', $entregado->id)->assertJsonPath('plan.0.monto', 300)
+            ->assertJsonPath('plan.1.id', $listo->id)->assertJsonPath('plan.1.monto', 200)->assertJsonPath('plan.1.parcial', true);
+
+        $r = $this->postJson("/api/abono-locatario/{$loc}", ['monto' => 800, 'metodo' => 'TRANSFERENCIA', 'nota' => 'BBVA folio 123'])
+            ->assertCreated()
+            ->assertJsonPath('nota_pago.sobrante', 100)
+            ->assertJsonPath('nota_pago.plan.1.queda', 0);
+        $this->assertStringContainsString('BBVA', $r->json('nota_pago.whatsapp'));
+
+        $this->assertEquals(300.0, (float) $entregado->fresh()->pagado);
+        $this->assertEquals(500.0, (float) $listo->fresh()->pagado);
+        $this->assertEquals(0.0, (float) $enTaller->fresh()->pagado);
+        // cada parte entró a la caja con la forma de pago y la nota; el sobrante, como saldo a favor
+        $pagos = Pago::where('locatario_id', $loc)->where('concepto', 'like', '%BBVA folio 123%')->get();
+        $this->assertCount(3, $pagos);
+        $this->assertEquals(800.0, (float) $pagos->sum('monto'));
+        $this->assertTrue($pagos->every(fn ($p) => $p->metodo === 'TRANSFERENCIA'));
+        $this->assertEquals(100.0, Locatario::find($loc)->saldoAFavor());
+
+        $this->postJson("/api/abono-locatario/{$loc}", ['monto' => 50])->assertUnprocessable();
+    }
+
     public function test_plantillas_de_servicio_por_taller(): void
     {
         $this->comoTaller($this->adminA);

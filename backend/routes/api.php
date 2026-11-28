@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TallerController;
+use App\Http\Controllers\AbonoLocatarioController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ConfiguracionController;
@@ -110,6 +111,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('telefonos/{telefono}', [TelefonoController::class, 'show'])->middleware('permission:telefonos.ver');
         Route::post('telefonos', [TelefonoController::class, 'store'])->middleware('permission:telefonos.crear');
         Route::post('telefonos/{telefono}/accion', [TelefonoController::class, 'accion'])->middleware('permission:telefonos.editar|telefonos.cobrar');
+        // abonar a un locatario un monto que se descuenta de sus trabajos ya hechos
+        Route::get('abono-locatario/{locatario}', [AbonoLocatarioController::class, 'plan'])->middleware('permission:telefonos.cobrar');
+        Route::post('abono-locatario/{locatario}', [AbonoLocatarioController::class, 'abonar'])->middleware('permission:telefonos.cobrar');
         Route::put('telefonos/{telefono}', [TelefonoController::class, 'update'])->middleware('permission:telefonos.editar');
         Route::delete('telefonos/{telefono}', [TelefonoController::class, 'destroy'])->middleware('permission:telefonos.eliminar');
 
