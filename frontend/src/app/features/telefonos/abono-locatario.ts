@@ -56,7 +56,7 @@ const METODOS = [
   standalone: true,
   imports: [FormsModule, DineroPipe, FechaPipe],
   template: `
-    <div class="modal-backdrop" (mousedown)="fondo = $event.target === $event.currentTarget" (click)="fondo && $event.target === $event.currentTarget ? cerrar.emit() : null">
+    <div class="modal-backdrop" (mousedown)="alPresionarFondo($event)" (click)="alSoltarFondo($event)">
       <div class="modal modal-abono" role="dialog" aria-modal="true" aria-labelledby="titulo-abono" (keydown.escape)="cerrar.emit()">
         <div class="modal-header">
           <h2 id="titulo-abono">{{ nota() ? '🧾 Nota de abono' : '💵 Abonar a locatario' }}</h2>
@@ -188,6 +188,19 @@ const METODOS = [
 export class AbonoLocatario implements OnInit {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
+
+  /**
+   * Se cierra solo si el clic empieza y termina en el fondo (no al soltar fuera después de seleccionar texto).
+   * Ojo: no devolver false desde un (mousedown): Angular lo toma como preventDefault y los campos ya no
+   * reciben el cursor (por eso no se podía escribir en el monto ni en la nota).
+   */
+  alPresionarFondo(e: MouseEvent): void {
+    this.fondo = e.target === e.currentTarget;
+  }
+
+  alSoltarFondo(e: MouseEvent): void {
+    if (this.fondo && e.target === e.currentTarget) this.cerrar.emit();
+  }
 
   readonly locatarios = input<{ id: number; nombre: string }[]>([]);
   /** Locatario ya elegido (desde el filtro o el clic derecho). */
