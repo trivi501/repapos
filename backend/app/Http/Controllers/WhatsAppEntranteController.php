@@ -23,7 +23,7 @@ use Throwable;
 class WhatsAppEntranteController extends Controller
 {
     /** Máximo de respuestas automáticas a un mismo número por hora (para no ciclarse con otro bot). */
-    private const POR_HORA = 10;
+    private const POR_HORA = 20;
 
     public function evolution(Request $r, string $token)
     {
@@ -56,6 +56,29 @@ class WhatsAppEntranteController extends Controller
         return response()->json(['ok' => true, 'contestados' => $contestados]);
     }
 
+    /**
+     * Completa el mensaje con lo que ya se habló, para volver a cotizar:
+     * - pidió pantalla del G54 y ahora manda "y moto g84" => pantalla moto g84;
+     * - y ahora pregunta "y la batería" => batería moto g54.
+     * Si así no sale nada seguro pero el mensaje solo sí ("control game sir" después de pantallas), se usa el mensaje solo.
+     */
+    private function conLoQueYaDijo(int $tallerId, string $texto, array $res, array $antes): array
+    {
+        $completo = null;
+        if (! $res['pieza'] && $res['modelo'] !== '' && $antes['pieza']) {
+            $completo = "{$antes['pieza']} {$texto}";
+        } elseif ($res['pieza'] && $res['modelo'] === '' && $antes['equipo']) {
+            $completo = "{$texto} {$antes['equipo']}";
+        }
+        if ($completo === null) {
+            return $res;
+        }
+        $otro = Autocontestador::responder($tallerId, $completo);
+        $seguro = fn ($x) => ($x['resultados'][0]['puntos'] ?? 0) >= Autocontestador::SEGURO;
+
+        return $seguro($otro) || ! $seguro($res) ? $otro : $res;
+    }
+
     private function contestar(int $tallerId, array $m): bool
     {
         $key = (array) ($m['key'] ?? []);
@@ -80,26 +103,27 @@ class WhatsAppEntranteController extends Controller
                 return false;
             }
             Cache::put($saludado, true, now()->addHours(12));
-            Cache::put($pendiente, '', now()->addMinutes(30));
+            Cache::put($pendiente, ['pieza' => null, 'equipo' => null], now()->addMinutes(30));
         } else {
+            // de qué se está hablando (30 minutos): la última pieza y el último equipo que pidió
             $antes = Cache::get($pendiente);
-            if (! $res['pieza'] && $antes !== null) {
-                // ya lo saludamos o le pedimos el modelo: "moto g54" completa la plática
-                $res = Autocontestador::responder($tallerId, trim("{$antes} {$texto}"));
+            $platica = is_array($antes) || $antes !== null;
+            $antes = is_array($antes) ? $antes : ['pieza' => null, 'equipo' => null];
+            if ($platica) {
+                $res = $this->conLoQueYaDijo($tallerId, $texto, $res, $antes);
             }
-            // contesta si pregunta por una pieza, si manda su modelo después del saludo, o si manda directo
-            // un modelo que tenemos en inventario ("moto g54", "tienes de samsung a32"); lo demás, una persona
+            // contesta si pregunta por una pieza, si ya está en plática y manda otro modelo, o si manda directo
+            // algo que tenemos en inventario ("moto g54", "game sir"); lo demás lo contesta una persona
             $contesta = $res['pieza'] || ($res['modelo'] !== ''
-                && ($antes !== null || (($res['resultados'][0]['puntos'] ?? 0) >= Autocontestador::SEGURO
-                    && BuscadorPiezas::palabrasUtiles($texto) <= 4)));
+                && ($platica || (($res['resultados'][0]['puntos'] ?? 0) >= Autocontestador::SEGURO
+                    && BuscadorPiezas::palabrasUtiles($texto) <= 6)));
             if (! $contesta) {
                 return false;
             }
-            if ($res['vago']) {
-                Cache::put($pendiente, trim("{$antes} {$texto}"), now()->addMinutes(30));
-            } else {
-                Cache::forget($pendiente);
-            }
+            Cache::put($pendiente, [
+                'pieza' => $res['pieza'] ?? $antes['pieza'],
+                'equipo' => $res['modelo'] !== '' ? trim(($res['marca'] ?? '').' '.$res['modelo']) : $antes['equipo'],
+            ], now()->addMinutes(30));
         }
 
         $limite = "autocontestador-envios:{$tallerId}:{$numero}";

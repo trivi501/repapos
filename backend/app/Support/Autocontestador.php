@@ -37,12 +37,12 @@ class Autocontestador
     {
         $conPrecio ??= Ajuste::valorDe($tallerId, self::PRECIO, '1') === '1';
         $productos = Producto::withoutGlobalScopes()->where('taller_id', $tallerId)
-            ->get(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos', 'precio']);
+            ->get(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos', 'calidad', 'precio']);
         $existencias = Existencia::withoutGlobalScopes()->where('taller_id', $tallerId)->where('cantidad', '>', 0)
             ->get(['producto_id', 'sucursal_id', 'cantidad'])->groupBy('producto_id');
         $sucursales = Sucursal::withoutGlobalScopes()->where('taller_id', $tallerId)->pluck('nombre', 'id');
 
-        $busqueda = (new BuscadorPiezas($productos->map->only(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos'])))
+        $busqueda = (new BuscadorPiezas($productos->map->only(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos', 'calidad'])))
             ->buscar($mensaje, 8);
         $porId = $productos->keyBy('id');
         $resultados = array_map(function ($r) use ($porId, $existencias, $sucursales) {
@@ -50,7 +50,7 @@ class Autocontestador
             $ex = $existencias->get($p->id, collect());
 
             return [
-                'id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'precio' => (float) $p->precio,
+                'id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'calidad' => (string) $p->calidad, 'precio' => (float) $p->precio,
                 'hay' => (int) $ex->sum('cantidad'), 'puntos' => $r['puntos'], 'nivel' => $r['nivel'],
                 'sucursales' => $ex->map(fn ($e) => ['nombre' => $sucursales[$e->sucursal_id] ?? '', 'cantidad' => $e->cantidad])->values(),
             ];
@@ -78,7 +78,7 @@ class Autocontestador
         $pedido = trim(($b['pieza'] ? self::PIEZA[$b['pieza']].' ' : '').($b['marca'] ? ucfirst($b['marca']).' ' : '').mb_strtoupper($b['modelo']));
         $seguros = array_values(array_filter($resultados, fn ($r) => $r['puntos'] >= self::SEGURO));
         $linea = function ($r) use ($conPrecio, $variasSucursales) {
-            $t = "• {$r['nombre']}";
+            $t = "• {$r['nombre']}".($r['calidad'] !== '' && ! str_contains(mb_strtolower($r['nombre']), mb_strtolower($r['calidad'])) ? " ({$r['calidad']})" : '');
             if ($r['hay'] > 0) {
                 $t .= " — {$r['hay']} disponible".($r['hay'] === 1 ? '' : 's');
                 if ($variasSucursales && count($r['sucursales'])) {
@@ -100,11 +100,15 @@ class Autocontestador
 
             return "Por ahora no tenemos en existencia: *{$seguros[0]['nombre']}* ❌\n¿Quieres que te avisemos cuando llegue?{$firma}";
         }
+        // el modelo técnico solo sirve para piezas de celular; para un accesorio se piden más datos
+        $masDatos = $b['pieza'] || $b['marca']
+            ? 'mándame tu modelo técnico (viene en Ajustes > Acerca del teléfono, ej. XT2343-1)'
+            : 'mándame más datos (marca, modelo o una foto)';
         if ($resultados) {
             return "No encontré exactamente {$pedido}, pero tengo algo parecido:\n".implode("\n", array_map($linea, array_slice($resultados, 0, 4)))
-                ."\n¿Es para alguno de estos? Si no, mándame tu modelo técnico (Ajustes > Acerca del teléfono).{$firma}";
+                ."\n¿Es alguno de estos? Si no, {$masDatos}.{$firma}";
         }
 
-        return "No tenemos registrada {$pedido} ❌\nMándame tu modelo técnico (viene en Ajustes > Acerca del teléfono, ej. XT2343-1) y lo revisamos.{$firma}";
+        return "No encontré {$pedido} en el inventario ❌\nSi quieres, {$masDatos} y lo revisamos.{$firma}";
     }
 }

@@ -136,6 +136,7 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // inventario
+        Route::get('inventario-mas-vendidos', [InventarioController::class, 'masVendidos'])->middleware('permission:inventario.ver');
         Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
         Route::get('autocontestador', [AutocontestadorController::class, 'show'])->middleware('permission:inventario.ver');
         Route::put('autocontestador', [AutocontestadorController::class, 'update'])->middleware('permission:configuracion.editar');

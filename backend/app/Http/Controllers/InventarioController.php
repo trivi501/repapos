@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Movimiento;
 use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Support\Autocontestador;
@@ -22,7 +23,7 @@ class InventarioController extends Controller
             ->get();
         // búsqueda aproximada: "moto g54" = "MOTOROLA G54", sin importar acentos ni faltas; lo más parecido primero
         if ($r->filled('q')) {
-            $ids = (new BuscadorPiezas($productos->map->only(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos'])))->filtrar((string) $r->input('q'));
+            $ids = (new BuscadorPiezas($productos->map->only(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos', 'calidad'])))->filtrar((string) $r->input('q'));
             $orden = array_flip($ids);
             $productos = $productos->filter(fn ($p) => isset($orden[$p->id]))->sortBy(fn ($p) => $orden[$p->id])->values();
         }
@@ -59,6 +60,7 @@ class InventarioController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'categoria' => ['nullable', 'string', 'max:100'],
             'marca' => ['nullable', 'string', 'max:60'],
+            'calidad' => ['nullable', 'string', 'max:40'],
             'modelos' => ['nullable', 'string', 'max:500'],
             'costo' => ['required', 'numeric', 'min:0'],
             'precio' => ['required', 'numeric', 'min:0'],
@@ -72,7 +74,7 @@ class InventarioController extends Controller
     {
         return [
             'codigo' => trim($d['codigo'] ?? ''), 'nombre' => trim($d['nombre']), 'categoria' => trim($d['categoria'] ?? ''),
-            'marca' => trim($d['marca'] ?? ''), 'modelos' => trim($d['modelos'] ?? ''),
+            'marca' => trim($d['marca'] ?? ''), 'modelos' => trim($d['modelos'] ?? ''), 'calidad' => trim($d['calidad'] ?? ''),
             'costo' => $d['costo'], 'precio' => $d['precio'], 'precio_locatario' => $d['precio_locatario'] ?? null, 'minimo' => $d['minimo'],
         ];
     }
@@ -141,6 +143,36 @@ class InventarioController extends Controller
         }
 
         return response()->json(['message' => $msg]);
+    }
+
+    /**
+     * Lo que más sale en esta sucursal (vendido en mostrador más usado en reparaciones), de una categoría,
+     * en los últimos días. Las devoluciones y cancelaciones se restan.
+     */
+    public function masVendidos(Request $r)
+    {
+        $d = $r->validate(['dias' => ['nullable', 'integer', 'in:7,30,90'], 'categoria' => ['nullable', 'string', 'max:100']]);
+        $dias = (int) ($d['dias'] ?? 30);
+        $categoria = trim($d['categoria'] ?? 'Pantallas');
+
+        $ventas = [Movimiento::VENTA, Movimiento::DEVOLUCION, Movimiento::CANCELACION];
+        $filas = Movimiento::query()
+            ->join('productos', 'productos.id', '=', 'movimientos.producto_id')
+            ->where('movimientos.created_at', '>=', now()->subDays($dias)->startOfDay())
+            ->whereIn('movimientos.tipo', [...$ventas, Movimiento::REPARACION])
+            ->when($categoria !== '', fn ($q) => $q->where('productos.categoria', $categoria))
+            ->groupBy('movimientos.producto_id', 'productos.nombre', 'productos.calidad')
+            ->selectRaw('movimientos.producto_id as id, productos.nombre, productos.calidad')
+            ->selectRaw('-SUM(CASE WHEN movimientos.tipo IN (?, ?, ?) THEN movimientos.cantidad ELSE 0 END) as mostrador', $ventas)
+            ->selectRaw('-SUM(CASE WHEN movimientos.tipo = ? THEN movimientos.cantidad ELSE 0 END) as reparaciones', [Movimiento::REPARACION])
+            ->get()
+            ->map(fn ($f) => ['id' => $f->id, 'nombre' => $f->nombre, 'calidad' => (string) $f->calidad,
+                'mostrador' => (int) $f->mostrador, 'reparaciones' => (int) $f->reparaciones,
+                'total' => (int) $f->mostrador + (int) $f->reparaciones])
+            ->filter(fn ($f) => $f['total'] > 0)
+            ->sortByDesc('total')->take(10)->values();
+
+        return response()->json(['dias' => $dias, 'categoria' => $categoria, 'productos' => $filas]);
     }
 
     public function kardex(Producto $producto)

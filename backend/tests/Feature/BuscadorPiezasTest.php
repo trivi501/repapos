@@ -26,6 +26,7 @@ class BuscadorPiezasTest extends TestCase
         ['id' => 5, 'codigo' => '', 'nombre' => 'Pantalla iPhone 13 Pro Max', 'categoria' => 'Pantallas', 'marca' => '', 'modelos' => ''],
         ['id' => 6, 'codigo' => '', 'nombre' => 'Pantalla iPhone 13', 'categoria' => 'Pantallas', 'marca' => '', 'modelos' => ''],
         ['id' => 7, 'codigo' => '', 'nombre' => 'Centro de carga Redmi Note 12', 'categoria' => 'Centros de carga', 'marca' => 'Xiaomi', 'modelos' => ''],
+        ['id' => 8, 'codigo' => '', 'nombre' => 'CONTROL GAME SIR TARANTULA 8K', 'categoria' => 'Accesorios', 'marca' => '', 'modelos' => ''],
     ];
 
     private function ids(string $consulta): array
@@ -67,6 +68,17 @@ class BuscadorPiezasTest extends TestCase
     {
         $this->assertSame([2], $this->ids('bateria g54'));           // no ofrece la pantalla
         $this->assertSame([], $this->ids('pantalla samsung g54'));   // G54 de otra marca
+    }
+
+    public function test_accesorios_por_palabras_aunque_no_sean_marca_y_modelo(): void
+    {
+        foreach (['tiernes control game sir', 'GAME SIR', 'gamesir', 'controles gamesir', 'tienes el tarantula'] as $q) {
+            $this->assertSame([8], $this->ids($q), $q);
+        }
+        // otro control: solo como parecido, no como "sí tenemos"
+        $r = (new BuscadorPiezas(self::CATALOGO))->buscar('control xbox')['resultados'];
+        $this->assertSame('parecido', $r[0]['nivel']);
+        $this->assertLessThan(0.85, $r[0]['puntos']);
     }
 
     public function test_sin_modelo_es_una_pregunta_vaga(): void
@@ -194,6 +206,35 @@ class BuscadorPiezasTest extends TestCase
         // directo, sin saludo ni signos
         $this->assertSame(1, $llega('tienen pantalla moto g54', ['remoteJid' => '5215555556666@s.whatsapp.net']));
         $this->assertSame(1, $llega('moto g54', ['remoteJid' => '5215577778888@s.whatsapp.net']));
+        // accesorios: directo (con faltas) y después del saludo
+        $this->pieza('CONTROL GAME SIR TARANTULA 8K', 1, ['categoria' => 'Accesorios', 'precio' => 1700]);
+        $this->assertSame(1, $llega('tiernes control game sir', ['remoteJid' => '5215512121212@s.whatsapp.net']));
+        Http::assertSent(fn (PeticionHttp $p) => str_contains($p->url(), '/message/sendText/') && $p['number'] === '5215512121212' && str_contains($p['text'], 'Sí tenemos') && str_contains($p['text'], 'TARANTULA'));
+        $gamer = ['remoteJid' => '5215513131313@s.whatsapp.net'];
+        $this->assertSame(1, $llega('HOLA', $gamer));
+        $this->assertSame(1, $llega('GAME SIR', $gamer));
+        Http::assertSent(fn (PeticionHttp $p) => str_contains($p->url(), '/message/sendText/') && $p['number'] === '5215513131313' && str_contains($p['text'], 'Sí tenemos'));
+        // en la misma plática puede mandar otro modelo u otra pieza y se vuelve a cotizar
+        $this->pieza('Batería Moto G54', 4, ['categoria' => 'Baterías', 'marca' => 'Motorola', 'precio' => 300]);
+        $this->pieza('Pantalla Samsung A32', 1, ['marca' => 'Samsung']);
+        $cliente = ['remoteJid' => '5215514141414@s.whatsapp.net'];
+        $ultimo = function () {
+            $p = collect(Http::recorded())->map(fn ($x) => $x[0])->filter(fn ($p) => str_contains($p->url(), '/message/sendText/'))->last();
+
+            return $p['text'];
+        };
+        $this->assertSame(1, $llega('pantalla moto g54', $cliente));
+        $this->assertStringContainsString('Pantalla Moto G54', $ultimo());
+        $this->assertSame(1, $llega('y la de samsung a32', $cliente));      // otro modelo: pantalla de A32
+        $this->assertStringContainsString('Pantalla Samsung A32', $ultimo());
+        $this->assertSame(1, $llega('moto g84', $cliente));                 // modelo que no hay: lo dice
+        $this->assertStringContainsString('No encontré', $ultimo());
+        $this->assertStringContainsString('pantalla', $ultimo());
+        $this->assertSame(1, $llega('moto g54', $cliente));
+        $this->assertSame(1, $llega('y bateria?', $cliente));               // otra pieza para el mismo modelo
+        $this->assertStringContainsString('Batería Moto G54', $ultimo());
+        $this->assertSame(1, $llega('game sir', $cliente));                 // cambia de tema: se busca solo
+        $this->assertStringContainsString('TARANTULA', $ultimo());
         // un modelo en medio de otra plática no se contesta
         $this->assertSame(0, $llega('mi moto g54 no prende', ['remoteJid' => '5215599990000@s.whatsapp.net']));
 
@@ -201,6 +242,36 @@ class BuscadorPiezasTest extends TestCase
         $this->postJson('/api/whatsapp/evolution/'.str_repeat('x', 32), ['event' => 'messages.upsert'])->assertNotFound();
         $this->putJson('/api/autocontestador', ['precio' => true, 'publico' => false, 'whatsapp' => false])->assertOk()->assertJsonPath('whatsapp', false);
         $this->assertSame(0, $llega('pantalla moto g54'));
+    }
+
+    public function test_calidad_de_la_pieza_y_pantallas_mas_vendidas_del_mes(): void
+    {
+        $this->admin();
+        $oled = $this->pieza('Pantalla Moto G54', 10, ['marca' => 'Motorola', 'calidad' => 'OLED', 'precio' => 900]);
+        $incell = $this->pieza('Pantalla Moto G54', 10, ['marca' => 'Motorola', 'calidad' => 'Incell', 'precio' => 550]);
+        $a32 = $this->pieza('Pantalla Samsung A32', 10, ['calidad' => 'Original']);
+        $bateria = $this->pieza('Batería Moto G54', 10, ['categoria' => 'Baterías']);
+
+        // el cliente ve las dos calidades con su precio
+        $texto = $this->getJson('/api/inventario-buscar?q='.urlencode('pantalla moto g54'))->assertOk()->json('texto');
+        $this->assertStringContainsString('Pantalla Moto G54 (OLED)', $texto);
+        $this->assertStringContainsString('Pantalla Moto G54 (Incell)', $texto);
+        $this->getJson("/api/inventario/{$oled->id}")->assertJsonPath('calidad', 'OLED');
+
+        // vendidas en mostrador + usadas en reparaciones; las devueltas no cuentan
+        $vender = fn (Producto $p, int $n) => $this->postJson("/api/inventario/{$p->id}/movimiento", ['tipo' => 'venta', 'piezas' => $n])->assertOk();
+        $vender($incell, 3);
+        $vender($oled, 1);
+        $vender($bateria, 5);
+        \App\Support\Inventario::usarEnReparacion($oled, 1, \App\Models\Sucursal::actualId(), 'Orden 1');
+        \App\Support\Inventario::usarEnReparacion($a32, 1, \App\Models\Sucursal::actualId(), 'Orden 2');
+        \App\Support\Inventario::regresarDeReparacion($a32, 1, \App\Models\Sucursal::actualId(), 'Se quitó de la orden');
+
+        $r = $this->getJson('/api/inventario-mas-vendidos')->assertOk();
+        $r->assertJsonPath('categoria', 'Pantallas')->assertJsonPath('dias', 30)->assertJsonCount(2, 'productos');
+        $r->assertJsonPath('productos.0.id', $incell->id)->assertJsonPath('productos.0.total', 3);
+        $r->assertJsonPath('productos.1.calidad', 'OLED')->assertJsonPath('productos.1.mostrador', 1)->assertJsonPath('productos.1.reparaciones', 1);
+        $this->getJson('/api/inventario-mas-vendidos?categoria=Baterías&dias=7')->assertJsonPath('productos.0.total', 5);
     }
 
     public function test_un_modulo_apagado_desaparece_del_menu_y_de_la_api(): void

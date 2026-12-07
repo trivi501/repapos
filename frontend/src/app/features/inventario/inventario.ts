@@ -7,6 +7,16 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe } from '../../shared/ui';
+import { FilaGrafica, GraficaBarras } from '../../shared/graficas';
+
+interface MasVendido {
+  id: number;
+  nombre: string;
+  calidad: string;
+  mostrador: number;
+  reparaciones: number;
+  total: number;
+}
 
 export interface Producto {
   id: number;
@@ -15,6 +25,7 @@ export interface Producto {
   categoria: string;
   marca: string;
   modelos: string;
+  calidad: string;
   costo: string;
   precio: string;
   precio_locatario: string | null;
@@ -32,8 +43,16 @@ interface Datos {
 
 @Component({
   selector: 'app-inventario',
-  imports: [TablaTarjetas, FormsModule, RouterLink, DineroPipe],
+  imports: [TablaTarjetas, FormsModule, RouterLink, DineroPipe, GraficaBarras],
   templateUrl: './inventario.html',
+  styles: `
+    .etiqueta-calidad { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: var(--tint-primary); color: var(--color-primary); }
+    .mas-vendidos { margin-bottom: 1rem; }
+    .mas-vendidos-encabezado { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 0.5rem; }
+    .mas-vendidos-encabezado h2 { margin: 0; }
+    .mas-vendidos-filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .mas-vendidos-filtros select { padding: 0.45rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; }
+  `,
 })
 export class Inventario implements OnInit {
   private readonly api = inject(ApiService);
@@ -49,8 +68,24 @@ export class Inventario implements OnInit {
   ajuste = { piezas: 0 };
   traspaso: { piezas: number; destino: number | null } = { piezas: 1, destino: null };
 
+  /** Gráfica de lo que más sale (por defecto pantallas, últimos 30 días). */
+  readonly vendidos = signal<MasVendido[] | null>(null);
+  vendidosFiltro = { categoria: 'Pantallas', dias: 30 };
+
   ngOnInit(): void {
     this.cargar();
+    this.cargarVendidos();
+  }
+
+  cargarVendidos(): void {
+    this.api.get<{ productos: MasVendido[] }>('inventario-mas-vendidos', this.vendidosFiltro).subscribe({
+      next: (r) => this.vendidos.set(r.productos),
+      error: () => this.vendidos.set([]),
+    });
+  }
+
+  filasVendidos(lista: MasVendido[]): FilaGrafica[] {
+    return lista.map((v) => ({ nombre: v.nombre + (v.calidad ? ' (' + v.calidad + ')' : ''), valor: v.total }));
   }
 
   cargar(): void {

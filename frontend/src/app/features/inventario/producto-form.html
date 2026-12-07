@@ -27,6 +27,16 @@
       <small class="ayuda">Separados por coma: modelo comercial y técnico. El buscador entiende que "moto g54" = "MOTOROLA G54".</small>
     </div>
   </div>
+  <div class="form-field campo-corto">
+    <label for="calidad">Calidad</label>
+    <input id="calidad" name="calidad" list="calidades" placeholder="OLED, Incell, Original..." [(ngModel)]="m.calidad" />
+    <datalist id="calidades">
+      @for (x of calidades; track x) {
+        <option [value]="x"></option>
+      }
+    </datalist>
+    <small class="ayuda">Sobre todo en pantallas. Si tienes el mismo modelo en dos calidades, da de alta una pieza por calidad con su precio.</small>
+  </div>
   <div class="rejilla-3">
     <div class="form-field">
       <label for="categoria">Categoría</label>

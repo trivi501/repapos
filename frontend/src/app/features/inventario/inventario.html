@@ -26,6 +26,35 @@
   <button class="btn btn-secondary" (click)="cargar()">Filtrar</button>
 </div>
 
+<section class="card contenido mas-vendidos">
+  <div class="mas-vendidos-encabezado">
+    <div>
+      <h2>Lo más vendido</h2>
+      <p class="tenue">Piezas vendidas en mostrador más las usadas en reparaciones, en esta sucursal.</p>
+    </div>
+    <div class="mas-vendidos-filtros">
+      <select aria-label="Categoría" [(ngModel)]="vendidosFiltro.categoria" (ngModelChange)="cargarVendidos()">
+        <option value="">Todas</option>
+        @for (c of datos()?.categorias; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+      <select aria-label="Periodo" [(ngModel)]="vendidosFiltro.dias" (ngModelChange)="cargarVendidos()">
+        <option [ngValue]="7">Últimos 7 días</option>
+        <option [ngValue]="30">Último mes</option>
+        <option [ngValue]="90">Últimos 3 meses</option>
+      </select>
+    </div>
+  </div>
+  @if (vendidos(); as v) {
+    @if (v.length) {
+      <app-grafica-barras [filas]="filasVendidos(v)" />
+    } @else {
+      <p class="tenue">Todavía no hay ventas de {{ vendidosFiltro.categoria || 'productos' }} en este periodo.</p>
+    }
+  }
+</section>
+
 @if (datos(); as d) {
   <div class="barra-resumen">
     <span>Productos: {{ d.productos.length }}</span>
@@ -44,7 +73,7 @@
         @for (p of d.productos; track p.id) {
           <tr (contextmenu)="abrirMenu($event, p)" [class.fila-activa]="menu()?.p?.id === p.id">
             <td class="tenue">{{ p.codigo }}</td>
-            <td><strong>{{ p.nombre }}</strong>@if (p.marca || p.modelos) {<br /><small class="tenue">{{ p.marca }}{{ p.marca && p.modelos ? ' · ' : '' }}{{ p.modelos }}</small>}</td>
+            <td><strong>{{ p.nombre }}</strong>@if (p.calidad) { <span class="etiqueta-calidad">{{ p.calidad }}</span>}@if (p.marca || p.modelos) {<br /><small class="tenue">{{ p.marca }}{{ p.marca && p.modelos ? ' · ' : '' }}{{ p.modelos }}</small>}</td>
             <td>{{ p.categoria }}</td>
             <td class="der">{{ p.costo | dinero }}</td>
             <td class="der">{{ p.precio | dinero }}</td>

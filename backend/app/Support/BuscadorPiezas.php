@@ -187,7 +187,7 @@ class BuscadorPiezas
                 $r['marcas'][] = $c;
             } elseif (isset(self::PIEZAS[$c])) {
                 $r['piezas'][] = $c;
-            } elseif (! in_array($c, self::RELLENO, true)) {
+            } elseif (! in_array($c, self::RELLENO, true) && ! static::rellenoConFalta($c)) {
                 $r['modelo'][] = $c;
             }
         }
@@ -195,6 +195,38 @@ class BuscadorPiezas
         $r['piezas'] = array_values(array_unique($r['piezas']));
 
         return $r;
+    }
+
+    /** "tiernes", "tienenn", "nesecito": palabras de la plática con una falta. */
+    private static function rellenoConFalta(string $palabra): bool
+    {
+        if (strlen($palabra) < 5 || preg_match('/[0-9]/', $palabra)) {
+            return false;
+        }
+        foreach (self::RELLENO as $r) {
+            if (strlen($r) >= 5 && levenshtein($palabra, $r) <= 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** ¿La palabra que pidieron viene en el nombre de la pieza? Números exactos; en letras, plurales y una falta. */
+    private static function palabraEn(string $w, array $item): bool
+    {
+        if (preg_match('/[0-9]/', $w)) {
+            return in_array($w, $item['palabras'], true);
+        }
+        foreach ($item['palabras'] as $p) {
+            if ($p === $w || preg_replace('/(es|s)$/', '', $w) === $p || preg_replace('/(es|s)$/', '', $p) === $w
+                || (strlen($w) >= 5 && ! preg_match('/[0-9]/', $p) && levenshtein($w, $p) <= 1)) {
+                return true;
+            }
+        }
+
+        // "gamesir" contra "game sir"
+        return strlen($w) >= 4 && str_contains($item['junto'], $w);
     }
 
     private static function familia(string $marca): string
@@ -235,7 +267,10 @@ class BuscadorPiezas
             'piezas' => $piezas,
             // cada modelo compatible, con y sin espacios
             'frases' => array_map(fn ($f) => ['junto' => implode('', $f), 'palabras' => $f], $frases),
-            'texto' => static::normalizar(implode(' ', [$p['nombre'] ?? '', $p['marca'] ?? '', $p['modelos'] ?? '', $p['categoria'] ?? ''])),
+            'texto' => $texto = static::normalizar(implode(' ', [$p['nombre'] ?? '', $p['marca'] ?? '', $p['modelos'] ?? '', $p['categoria'] ?? '', $p['calidad'] ?? ''])),
+            // para accesorios y todo lo que no es "pieza + modelo" ("control game sir tarantula 8k")
+            'palabras' => array_values(array_unique(array_filter(explode(' ', $texto)))),
+            'junto' => str_replace(' ', '', $texto),
         ];
     }
 
@@ -274,6 +309,17 @@ class BuscadorPiezas
             $puntos = 0.0;
             foreach ($item['frases'] as $f) {
                 $puntos = max($puntos, static::parecido($modelo, $f['junto'], $f['palabras']));
+            }
+            // por palabras (accesorios y nombres que no son "pieza + modelo"), si el modelo no ya decidió:
+            // todas las que pidió vienen en el nombre => es esa; la mitad o más => parecida
+            if ($puntos < 0.5) {
+                $hallo = count(array_filter($q['modelo'], fn ($w) => static::palabraEn($w, $item)));
+                $cuantas = count($q['modelo']);
+                if ($hallo === $cuantas) {
+                    $puntos = 0.9;
+                } elseif ($cuantas >= 2 && $hallo * 2 >= $cuantas) {
+                    $puntos = 0.4 + 0.3 * $hallo / $cuantas;
+                }
             }
             if ($puntos <= 0) {
                 continue;
@@ -368,7 +414,7 @@ class BuscadorPiezas
     /** Cuántas palabras con sentido trae (sin saludos ni relleno). */
     public static function palabrasUtiles(string $texto): int
     {
-        return count(array_filter(explode(' ', static::normalizar($texto)), fn ($p) => $p !== '' && ! in_array($p, self::RELLENO, true)));
+        return count(array_filter(explode(' ', static::normalizar($texto)), fn ($p) => $p !== '' && ! in_array($p, self::RELLENO, true) && ! static::rellenoConFalta($p)));
     }
 
     /**

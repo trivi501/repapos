@@ -12,9 +12,12 @@ class Producto extends Model
 {
     use DelTaller;
 
+    /** Calidades de pantalla más comunes (se puede escribir otra). */
+    public const CALIDADES = ['Original', 'Original con marco', 'OLED', 'Incell', 'TFT', 'AAA', 'Genérica', 'Service Pack'];
+
     public const CATEGORIAS = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
 
-    protected $fillable = ['codigo', 'nombre', 'categoria', 'marca', 'modelos', 'costo', 'precio', 'precio_locatario', 'minimo'];
+    protected $fillable = ['codigo', 'nombre', 'categoria', 'marca', 'modelos', 'calidad', 'costo', 'precio', 'precio_locatario', 'minimo'];
 
     protected function casts(): array
     {

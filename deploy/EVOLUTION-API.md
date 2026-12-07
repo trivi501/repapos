@@ -47,7 +47,7 @@ Con el WhatsApp ya vinculado, RepaPOS puede contestar solo cuando un cliente pre
    (sin `/api`), corre `php artisan config:cache` y vuelve a prender la casilla.
 
 Solo contesta preguntas de piezas; la demás plática la sigue contestando una persona. No contesta en grupos
-ni más de 10 veces por hora al mismo número.
+ni más de 20 veces por hora al mismo número.
 
 ## Si algo falla
 
