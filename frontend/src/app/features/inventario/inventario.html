@@ -61,6 +61,8 @@
     <span>Valor del inventario (a costo): {{ d.valor | dinero }}</span>
     @if (d.bajos) {
       <span class="resaltado">⚠ {{ d.bajos }} con existencia baja</span>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="exportarResurtir()">📊 Excel para resurtir</button>
+      <button class="btn btn-whatsapp btn-sm" type="button" (click)="abrirResurtir()">📲 Mandar lista por WhatsApp</button>
     }
   </div>
 
@@ -131,5 +133,30 @@
       }
     }
     <a class="menu-item" [routerLink]="['/inventario', m.p.id, 'kardex']">Ver movimientos (kárdex)</a>
+  </div>
+}
+
+@if (resurtir(); as r) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? resurtir.set(null) : null">
+    <div class="modal modal-vista-wa" role="dialog" aria-modal="true" aria-labelledby="titulo-resurtir" (keydown.escape)="resurtir.set(null)">
+      <div class="modal-header">
+        <h2 id="titulo-resurtir">📲 Lista para resurtir</h2>
+        <button class="btn btn-secondary" type="button" (click)="resurtir.set(null)" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para tener el doble del mínimo; puedes cambiar el mensaje antes de mandarlo. Costo estimado: {{ r.costo | dinero }}.</p>
+      <div class="form-field">
+        <label for="texto-resurtir">Mensaje</label>
+        <textarea id="texto-resurtir" rows="12" [(ngModel)]="r.texto"></textarea>
+        <span class="ayuda">*texto* sale en negritas en WhatsApp.</span>
+      </div>
+      <div class="form-field">
+        <label for="numero-resurtir">WhatsApp del proveedor (opcional)</label>
+        <input id="numero-resurtir" type="tel" placeholder="Vacío = eliges el contacto al abrir WhatsApp" [(ngModel)]="r.numero" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" (click)="exportarResurtir()">📊 Excel</button>
+        <a class="btn btn-whatsapp" [href]="enlaceResurtir(r)" target="_blank" rel="noopener" (click)="resurtir.set(null)">📲 Enviar por WhatsApp</a>
+      </div>
+    </div>
   </div>
 }

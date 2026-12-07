@@ -175,6 +175,55 @@ class InventarioController extends Controller
         return response()->json(['dias' => $dias, 'categoria' => $categoria, 'productos' => $filas]);
     }
 
+    /**
+     * Piezas que ya llegaron a su mínimo en esta sucursal, con cuántas pedir para quedar en el doble del mínimo.
+     *
+     * @return \Illuminate\Support\Collection<int, array>
+     */
+    private function porResurtir()
+    {
+        return Producto::with('existencia')->where('minimo', '>', 0)->orderBy('categoria')->orderBy('nombre')->get()
+            ->map(function (Producto $p) {
+                $hay = $p->existencia->cantidad ?? 0;
+
+                return ['id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'calidad' => $p->calidad, 'marca' => $p->marca,
+                    'modelos' => $p->modelos, 'categoria' => $p->categoria, 'hay' => $hay, 'minimo' => $p->minimo,
+                    'pedir' => max(1, $p->minimo * 2 - $hay), 'costo' => (float) $p->costo];
+            })
+            ->filter(fn ($p) => $p['hay'] <= $p['minimo'])->values();
+    }
+
+    /** Lista para resurtir, con el mensaje listo para mandar por WhatsApp (al proveedor o al dueño). */
+    public function resurtir(Request $r)
+    {
+        $lista = $this->porResurtir();
+        $sucursal = Sucursal::actual();
+        $lineas = $lista->map(fn ($p) => '• '.$p['nombre'].($p['calidad'] !== '' ? " ({$p['calidad']})" : '')
+            ."\n   Pedir: *{$p['pedir']}*  (hay {$p['hay']}, mínimo {$p['minimo']})");
+        $texto = "*Lista para resurtir*\n".trim(($r->user()->taller->nombre ?? '').' · '.($sucursal->nombre ?? ''), ' ·')
+            .' · '.now()->format('d/m/Y')."\n\n".$lineas->implode("\n")
+            ."\n\nTotal: {$lista->count()} producto".($lista->count() === 1 ? '' : 's').', '.$lista->sum('pedir').' piezas.';
+
+        return response()->json(['productos' => $lista, 'texto' => $texto,
+            'costo_estimado' => round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)]);
+    }
+
+    public function exportarResurtir()
+    {
+        $lista = $this->porResurtir();
+
+        return response()->streamDownload(function () use ($lista) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // para que Excel lea bien los acentos
+            fputcsv($out, ['Código', 'Producto', 'Calidad', 'Marca', 'Modelos compatibles', 'Categoría', 'Existencia', 'Mínimo', 'Pedir', 'Costo unitario', 'Costo estimado']);
+            foreach ($lista as $p) {
+                fputcsv($out, [$p['codigo'], $p['nombre'], $p['calidad'], $p['marca'], $p['modelos'], $p['categoria'], $p['hay'], $p['minimo'],
+                    $p['pedir'], number_format($p['costo'], 2, '.', ''), number_format($p['pedir'] * $p['costo'], 2, '.', '')]);
+            }
+            fclose($out);
+        }, 'resurtir_'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function kardex(Producto $producto)
     {
         return response()->json([

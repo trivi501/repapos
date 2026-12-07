@@ -136,6 +136,8 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // inventario
+        Route::get('inventario-resurtir', [InventarioController::class, 'resurtir'])->middleware('permission:inventario.ver');
+        Route::get('inventario-resurtir/exportar', [InventarioController::class, 'exportarResurtir'])->middleware('permission:inventario.ver');
         Route::get('inventario-mas-vendidos', [InventarioController::class, 'masVendidos'])->middleware('permission:inventario.ver');
         Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
         Route::get('autocontestador', [AutocontestadorController::class, 'show'])->middleware('permission:inventario.ver');

@@ -11,6 +11,8 @@ interface Encontrada {
   id: number;
   codigo: string;
   nombre: string;
+  calidad: string;
+  modelos: string;
   precio: number;
   hay: number;
   puntos: number;

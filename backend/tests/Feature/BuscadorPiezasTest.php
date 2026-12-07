@@ -122,6 +122,7 @@ class BuscadorPiezasTest extends TestCase
         $this->assertStringContainsString('Sí tenemos', $r->json('texto'));
         $this->assertStringContainsString('3 disponibles', $r->json('texto'));
         $this->assertStringContainsString('$650', $r->json('texto'));
+        $this->assertStringContainsString('Compatible con: XT2343-1', $r->json('texto'));
         $r->assertJsonPath('resultados.0.nombre', 'Pantalla Moto G54')->assertJsonPath('resultados.0.hay', 3)->assertJsonPath('resultados.0.nivel', 'exacto');
 
         $r = $this->getJson('/api/inventario-buscar?q='.urlencode('pantalla galaxy a32'))->assertOk();
@@ -272,6 +273,26 @@ class BuscadorPiezasTest extends TestCase
         $r->assertJsonPath('productos.0.id', $incell->id)->assertJsonPath('productos.0.total', 3);
         $r->assertJsonPath('productos.1.calidad', 'OLED')->assertJsonPath('productos.1.mostrador', 1)->assertJsonPath('productos.1.reparaciones', 1);
         $this->getJson('/api/inventario-mas-vendidos?categoria=Baterías&dias=7')->assertJsonPath('productos.0.total', 5);
+    }
+
+    public function test_lista_para_resurtir_en_excel_y_whatsapp(): void
+    {
+        $this->admin();
+        $this->pieza('Pantalla Moto G54', 1, ['calidad' => 'OLED', 'minimo' => 3, 'costo' => 300]);   // pedir 5
+        $this->pieza('Batería Moto G54', 2, ['categoria' => 'Baterías', 'minimo' => 2, 'costo' => 100]); // justo en el mínimo: pedir 2
+        $this->pieza('Pantalla Samsung A32', 9, ['minimo' => 2]);                                     // alcanza
+        $this->pieza('Funda', 0, ['categoria' => 'Fundas', 'minimo' => 0]);                           // sin mínimo: no avisa
+
+        $r = $this->getJson('/api/inventario-resurtir')->assertOk()->assertJsonCount(2, 'productos');
+        $r->assertJsonPath('costo_estimado', 1700);
+        $this->assertStringContainsString('Pantalla Moto G54 (OLED)', $r->json('texto'));
+        $this->assertStringContainsString('Pedir: *5*', $r->json('texto'));
+        $this->assertStringContainsString('2 productos, 7 piezas', $r->json('texto'));
+
+        $csv = $this->get('/api/inventario-resurtir/exportar')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Pedir', $csv);
+        $this->assertStringContainsString('"Pantalla Moto G54",OLED', $csv);
+        $this->assertStringNotContainsString('Samsung', $csv);
     }
 
     public function test_un_modulo_apagado_desaparece_del_menu_y_de_la_api(): void

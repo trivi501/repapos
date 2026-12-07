@@ -31,7 +31,7 @@
           <tbody>
             @for (p of r.resultados; track p.id) {
               <tr>
-                <td><strong>{{ p.nombre }}</strong> @if (p.codigo) {<small class="tenue">{{ p.codigo }}</small>}</td>
+                <td><strong>{{ p.nombre }}</strong>@if (p.calidad) { ({{ p.calidad }})} @if (p.codigo) {<small class="tenue">{{ p.codigo }}</small>}@if (p.modelos) {<br /><small class="tenue">Compatible con: {{ p.modelos }}</small>}</td>
                 <td>{{ p.nivel === 'exacto' ? '✅ Exacta' : p.puntos >= 0.85 ? '🟢 Variante' : '🟡 Parecida' }}</td>
                 <td class="der">{{ p.precio | dinero }}</td>
                 <td class="der" [class.debe]="p.hay === 0"><strong>{{ p.hay }}</strong></td>

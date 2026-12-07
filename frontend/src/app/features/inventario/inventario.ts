@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
-import { DineroPipe } from '../../shared/ui';
+import { DineroPipe, fechaISO } from '../../shared/ui';
 import { FilaGrafica, GraficaBarras } from '../../shared/graficas';
 
 interface MasVendido {
@@ -75,6 +75,28 @@ export class Inventario implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.cargarVendidos();
+  }
+
+  /** Lista para resurtir: lo que ya llegó a su mínimo, para mandarla por WhatsApp o bajarla en Excel. */
+  readonly resurtir = signal<{ texto: string; numero: string; productos: number; costo: number } | null>(null);
+
+  abrirResurtir(): void {
+    this.api.get<{ texto: string; productos: unknown[]; costo_estimado: number }>('inventario-resurtir').subscribe({
+      next: (r) =>
+        r.productos.length
+          ? this.resurtir.set({ texto: r.texto, numero: '', productos: r.productos.length, costo: r.costo_estimado })
+          : this.avisos.ok('No hay productos en su mínimo: no hay nada que resurtir.'),
+      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
+  }
+
+  enlaceResurtir(r: { texto: string; numero: string }): string {
+    const numero = r.numero.replace(/\D/g, '');
+    return `https://wa.me/${numero.length === 10 ? '52' + numero : numero}?text=${encodeURIComponent(r.texto)}`;
+  }
+
+  exportarResurtir(): void {
+    this.api.descargar('inventario-resurtir/exportar', `resurtir_${fechaISO()}.csv`).catch(() => this.avisos.fallo('No se pudo descargar la lista.'));
   }
 
   cargarVendidos(): void {

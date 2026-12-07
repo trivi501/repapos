@@ -50,7 +50,7 @@ class Autocontestador
             $ex = $existencias->get($p->id, collect());
 
             return [
-                'id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'calidad' => (string) $p->calidad, 'precio' => (float) $p->precio,
+                'id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'calidad' => (string) $p->calidad, 'modelos' => (string) $p->modelos, 'precio' => (float) $p->precio,
                 'hay' => (int) $ex->sum('cantidad'), 'puntos' => $r['puntos'], 'nivel' => $r['nivel'],
                 'sucursales' => $ex->map(fn ($e) => ['nombre' => $sucursales[$e->sucursal_id] ?? '', 'cantidad' => $e->cantidad])->values(),
             ];
@@ -88,7 +88,11 @@ class Autocontestador
                 $t .= ' — agotada';
             }
 
-            return $t.($conPrecio && $r['precio'] > 0 ? ' — '.dinero($r['precio']) : '');
+            $t .= $conPrecio && $r['precio'] > 0 ? ' — '.dinero($r['precio']) : '';
+            // con qué otros modelos es compatible (lo que se capturó en "Modelos compatibles")
+            $compatibles = implode(', ', array_filter(array_map('trim', preg_split('/[,;\/|\n]+/', $r['modelos']))));
+
+            return $t.($compatibles !== '' ? "\n   Compatible con: {$compatibles}" : '');
         };
 
         if ($seguros) {
