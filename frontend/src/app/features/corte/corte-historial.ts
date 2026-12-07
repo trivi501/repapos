@@ -196,7 +196,7 @@ export class CorteHistorial implements OnInit {
   }
 
   exportar(): void {
-    this.api.descargar('cortes/exportar', `cortes_${fechaISO()}.csv`, this.filtros);
+    this.api.descargar('cortes/exportar', `cortes_${fechaISO()}.xlsx`, this.filtros);
   }
 
   ir(pagina: number): void {

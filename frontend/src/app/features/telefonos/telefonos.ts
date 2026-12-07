@@ -356,6 +356,6 @@ export class Telefonos implements OnInit {
   }
 
   exportar(): void {
-    this.api.descargar('telefonos/exportar', `telefonos_${fechaISO()}.csv`, this.filtros);
+    this.api.descargar('telefonos/exportar', `telefonos_${fechaISO()}.xlsx`, this.filtros);
   }
 }

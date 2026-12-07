@@ -475,8 +475,18 @@ class RepaposTest extends TestCase
         $this->assertEquals(2, $fila['cortes']);
         $this->assertEquals(1100, $fila['retiros']);   // 400 del turno 1 + 700 del 2 (sin retiro: deja el mismo fondo)
         $this->getJson('/api/cortes/resumen?agrupar=mes')->assertOk()->assertJsonCount(1, 'filas');
-        $csv = $this->get('/api/cortes/exportar?agrupar=mes')->assertOk()->streamedContent();
-        $this->assertStringContainsString('Detalle de cortes', $csv);
+        $xlsx = $this->leerExcel($this->get('/api/cortes/exportar?agrupar=mes')->assertOk());
+        $this->assertStringContainsString('Detalle de cortes', $xlsx);
+        $this->assertStringContainsString('Resumen por mes', $xlsx);
+    }
+
+    public function test_exportar_telefonos_a_excel_sin_perder_digitos_del_imei(): void
+    {
+        $this->telefonoDe($this->adminA, ['imei' => '012345678901234']);
+        $xlsx = $this->leerExcel($this->get('/api/telefonos/exportar')->assertOk());
+        $this->assertStringContainsString('<t xml:space="preserve">012345678901234</t>', $xlsx);   // texto, no número
+        $this->assertStringContainsString('<t xml:space="preserve">Don Pepe</t>', $xlsx);
+        $this->assertStringContainsString('<v>500.00</v>', $xlsx);                                 // el total sí es número
     }
 
     public function test_whatsapp_api_se_configura_prueba_y_envia_con_plantilla(): void

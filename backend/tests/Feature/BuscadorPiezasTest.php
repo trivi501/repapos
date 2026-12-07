@@ -289,10 +289,12 @@ class BuscadorPiezasTest extends TestCase
         $this->assertStringContainsString('Pedir: *5*', $r->json('texto'));
         $this->assertStringContainsString('2 productos, 7 piezas', $r->json('texto'));
 
-        $csv = $this->get('/api/inventario-resurtir/exportar')->assertOk()->streamedContent();
-        $this->assertStringContainsString('Pedir', $csv);
-        $this->assertStringContainsString('"Pantalla Moto G54",OLED', $csv);
-        $this->assertStringNotContainsString('Samsung', $csv);
+        $r = $this->get('/api/inventario-resurtir/exportar')->assertOk()->assertDownload('resurtir_'.now()->format('Y-m-d').'.xlsx');
+        $xlsx = $this->leerExcel($r);
+        $this->assertStringContainsString('Para resurtir', $xlsx);
+        $this->assertStringContainsString('<t xml:space="preserve">Pantalla Moto G54</t>', $xlsx);
+        $this->assertStringContainsString('<v>1700.0</v>', $xlsx);   // costo estimado total, como número
+        $this->assertStringNotContainsString('Samsung', $xlsx);
     }
 
     public function test_un_modulo_apagado_desaparece_del_menu_y_de_la_api(): void

@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Support\Autocontestador;
 use App\Support\BuscadorPiezas;
+use App\Support\Excel;
 use App\Support\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -212,16 +213,15 @@ class InventarioController extends Controller
     {
         $lista = $this->porResurtir();
 
-        return response()->streamDownload(function () use ($lista) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // para que Excel lea bien los acentos
-            fputcsv($out, ['Código', 'Producto', 'Calidad', 'Marca', 'Modelos compatibles', 'Categoría', 'Existencia', 'Mínimo', 'Pedir', 'Costo unitario', 'Costo estimado']);
-            foreach ($lista as $p) {
-                fputcsv($out, [$p['codigo'], $p['nombre'], $p['calidad'], $p['marca'], $p['modelos'], $p['categoria'], $p['hay'], $p['minimo'],
-                    $p['pedir'], number_format($p['costo'], 2, '.', ''), number_format($p['pedir'] * $p['costo'], 2, '.', '')]);
-            }
-            fclose($out);
-        }, 'resurtir_'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $filas = [['Código', 'Producto', 'Calidad', 'Marca', 'Modelos compatibles', 'Categoría', 'Existencia', 'Mínimo', 'Pedir', 'Costo unitario', 'Costo estimado']];
+        foreach ($lista as $p) {
+            $filas[] = [$p['codigo'], $p['nombre'], $p['calidad'], $p['marca'], $p['modelos'], $p['categoria'], $p['hay'], $p['minimo'],
+                $p['pedir'], round($p['costo'], 2), round($p['pedir'] * $p['costo'], 2)];
+        }
+        $filas[] = [];
+        $filas[] = ['', 'Total', '', '', '', '', '', '', $lista->sum('pedir'), '', round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)];
+
+        return Excel::descargar(Excel::nombre('resurtir'), [['nombre' => 'Para resurtir', 'filas' => $filas, 'negritas' => [0, count($filas) - 1]]]);
     }
 
     public function kardex(Producto $producto)

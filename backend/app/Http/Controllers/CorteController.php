@@ -15,7 +15,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Corte de caja por turno: un día puede tener varios turnos y cada uno cubre de "desde" a "hasta".
@@ -237,34 +236,31 @@ class CorteController extends Controller
     }
 
     /** Excel (CSV) con el resumen por periodo y el detalle de cada corte. */
-    public function exportar(Request $r): StreamedResponse
+    public function exportar(Request $r): \Symfony\Component\HttpFoundation\Response
     {
         [$desde, $hasta, $agrupar] = $this->rango($r);
         $filas = $this->filasResumen($desde, $hasta, $agrupar);
         $cortes = Corte::with('user:id,name')->where('fecha', '>=', $desde)->where('fecha', '<', $hasta)
             ->orderBy('fecha')->orderBy('turno')->get();
 
-        return response()->streamDownload(function () use ($filas, $cortes, $agrupar) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // para que Excel lea bien los acentos
-            fputcsv($out, ['Resumen por '.($agrupar === 'mes' ? 'mes' : 'semana')]);
-            fputcsv($out, ['Periodo', 'Del', 'Al', 'Efectivo', 'Tarjeta', 'Transferencia', 'Total cobrado', 'Salidas',
-                'Cortes', 'Faltantes', 'Sobrantes', 'Retiros']);
-            foreach ($filas as $f) {
-                fputcsv($out, [$f['etiqueta'], $f['desde'], $f['hasta'], $f['efectivo'], $f['tarjeta'], $f['transferencia'],
-                    $f['total'], $f['salidas'], $f['cortes'], $f['faltantes'], $f['sobrantes'], $f['retiros']]);
-            }
-            fputcsv($out, []);
-            fputcsv($out, ['Detalle de cortes']);
-            fputcsv($out, ['Fecha', 'Turno', 'Desde', 'Hasta', 'Fondo', 'Entradas efectivo', 'Salidas', 'Debía haber',
-                'Contado', 'Diferencia', 'Retiro', 'Fondo que dejó', 'Notas', 'Hizo el corte']);
-            foreach ($cortes as $c) {
-                fputcsv($out, [$c->fecha->format('d/m/Y'), $c->turno, $c->inicio()->format('H:i'), $c->fin()->format('H:i'),
-                    $c->fondo, $c->entradas, $c->salidas, $c->esperado, $c->contado, $c->diferencia, $c->retiro,
-                    number_format($c->fondoQueDeja(), 2, '.', ''), $c->notas, $c->user?->name]);
-            }
-            fclose($out);
-        }, 'cortes_'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $resumen = [['Periodo', 'Del', 'Al', 'Efectivo', 'Tarjeta', 'Transferencia', 'Total cobrado', 'Salidas',
+            'Cortes', 'Faltantes', 'Sobrantes', 'Retiros']];
+        foreach ($filas as $f) {
+            $resumen[] = [$f['etiqueta'], $f['desde'], $f['hasta'], $f['efectivo'], $f['tarjeta'], $f['transferencia'],
+                $f['total'], $f['salidas'], $f['cortes'], $f['faltantes'], $f['sobrantes'], $f['retiros']];
+        }
+        $detalle = [['Fecha', 'Turno', 'Desde', 'Hasta', 'Fondo', 'Entradas efectivo', 'Salidas', 'Debía haber',
+            'Contado', 'Diferencia', 'Retiro', 'Fondo que dejó', 'Notas', 'Hizo el corte']];
+        foreach ($cortes as $c) {
+            $detalle[] = [$c->fecha->format('d/m/Y'), $c->turno, $c->inicio()->format('H:i'), $c->fin()->format('H:i'),
+                $c->fondo, $c->entradas, $c->salidas, $c->esperado, $c->contado, $c->diferencia, $c->retiro,
+                number_format($c->fondoQueDeja(), 2, '.', ''), $c->notas, $c->user?->name];
+        }
+
+        return \App\Support\Excel::descargar(\App\Support\Excel::nombre('cortes'), [
+            ['nombre' => 'Resumen por '.($agrupar === 'mes' ? 'mes' : 'semana'), 'filas' => $resumen],
+            ['nombre' => 'Detalle de cortes', 'filas' => $detalle],
+        ]);
     }
 
     // ------------------------------------------------------------------ cálculos

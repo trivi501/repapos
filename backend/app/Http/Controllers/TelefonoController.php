@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Teléfonos de locatarios (mayoreo). */
 class TelefonoController extends Controller
@@ -329,23 +328,20 @@ class TelefonoController extends Controller
         ];
     }
 
-    public function exportar(Request $r): StreamedResponse
+    public function exportar(Request $r): \Symfony\Component\HttpFoundation\Response
     {
         $q = $this->filtrar($r);
         $costos = $r->user()->can('ordenes.ver_costos');   // gasto y ganancia solo para el dueño
 
-        return response()->streamDownload(function () use ($q, $costos) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // para que Excel lea bien los acentos
-            fputcsv($out, array_merge(['Id', 'Prioridad', 'Recibido', 'Locatario', 'Modelo', 'Serie', 'IMEI', 'Trabajo', 'Notas', 'Total', 'Pagado',
-                'Saldo', 'Pago', 'Estatus', 'Entrega', 'Entregado el'], $costos ? ['Gasto', 'Ganancia'] : []));
-            foreach ($q->cursor() as $t) {
-                fputcsv($out, array_merge([$t->id, $t->prioridad, $t->fecha_recibido->format('d/m/Y'), $t->locatario->nombre,
-                    $t->modelo, $t->serie, $t->imei, $t->trabajo, $t->notas, $t->total, $t->pagado, number_format($t->saldo, 2, '.', ''),
-                    $t->estado_pago, $t->resultado, $t->entregado ? 'ENTREGADO' : 'POR ENTREGAR',
-                    $t->fecha_entrega?->format('d/m/Y H:i')], $costos ? [$t->costo, number_format($t->ganancia, 2, '.', '')] : []));
-            }
-            fclose($out);
-        }, 'telefonos_'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $filas = [array_merge(['Id', 'Prioridad', 'Recibido', 'Locatario', 'Modelo', 'Serie', 'IMEI', 'Trabajo', 'Notas', 'Total', 'Pagado',
+            'Saldo', 'Pago', 'Estatus', 'Entrega', 'Entregado el'], $costos ? ['Gasto', 'Ganancia'] : [])];
+        foreach ($q->cursor() as $t) {
+            $filas[] = array_merge([$t->id, $t->prioridad, $t->fecha_recibido->format('d/m/Y'), $t->locatario->nombre,
+                $t->modelo, (string) $t->serie, (string) $t->imei, $t->trabajo, $t->notas, $t->total, $t->pagado, number_format($t->saldo, 2, '.', ''),
+                $t->estado_pago, $t->resultado, $t->entregado ? 'ENTREGADO' : 'POR ENTREGAR',
+                $t->fecha_entrega?->format('d/m/Y H:i')], $costos ? [$t->costo, number_format($t->ganancia, 2, '.', '')] : []);
+        }
+
+        return \App\Support\Excel::descargar(\App\Support\Excel::nombre('telefonos'), [['nombre' => 'Teléfonos', 'filas' => $filas]]);
     }
 }

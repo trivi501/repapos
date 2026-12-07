@@ -96,7 +96,7 @@ export class Inventario implements OnInit {
   }
 
   exportarResurtir(): void {
-    this.api.descargar('inventario-resurtir/exportar', `resurtir_${fechaISO()}.csv`).catch(() => this.avisos.fallo('No se pudo descargar la lista.'));
+    this.api.descargar('inventario-resurtir/exportar', `resurtir_${fechaISO()}.xlsx`).catch(() => this.avisos.fallo('No se pudo descargar la lista.'));
   }
 
   cargarVendidos(): void {
