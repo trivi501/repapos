@@ -285,9 +285,8 @@ class BuscadorPiezasTest extends TestCase
 
         $r = $this->getJson('/api/inventario-resurtir')->assertOk()->assertJsonCount(2, 'productos');
         $r->assertJsonPath('costo_estimado', 1700);
-        $this->assertStringContainsString('Pantalla Moto G54 (OLED)', $r->json('texto'));
-        $this->assertStringContainsString('Pedir: *5*', $r->json('texto'));
-        $this->assertStringContainsString('2 productos, 7 piezas', $r->json('texto'));
+        // solo la pieza y cuántas pedir
+        $this->assertSame("• Batería Moto G54 — *2*\n• Pantalla Moto G54 (OLED) — *5*", $r->json('texto'));
 
         $r = $this->get('/api/inventario-resurtir/exportar')->assertOk()->assertDownload('resurtir_'.now()->format('Y-m-d').'.xlsx');
         $xlsx = $this->leerExcel($r);

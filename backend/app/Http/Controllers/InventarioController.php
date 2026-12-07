@@ -198,12 +198,9 @@ class InventarioController extends Controller
     public function resurtir(Request $r)
     {
         $lista = $this->porResurtir();
-        $sucursal = Sucursal::actual();
-        $lineas = $lista->map(fn ($p) => '• '.$p['nombre'].($p['calidad'] !== '' ? " ({$p['calidad']})" : '')
-            ."\n   Pedir: *{$p['pedir']}*  (hay {$p['hay']}, mínimo {$p['minimo']})");
-        $texto = "*Lista para resurtir*\n".trim(($r->user()->taller->nombre ?? '').' · '.($sucursal->nombre ?? ''), ' ·')
-            .' · '.now()->format('d/m/Y')."\n\n".$lineas->implode("\n")
-            ."\n\nTotal: {$lista->count()} producto".($lista->count() === 1 ? '' : 's').', '.$lista->sum('pedir').' piezas.';
+        // solo la pieza y cuántas pedir, listo para el proveedor
+        $texto = $lista->map(fn ($p) => '• '.$p['nombre'].($p['calidad'] !== '' ? " ({$p['calidad']})" : '')." — *{$p['pedir']}*")
+            ->implode("\n");
 
         return response()->json(['productos' => $lista, 'texto' => $texto,
             'costo_estimado' => round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)]);
