@@ -29,7 +29,7 @@ interface Modulo {
       }
     </div>
   `,
-  styles: `.modulo { align-items: flex-start; padding: 0.6rem 0; border-bottom: 1px solid var(--color-borde, #e5e7eb); } .modulo input { margin-top: 0.3rem; }`,
+  styles: `.modulo { align-items: flex-start; padding: 0.6rem 0; border-bottom: 1px solid var(--color-border); } .modulo input { margin-top: 0.3rem; }`,
 })
 export class Modulos implements OnInit {
   private readonly api = inject(ApiService);

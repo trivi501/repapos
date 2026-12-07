@@ -57,6 +57,7 @@ class Autocontestador
         }, $busqueda['resultados']);
 
         $taller = (string) Taller::whereKey($tallerId)->value('nombre');
+        $busqueda['saludo'] = BuscadorPiezas::esSaludo($mensaje);
 
         return ['texto' => static::texto($busqueda, $resultados, $conPrecio, $taller, count($sucursales) > 1), 'resultados' => $resultados] + $busqueda;
     }
@@ -64,6 +65,10 @@ class Autocontestador
     private static function texto(array $b, array $resultados, bool $conPrecio, string $taller, bool $variasSucursales): string
     {
         $firma = $taller !== '' ? "\n— {$taller}" : '';
+        if ($b['saludo']) {
+            return '¡Hola! 👋 Gracias por escribir'.($taller !== '' ? " a {$taller}" : '').".\n"
+                .'Si buscas una pieza, mándame cuál y el modelo de tu equipo, por ejemplo: *pantalla MOTOROLA G54*. No tiene que ir exacto.';
+        }
         if ($b['vago']) {
             $que = $b['pieza'] ? ' la '.self::PIEZA[$b['pieza']] : ' la pieza';
 

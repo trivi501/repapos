@@ -46,7 +46,7 @@ interface Ajustes {
   imports: [FormsModule, RouterLink, DineroPipe],
   templateUrl: './autocontestador.html',
   styles: `
-    .burbuja { white-space: pre-line; background: var(--color-fondo-suave, #f1f5f9); border-radius: 12px; padding: 0.9rem 1rem; margin: 0.75rem 0; line-height: 1.45; }
+    .burbuja { white-space: pre-line; background: var(--tint-neutral); color: var(--color-text); border-radius: 12px; padding: 0.9rem 1rem; margin: 0.75rem 0; line-height: 1.45; }
     .pregunta-fila { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; }
     .pregunta-fila .form-field { flex: 1 1 18rem; margin: 0; }
     .ejemplos { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }

@@ -54,8 +54,8 @@ interface Mensaje {
   `,
   styles: `
     .chat { display: flex; flex-direction: column; gap: 0.5rem; margin: 1rem 0; min-height: 4rem; }
-    .globo { white-space: pre-line; background: var(--color-fondo-suave, #f1f5f9); border-radius: 14px 14px 14px 4px; padding: 0.6rem 0.85rem; max-width: 90%; align-self: flex-start; line-height: 1.4; }
-    .globo.mio { background: #dcf8c6; color: #1f2937; border-radius: 14px 14px 4px 14px; align-self: flex-end; }
+    .globo { white-space: pre-line; background: var(--tint-neutral); color: var(--color-text); border-radius: 14px 14px 14px 4px; padding: 0.6rem 0.85rem; max-width: 90%; align-self: flex-start; line-height: 1.4; }
+    .globo.mio { background: var(--tint-success-strong); color: var(--color-text); border-radius: 14px 14px 4px 14px; align-self: flex-end; }
     .chat-fila { display: flex; gap: 0.5rem; }
     .chat-fila input { flex: 1; min-width: 0; }
   `,

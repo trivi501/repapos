@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ajuste;
 use App\Models\Taller;
 use App\Support\Autocontestador;
+use App\Support\BuscadorPiezas;
 use App\Support\WhatsAppCloud;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -14,9 +15,10 @@ use Throwable;
 
 /**
  * Mensajes que llegan al WhatsApp del taller (Evolution API avisa aquí de cada uno).
- * Solo contesta cuando el cliente pregunta por una pieza ("¿tienen pantalla de moto g54?");
- * cualquier otra plática se deja para que la conteste una persona.
- * Si le pidió el modelo, el siguiente mensaje ("moto g54") se toma como respuesta a esa pregunta.
+ * Contesta cuando el cliente saluda ("hola": le pide la pieza y el modelo, una vez al día), pregunta por una pieza
+ * ("tienen pantalla de moto g54", con o sin signos) o manda directo un modelo que hay en inventario ("moto g54").
+ * Cualquier otra plática se deja para que la conteste una persona.
+ * Después del saludo o de pedirle el modelo, el siguiente mensaje ("moto g54") se toma como respuesta.
  */
 class WhatsAppEntranteController extends Controller
 {
@@ -71,17 +73,33 @@ class WhatsAppEntranteController extends Controller
 
         $pendiente = "autocontestador:{$tallerId}:{$numero}";
         $res = Autocontestador::responder($tallerId, $texto);
-        if (! $res['pieza'] && ($antes = Cache::get($pendiente))) {
-            // le habíamos pedido el modelo: "moto g54" completa "¿tienen pantalla?"
-            $res = Autocontestador::responder($tallerId, "{$antes} {$texto}");
-        }
-        if (! $res['pieza']) {
-            return false;   // no pregunta por una pieza: que conteste una persona
-        }
-        if ($res['vago']) {
-            Cache::put($pendiente, $texto, now()->addMinutes(30));
+        if ($res['saludo']) {
+            // "hola": se le saluda y se le pide la pieza, una vez al día por número (no en cada "hola")
+            $saludado = "autocontestador-saludo:{$tallerId}:{$numero}";
+            if (Cache::has($saludado)) {
+                return false;
+            }
+            Cache::put($saludado, true, now()->addHours(12));
+            Cache::put($pendiente, '', now()->addMinutes(30));
         } else {
-            Cache::forget($pendiente);
+            $antes = Cache::get($pendiente);
+            if (! $res['pieza'] && $antes !== null) {
+                // ya lo saludamos o le pedimos el modelo: "moto g54" completa la plática
+                $res = Autocontestador::responder($tallerId, trim("{$antes} {$texto}"));
+            }
+            // contesta si pregunta por una pieza, si manda su modelo después del saludo, o si manda directo
+            // un modelo que tenemos en inventario ("moto g54", "tienes de samsung a32"); lo demás, una persona
+            $contesta = $res['pieza'] || ($res['modelo'] !== ''
+                && ($antes !== null || (($res['resultados'][0]['puntos'] ?? 0) >= Autocontestador::SEGURO
+                    && BuscadorPiezas::palabrasUtiles($texto) <= 4)));
+            if (! $contesta) {
+                return false;
+            }
+            if ($res['vago']) {
+                Cache::put($pendiente, trim("{$antes} {$texto}"), now()->addMinutes(30));
+            } else {
+                Cache::forget($pendiente);
+            }
         }
 
         $limite = "autocontestador-envios:{$tallerId}:{$numero}";

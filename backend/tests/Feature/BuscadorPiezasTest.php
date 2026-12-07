@@ -184,6 +184,19 @@ class BuscadorPiezasTest extends TestCase
         $this->assertSame(1, $llega('bateria moto g54', ['remoteJid' => '12345@lid', 'remoteJidAlt' => '5215511112222@s.whatsapp.net']));
         Http::assertSent(fn (PeticionHttp $p) => str_contains($p->url(), '/message/sendText/') && $p['number'] === '5215511112222');
 
+        // empieza con "hola": lo saluda y le pide la pieza (solo una vez), y luego le contesta sin signos de interrogación
+        $otro = ['remoteJid' => '5215533334444@s.whatsapp.net'];
+        $this->assertSame(1, $llega('Holaaa buenas tardes', $otro));
+        Http::assertSent(fn (PeticionHttp $p) => str_contains($p->url(), '/message/sendText/') && $p['number'] === '5215533334444'
+            && str_contains($p['text'], 'Gracias por escribir') && str_contains($p['text'], 'pantalla MOTOROLA G54'));
+        $this->assertSame(0, $llega('hola', $otro));
+        $this->assertSame(1, $llega('moto g54', $otro));
+        // directo, sin saludo ni signos
+        $this->assertSame(1, $llega('tienen pantalla moto g54', ['remoteJid' => '5215555556666@s.whatsapp.net']));
+        $this->assertSame(1, $llega('moto g54', ['remoteJid' => '5215577778888@s.whatsapp.net']));
+        // un modelo en medio de otra plática no se contesta
+        $this->assertSame(0, $llega('mi moto g54 no prende', ['remoteJid' => '5215599990000@s.whatsapp.net']));
+
         // con el código equivocado no entra; apagado no contesta
         $this->postJson('/api/whatsapp/evolution/'.str_repeat('x', 32), ['event' => 'messages.upsert'])->assertNotFound();
         $this->putJson('/api/autocontestador', ['precio' => true, 'publico' => false, 'whatsapp' => false])->assertOk()->assertJsonPath('whatsapp', false);

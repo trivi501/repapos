@@ -345,6 +345,32 @@ class BuscadorPiezas
         return ctype_digit(substr($corto, -1)) && ctype_digit($largo[strlen($corto)] ?? 'x');
     }
 
+    /** Solo saluda ("hola", "buenas tardes", "holaaa qué tal"), sin preguntar nada todavía. */
+    public static function esSaludo(string $texto): bool
+    {
+        $palabras = array_filter(explode(' ', static::normalizar($texto)));
+        if (! $palabras || count($palabras) > 6) {
+            return false;
+        }
+        $hola = false;
+        foreach ($palabras as $p) {
+            if (preg_match('/^(h?o+l+a+s?|holi+s?|buen[oa]?s?|bueno|dias?|tardes?|noches?|saludos?|hey|hi|hello|que|tal|onda|como|esta|estan|disculp[ae]|oiga|oye|amig[oa]|joven|jefe|bro|info|informacion|me|puede|pueden|ayudar|una|pregunta)$/', $p)) {
+                $hola = $hola || preg_match('/^(h?o+l+a+s?|holi+s?|buen[oa]?s?|saludos?|hey|hi|hello|que|disculp[ae]|oiga|oye)$/', $p) === 1;
+                continue;
+            }
+
+            return false;
+        }
+
+        return $hola;
+    }
+
+    /** Cuántas palabras con sentido trae (sin saludos ni relleno). */
+    public static function palabrasUtiles(string $texto): int
+    {
+        return count(array_filter(explode(' ', static::normalizar($texto)), fn ($p) => $p !== '' && ! in_array($p, self::RELLENO, true)));
+    }
+
     /**
      * Para la lista del inventario: si no hay modelo (solo "pantalla" o "motorola"), filtra por palabras.
      *
