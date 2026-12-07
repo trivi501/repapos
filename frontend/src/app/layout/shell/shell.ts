@@ -11,6 +11,8 @@ interface ItemMenu {
   etiqueta: string;
   icono: string;
   permisos: string[];
+  /** Solo si el taller tiene encendido este módulo. */
+  modulo?: string;
 }
 
 interface GrupoMenu {
@@ -42,6 +44,7 @@ const MENU: GrupoMenu[] = [
       { ruta: '/ventas/nueva', etiqueta: 'Nueva venta', icono: '🛒', permisos: ['ventas.crear'] },
       { ruta: '/ventas', etiqueta: 'Ventas del día', icono: '🧾', permisos: ['ventas.ver'] },
       { ruta: '/inventario', etiqueta: 'Inventario', icono: '📦', permisos: ['inventario.ver'] },
+      { ruta: '/autocontestador', etiqueta: 'Autocontestador de piezas', icono: '🤖', permisos: ['inventario.ver'], modulo: 'autocontestador' },
     ],
   },
   {
@@ -56,6 +59,7 @@ const MENU: GrupoMenu[] = [
     titulo: 'Ajustes',
     items: [
       { ruta: '/configuracion', etiqueta: 'Configuración y WhatsApp', icono: '⚙️', permisos: ['configuracion.ver'] },
+      { ruta: '/modulos', etiqueta: 'Módulos del sistema', icono: '🧩', permisos: ['configuracion.ver'] },
       { ruta: '/whatsapp/mensajes', etiqueta: 'Mensajes de WhatsApp', icono: '💬', permisos: ['configuracion.ver'] },
       { ruta: '/whatsapp/locatarios', etiqueta: 'WhatsApp de locatarios', icono: '📇', permisos: ['configuracion.ver'] },
       { ruta: '/usuarios', etiqueta: 'Usuarios', icono: '🧑‍💼', permisos: ['usuarios.ver'] },
@@ -84,7 +88,7 @@ export class Shell implements OnInit {
   readonly menuAbierto = signal(false);
 
   readonly menu = computed(() =>
-    MENU.map((g) => ({ titulo: g.titulo, items: g.items.filter((i) => this.auth.tieneAlgunPermiso(i.permisos)) })).filter((g) => g.items.length),
+    MENU.map((g) => ({ titulo: g.titulo, items: g.items.filter((i) => this.auth.tieneAlgunPermiso(i.permisos) && (!i.modulo || (this.usuario()?.modulos ?? []).includes(i.modulo))) })).filter((g) => g.items.length),
   );
   readonly usuario = this.auth.usuarioActual;
   readonly taller = computed(() => this.usuario()?.taller);

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Models\Sucursal;
+use App\Support\Autocontestador;
+use App\Support\BuscadorPiezas;
 use App\Support\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,11 +17,15 @@ class InventarioController extends Controller
     {
         $productos = Producto::query()
             ->with('existencia')   // la de la sucursal actual (el modelo Existencia filtra por sucursal)
-            ->when($r->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('nombre', 'like', '%'.$r->input('q').'%')
-                ->orWhere('codigo', 'like', '%'.$r->input('q').'%')))
             ->when($r->filled('categoria'), fn ($q) => $q->where('categoria', $r->input('categoria')))
             ->orderBy('categoria')->orderBy('nombre')
             ->get();
+        // búsqueda aproximada: "moto g54" = "MOTOROLA G54", sin importar acentos ni faltas; lo más parecido primero
+        if ($r->filled('q')) {
+            $ids = (new BuscadorPiezas($productos->map->only(['id', 'codigo', 'nombre', 'categoria', 'marca', 'modelos'])))->filtrar((string) $r->input('q'));
+            $orden = array_flip($ids);
+            $productos = $productos->filter(fn ($p) => isset($orden[$p->id]))->sortBy(fn ($p) => $orden[$p->id])->values();
+        }
         if ($r->boolean('bajos')) {
             $productos = $productos->filter(fn ($p) => ($p->existencia->cantidad ?? 0) <= $p->minimo);
         }
@@ -33,6 +39,14 @@ class InventarioController extends Controller
         ]);
     }
 
+    /** "¿Tienen pantalla de moto g54?": lo que contestaría el autocontestador, con las piezas encontradas. */
+    public function buscar(Request $r)
+    {
+        $d = $r->validate(['q' => ['required', 'string', 'max:300']]);
+
+        return response()->json(Autocontestador::responder($r->user()->taller_id, $d['q']));
+    }
+
     public function show(Producto $inventario)
     {
         return response()->json($inventario);
@@ -44,6 +58,8 @@ class InventarioController extends Controller
             'codigo' => ['nullable', 'string', 'max:60'],
             'nombre' => ['required', 'string', 'max:255'],
             'categoria' => ['nullable', 'string', 'max:100'],
+            'marca' => ['nullable', 'string', 'max:60'],
+            'modelos' => ['nullable', 'string', 'max:500'],
             'costo' => ['required', 'numeric', 'min:0'],
             'precio' => ['required', 'numeric', 'min:0'],
             'precio_locatario' => ['nullable', 'numeric', 'min:0'],
@@ -56,6 +72,7 @@ class InventarioController extends Controller
     {
         return [
             'codigo' => trim($d['codigo'] ?? ''), 'nombre' => trim($d['nombre']), 'categoria' => trim($d['categoria'] ?? ''),
+            'marca' => trim($d['marca'] ?? ''), 'modelos' => trim($d['modelos'] ?? ''),
             'costo' => $d['costo'], 'precio' => $d['precio'], 'precio_locatario' => $d['precio_locatario'] ?? null, 'minimo' => $d['minimo'],
         ];
     }

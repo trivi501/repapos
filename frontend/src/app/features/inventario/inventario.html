@@ -3,12 +3,15 @@
   @if (auth.tienePermiso('inventario.crear')) {
     <a class="btn btn-primary" routerLink="/inventario/nuevo">+ Producto</a>
   }
+  @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
+    <a class="btn btn-secondary" routerLink="/autocontestador">🤖 ¿Hay pieza?</a>
+  }
 </div>
 
 <div class="card filtros">
   <div class="form-field">
     <label for="q">Buscar</label>
-    <input id="q" type="search" placeholder="Nombre o código" [(ngModel)]="filtros.q" (keyup.enter)="cargar()" />
+    <input id="q" type="search" placeholder="Ej. pantalla moto g54 (no tiene que ser exacto)" [(ngModel)]="filtros.q" (keyup.enter)="cargar()" />
   </div>
   <div class="form-field">
     <label for="cat">Categoría</label>
@@ -41,7 +44,7 @@
         @for (p of d.productos; track p.id) {
           <tr (contextmenu)="abrirMenu($event, p)" [class.fila-activa]="menu()?.p?.id === p.id">
             <td class="tenue">{{ p.codigo }}</td>
-            <td><strong>{{ p.nombre }}</strong></td>
+            <td><strong>{{ p.nombre }}</strong>@if (p.marca || p.modelos) {<br /><small class="tenue">{{ p.marca }}{{ p.marca && p.modelos ? ' · ' : '' }}{{ p.modelos }}</small>}</td>
             <td>{{ p.categoria }}</td>
             <td class="der">{{ p.costo | dinero }}</td>
             <td class="der">{{ p.precio | dinero }}</td>

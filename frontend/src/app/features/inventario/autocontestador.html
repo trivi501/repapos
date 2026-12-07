@@ -1,0 +1,81 @@
+<div class="encabezado">
+  <h1>Autocontestador de piezas</h1>
+  <a class="btn btn-secondary" routerLink="/inventario">← Inventario</a>
+</div>
+
+<div class="card contenido">
+  <p class="tenue">Escribe o pega lo que preguntó el cliente. No tiene que ser exacto: "moto g54" = "MOTOROLA G54", sin importar acentos ni faltas de ortografía.</p>
+  <form class="pregunta-fila" (ngSubmit)="preguntar()">
+    <div class="form-field">
+      <label for="pregunta">Mensaje del cliente</label>
+      <input id="pregunta" name="pregunta" type="search" placeholder="¿Tienen pantalla de moto g54?" [(ngModel)]="pregunta" />
+    </div>
+    <button class="btn btn-primary" type="submit" [disabled]="buscando()">Contestar</button>
+  </form>
+  <div class="ejemplos">
+    @for (e of ejemplos; track e) {
+      <button class="btn btn-secondary btn-sm" type="button" (click)="preguntar(e)">{{ e }}</button>
+    }
+  </div>
+
+  @if (respuesta(); as r) {
+    <h3 class="separado">Respuesta para el cliente</h3>
+    <div class="burbuja">{{ r.texto }}</div>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(r.texto)">📋 Copiar respuesta</button>
+
+    @if (r.resultados.length) {
+      <h3 class="separado">Piezas encontradas (de la más parecida a la menos)</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Pieza</th><th>Coincidencia</th><th class="der">Precio</th><th class="der">Existencia</th><th>Por sucursal</th></tr></thead>
+          <tbody>
+            @for (p of r.resultados; track p.id) {
+              <tr>
+                <td><strong>{{ p.nombre }}</strong> @if (p.codigo) {<small class="tenue">{{ p.codigo }}</small>}</td>
+                <td>{{ p.nivel === 'exacto' ? '✅ Exacta' : p.puntos >= 0.85 ? '🟢 Variante' : '🟡 Parecida' }}</td>
+                <td class="der">{{ p.precio | dinero }}</td>
+                <td class="der" [class.debe]="p.hay === 0"><strong>{{ p.hay }}</strong></td>
+                <td class="tenue">
+                  @for (s of p.sucursales; track s.nombre) {
+                    <span>{{ s.nombre }}: {{ s.cantidad }} </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+@if (ajustes(); as a) {
+  <div class="card contenido separado">
+    <h2>Ajustes</h2>
+    @if (auth.tienePermiso('configuracion.editar')) {
+      <label class="check-linea"><input type="checkbox" [checked]="a.precio" (change)="guardar({ precio: $any($event.target).checked })" /> Decir el precio en la respuesta</label>
+      <label class="check-linea"><input type="checkbox" [checked]="a.publico" (change)="guardar({ publico: $any($event.target).checked })" /> Página pública para que los clientes pregunten solos</label>
+    } @else {
+      <p class="tenue">Precio en la respuesta: {{ a.precio ? 'sí' : 'no' }}. Solo un administrador puede cambiar estos ajustes.</p>
+    }
+    @if (a.publico && a.token) {
+      <p>Comparte este enlace en tu estado de WhatsApp, Facebook o en tu perfil de negocio:</p>
+      <p class="enlace-publico"><a [href]="enlace(a.token)" target="_blank" rel="noopener">{{ enlace(a.token) }}</a></p>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(enlace(a.token))">📋 Copiar enlace</button>
+      @if (auth.tienePermiso('configuracion.editar')) {
+        <button class="btn btn-secondary btn-sm" type="button" (click)="guardar({ nuevo_enlace: true })">Cambiar enlace (el anterior deja de servir)</button>
+      }
+    }
+    <h3 class="separado">WhatsApp</h3>
+    @if (auth.tienePermiso('configuracion.editar')) {
+      <label class="check-linea"><input type="checkbox" [checked]="a.whatsapp" [disabled]="!a.whatsapp && !a.whatsapp_disponible" (change)="guardar({ whatsapp: $any($event.target).checked }, $any($event.target))" /> Contestar solo en el WhatsApp del taller</label>
+    } @else {
+      <p class="tenue">Contestar solo en WhatsApp: {{ a.whatsapp ? 'encendido' : 'apagado' }}.</p>
+    }
+    @if (!a.whatsapp_disponible) {
+      <p class="ayuda">Primero vincula el WhatsApp del taller con código QR en <a routerLink="/configuracion">Configuración → WhatsApp: envío directo → Evolution API</a> y actívalo.</p>
+    } @else {
+      <p class="ayuda">Solo contesta cuando el cliente pregunta por una pieza (por ejemplo "¿tienen pantalla de moto g54?"). Si no manda el modelo se lo pide, y con su siguiente mensaje le dice si hay. Lo demás lo sigues contestando tú. No contesta en grupos ni más de 10 veces por hora al mismo número.</p>
+    }
+  </div>
+}

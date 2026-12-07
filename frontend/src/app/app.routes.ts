@@ -35,6 +35,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/publico/orden-estado').then((m) => m.OrdenEstado),
   },
   {
+    // el cliente pregunta si hay una pieza (autocontestador), sin iniciar sesión
+    path: 'piezas/:token',
+    loadComponent: () => import('./features/publico/piezas').then((m) => m.Piezas),
+  },
+  {
     // el cliente consulta su reparación sin iniciar sesión
     path: 'consulta',
     loadComponent: () => import('./features/consulta/consulta').then((m) => m.Consulta),
@@ -106,6 +111,7 @@ export const routes: Routes = [
       { path: 'ventas/nueva', ...conPermiso('ventas.crear'), loadComponent: () => import('./features/ventas/venta-nueva').then((m) => m.VentaNueva) },
       { path: 'ventas/:id', ...conPermiso('ventas.ver'), loadComponent: () => import('./features/ventas/venta-detalle').then((m) => m.VentaDetalle) },
       { path: 'inventario', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/inventario').then((m) => m.Inventario) },
+      { path: 'autocontestador', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/autocontestador').then((m) => m.Autocontestador) },
       { path: 'inventario/nuevo', ...conPermiso('inventario.crear'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },
       { path: 'inventario/:id/editar', ...conPermiso('inventario.editar'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },
       { path: 'inventario/:id/kardex', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/kardex').then((m) => m.Kardex) },
@@ -118,6 +124,7 @@ export const routes: Routes = [
 
       // ajustes
       { path: 'configuracion', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
+      { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
       { path: 'whatsapp/mensajes', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
       { path: 'whatsapp/locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },
       { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },

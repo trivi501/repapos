@@ -193,6 +193,25 @@ class WhatsAppCloud
         return ['estado' => 'connecting', 'qr' => $qr, 'codigo' => $r->json('pairingCode')];
     }
 
+    /**
+     * Le pide a Evolution que avise a RepaPOS de cada mensaje que llega (para el autocontestador de piezas).
+     * Con $url vacío apaga el aviso.
+     */
+    public static function evolutionWebhook(string $url): void
+    {
+        try {
+            $r = static::evolution()->post('webhook/set/'.rawurlencode(static::instancia()), ['webhook' => [
+                'enabled' => $url !== '', 'url' => $url !== '' ? $url : 'http://127.0.0.1/apagado',
+                'byEvents' => false, 'base64' => false, 'events' => ['MESSAGES_UPSERT'],
+            ]]);
+        } catch (ConnectionException) {
+            throw new RuntimeException('No se pudo conectar con Evolution API. Revisa que esté corriendo en el servidor.');
+        }
+        if ($r->failed()) {
+            throw new RuntimeException(static::errorEvolution($r));
+        }
+    }
+
     /** Cierra la sesión de WhatsApp en Evolution (el número queda desvinculado). */
     public static function evolutionDesconectar(): void
     {

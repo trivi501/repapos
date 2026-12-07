@@ -35,6 +35,20 @@ Si el puerto 8085 ya lo usa otra app: `EVOLUTION_PORT=8086 bash /var/www/repapos
 
 Desde ahí, los botones de WhatsApp envían directo. Cada taller vincula su propio número.
 
+## 3. Autocontestador de piezas (opcional)
+
+Con el WhatsApp ya vinculado, RepaPOS puede contestar solo cuando un cliente pregunta por una pieza
+("¿tienen pantalla de moto g54?"): busca en el inventario lo más parecido y le dice si hay (y el precio, si quieres).
+
+1. En RepaPOS: **Autocontestador de piezas → Ajustes → Contestar solo en el WhatsApp del taller**.
+2. RepaPOS le pide a Evolution que le avise de cada mensaje que llega, a `APP_URL/api/whatsapp/evolution/<código>`.
+   Evolution corre en Docker, así que esa dirección tiene que abrirse desde ahí: con `APP_URL` en el dominio público
+   (https://...) funciona sin hacer nada. Si no, pon en el `.env` de RepaPOS `EVOLUTION_WEBHOOK_URL=http://IP-del-VPS`
+   (sin `/api`), corre `php artisan config:cache` y vuelve a prender la casilla.
+
+Solo contesta preguntas de piezas; la demás plática la sigue contestando una persona. No contesta en grupos
+ni más de 10 veces por hora al mismo número.
+
 ## Si algo falla
 
 | Problema | Qué hacer |

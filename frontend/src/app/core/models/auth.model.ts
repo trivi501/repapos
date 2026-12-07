@@ -18,6 +18,8 @@ export interface Usuario {
   sucursal_id?: number | null;
   sucursales?: { id: number; nombre: string }[];
   taller?: TallerActual | null;
+  /** Módulos que usa el taller (Configuración > Módulos). */
+  modulos?: string[];
 }
 
 export interface LoginResponse {

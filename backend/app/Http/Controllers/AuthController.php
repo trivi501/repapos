@@ -54,7 +54,11 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->getRoleNames(),
-            'permissions' => $user->getAllPermissions()->pluck('name'),
+            // sin los permisos de los módulos que el taller no usa
+            'permissions' => $user->taller_id
+                ? \App\Support\Modulos::filtrarPermisos($user->taller_id, $user->getAllPermissions()->pluck('name'))
+                : $user->getAllPermissions()->pluck('name'),
+            'modulos' => $user->taller_id ? \App\Support\Modulos::encendidos($user->taller_id) : [],
             'es_superadmin' => $user->esSuperadmin(),
             'sucursal_id' => $user->sucursal_id,
             'sucursales' => $user->taller_id

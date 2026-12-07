@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\TallerController;
 use App\Http\Controllers\AbonoLocatarioController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AutocontestadorController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConsultaController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\CorteController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\FotoOrdenController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\ModuloController;
 use App\Http\Controllers\OrdenRefaccionController;
 use App\Http\Controllers\OrdenReparacionController;
 use App\Http\Controllers\PanelController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\TelefonoController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\WhatsAppApiController;
+use App\Http\Controllers\WhatsAppEntranteController;
 use App\Support\Respaldo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +41,11 @@ Route::get('/producto', [RegistroController::class, 'producto']);
 // Consulta pública del cliente: por folio (sección 08) o con el enlace de su comprobante.
 Route::get('consulta/{folio}', [ConsultaController::class, 'show'])->middleware('throttle:20,1');
 Route::get('publico/orden/{token}', [ConsultaController::class, 'porToken'])->middleware('throttle:30,1');
+// autocontestador de piezas: página pública del taller (enlace con código largo)
+Route::get('publico/piezas/{token}', [AutocontestadorController::class, 'publico'])->middleware('throttle:30,1');
+Route::get('publico/piezas/{token}/preguntar', [AutocontestadorController::class, 'preguntar'])->middleware('throttle:30,1');
+// Evolution API avisa aquí de los mensajes que llegan al WhatsApp del taller (autocontestador de piezas)
+Route::post('whatsapp/evolution/{token}', [WhatsAppEntranteController::class, 'evolution'])->name('whatsapp.evolution')->middleware('throttle:240,1');
 Route::get('logo/{taller}', [ConfiguracionController::class, 'logo'])->name('taller.logo');
 // PDF que se mandan por WhatsApp (el enlace lleva un código largo imposible de adivinar)
 Route::get('orden/{token}/pdf', [OrdenReparacionController::class, 'pdfPublico'])->name('orden.pdf')->middleware('throttle:30,1');
@@ -128,6 +136,9 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // inventario
+        Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
+        Route::get('autocontestador', [AutocontestadorController::class, 'show'])->middleware('permission:inventario.ver');
+        Route::put('autocontestador', [AutocontestadorController::class, 'update'])->middleware('permission:configuracion.editar');
         Route::get('inventario', [InventarioController::class, 'index'])->middleware('permission:inventario.ver');
         Route::get('inventario/{inventario}', [InventarioController::class, 'show'])->middleware('permission:inventario.ver');
         Route::get('inventario/{producto}/kardex', [InventarioController::class, 'kardex'])->middleware('permission:inventario.ver');
@@ -164,6 +175,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('configuracion', [ConfiguracionController::class, 'edit'])->middleware('permission:configuracion.ver');
         Route::post('configuracion', [ConfiguracionController::class, 'update'])->middleware('permission:configuracion.editar');
+        // qué módulos usa el taller (los apagados se ocultan del menú)
+        Route::get('modulos', [ModuloController::class, 'index'])->middleware('permission:configuracion.ver');
+        Route::put('modulos', [ModuloController::class, 'update'])->middleware('permission:configuracion.editar');
         Route::get('whatsapp/locatarios', [ConfiguracionController::class, 'whatsappLocatarios'])->middleware('permission:configuracion.ver');
         Route::put('whatsapp/locatarios', [ConfiguracionController::class, 'guardarWhatsappLocatarios'])->middleware('permission:configuracion.editar');
 

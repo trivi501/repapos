@@ -14,7 +14,7 @@ class Producto extends Model
 
     public const CATEGORIAS = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
 
-    protected $fillable = ['codigo', 'nombre', 'categoria', 'costo', 'precio', 'precio_locatario', 'minimo'];
+    protected $fillable = ['codigo', 'nombre', 'categoria', 'marca', 'modelos', 'costo', 'precio', 'precio_locatario', 'minimo'];
 
     protected function casts(): array
     {

@@ -13,6 +13,8 @@ export interface Producto {
   codigo: string;
   nombre: string;
   categoria: string;
+  marca: string;
+  modelos: string;
   costo: string;
   precio: string;
   precio_locatario: string | null;

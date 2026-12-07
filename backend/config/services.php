@@ -37,6 +37,9 @@ return [
     'evolution' => [
         'url' => env('EVOLUTION_URL'),            // ej. http://127.0.0.1:8080
         'key' => env('EVOLUTION_API_KEY'),        // la AUTHENTICATION_API_KEY de Evolution
+        // dirección con la que Evolution llega a RepaPOS para avisar de los mensajes que llegan (autocontestador);
+        // vacío = la de APP_URL
+        'webhook_url' => env('EVOLUTION_WEBHOOK_URL'),
     ],
 
     'slack' => [

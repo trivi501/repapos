@@ -11,6 +11,22 @@
       <input id="nombre" name="nombre" required placeholder="Pantalla Redmi Note 12S OLED" [(ngModel)]="m.nombre" />
     </div>
   </div>
+  <div class="rejilla-1-2">
+    <div class="form-field">
+      <label for="marca">Marca</label>
+      <input id="marca" name="marca" list="marcas" placeholder="Motorola" [(ngModel)]="m.marca" />
+      <datalist id="marcas">
+        @for (x of marcas; track x) {
+          <option [value]="x"></option>
+        }
+      </datalist>
+    </div>
+    <div class="form-field">
+      <label for="modelos">Modelos compatibles</label>
+      <input id="modelos" name="modelos" placeholder="G54, G54 Power, XT2343-1" [(ngModel)]="m.modelos" />
+      <small class="ayuda">Separados por coma: modelo comercial y técnico. El buscador entiende que "moto g54" = "MOTOROLA G54".</small>
+    </div>
+  </div>
   <div class="rejilla-3">
     <div class="form-field">
       <label for="categoria">Categoría</label>
