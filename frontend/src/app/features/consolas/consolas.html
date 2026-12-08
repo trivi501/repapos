@@ -1,0 +1,151 @@
+<div class="encabezado">
+  <h1>Recepción de consolas</h1>
+  @if (auth.tienePermiso('consolas.editar')) {
+    <button class="btn btn-secondary btn-sm" type="button" (click)="verPie = !verPie">⚙️ Pie de la nota</button>
+  }
+</div>
+
+@if (verPie) {
+  <div class="card contenido separado-abajo">
+    <div class="form-field">
+      <label for="pie">Texto al pie de la nota (redes sociales, horario…)</label>
+      <textarea id="pie" rows="4" [(ngModel)]="pie" placeholder="/CheckpointXalapa&#10;@CheckpointXalapa"></textarea>
+      <span class="ayuda">La dirección y el WhatsApp de la sucursal ya salen solos.</span>
+    </div>
+    <div class="acciones-fila"><button class="btn btn-primary" type="button" (click)="guardarPie()">Guardar pie</button></div>
+  </div>
+}
+
+@if (recien(); as r) {
+  <div class="card contenido separado-abajo recien">
+    <span><strong>Folio {{ folio(r) }}</strong> · {{ r.cliente }} · {{ r.modelo_color }}</span>
+    <span class="acciones-fila">
+      <button class="btn btn-primary" type="button" (click)="pdf(r)">🖨️ Ver / imprimir nota</button>
+      <a class="btn btn-whatsapp" [href]="r.whatsapp" target="_blank" rel="noopener">📲 Mandar nota por WhatsApp</a>
+      <button class="btn btn-secondary" type="button" (click)="recien.set(null)">Cerrar</button>
+    </span>
+  </div>
+}
+
+@if (auth.tienePermiso(editando() ? 'consolas.editar' : 'consolas.crear')) {
+  <form class="card contenido separado-abajo" (ngSubmit)="guardar()">
+    <h2>{{ editando() ? 'Editando recepción' : 'Recibir consola' }}</h2>
+    <div class="rejilla-4">
+      <div class="form-field doble">
+        <label for="cliente">Cliente *</label>
+        <input id="cliente" name="cliente" required [(ngModel)]="m.cliente" />
+      </div>
+      <div class="form-field">
+        <label for="telefono">WhatsApp del cliente</label>
+        <input id="telefono" name="telefono" type="tel" inputmode="tel" placeholder="10 dígitos" [(ngModel)]="m.telefono" />
+      </div>
+      <div class="form-field">
+        <label for="recibio">Recibió</label>
+        <input id="recibio" name="recibio" [placeholder]="auth.usuarioActual()?.name ?? ''" [(ngModel)]="m.recibio" />
+      </div>
+      <div class="form-field doble">
+        <label for="servicio">Servicio solicitado *</label>
+        <input id="servicio" name="servicio" required placeholder="Ej. limpieza y pasta térmica, no da imagen…" [(ngModel)]="m.servicio" />
+      </div>
+      <div class="form-field">
+        <label for="modelo">Modelo y color</label>
+        <input id="modelo" name="modelo" placeholder="Ej. PS5 blanco" [(ngModel)]="m.modelo_color" />
+      </div>
+      <div class="form-field">
+        <label for="serie">No. de serie</label>
+        <input id="serie" name="serie" [(ngModel)]="m.serie" />
+      </div>
+      <div class="form-field">
+        <label for="monto">Monto $</label>
+        <input id="monto" name="monto" type="number" step="0.01" min="0" [(ngModel)]="m.monto" />
+      </div>
+      <div class="form-field">
+        <label for="anticipo">Anticipo $</label>
+        <input id="anticipo" name="anticipo" type="number" step="0.01" min="0" [(ngModel)]="m.anticipo" />
+      </div>
+      <div class="form-field">
+        <label for="fecha_entrega">Fecha de entrega</label>
+        <input id="fecha_entrega" name="fecha_entrega" type="date" [(ngModel)]="m.fecha_entrega" />
+      </div>
+      <div class="form-field">
+        <label for="garantia">Tiempo de garantía</label>
+        <input id="garantia" name="garantia" list="garantias" [(ngModel)]="m.garantia" />
+        <datalist id="garantias"><option value="15 días"></option><option value="30 días"></option><option value="60 días"></option><option value="90 días"></option><option value="Sin garantía"></option></datalist>
+      </div>
+      <div class="form-field doble">
+        <label for="entrega_con">Se entrega con</label>
+        <textarea id="entrega_con" name="entrega_con" rows="3" [(ngModel)]="m.entrega_con"></textarea>
+        <div class="chips">
+          @for (a of accesorios; track a) {
+            <button type="button" class="chip" [class.puesto]="tieneAccesorio(a)" (click)="alternarAccesorio(a)">{{ tieneAccesorio(a) ? '✓ ' : '+ ' }}{{ a }}</button>
+          }
+        </div>
+      </div>
+      <div class="form-field doble">
+        <label for="observaciones">Observaciones</label>
+        <textarea id="observaciones" name="observaciones" rows="3" placeholder="Golpes, rayones, tornillos faltantes…" [(ngModel)]="m.observaciones"></textarea>
+      </div>
+    </div>
+    <div class="acciones-fila">
+      <button class="btn btn-primary" type="submit">{{ editando() ? 'Guardar cambios' : 'Guardar y generar nota' }}</button>
+      @if (editando()) {
+        <button class="btn btn-secondary" type="button" (click)="cancelar()">Cancelar</button>
+      }
+    </div>
+  </form>
+}
+
+<div class="card filtros">
+  <div class="form-field"><label for="q">Buscar</label><input id="q" placeholder="Cliente, folio, serie, modelo…" [(ngModel)]="filtros.q" (keyup.enter)="cargar()" /></div>
+  <div class="form-field">
+    <label for="estado">Ver</label>
+    <select id="estado" [(ngModel)]="filtros.estado" (change)="cargar()">
+      <option value="pendientes">En taller</option>
+      <option value="entregadas">Entregadas</option>
+      <option value="">Todas</option>
+    </select>
+  </div>
+  <button class="btn btn-secondary" (click)="cargar()">Buscar</button>
+</div>
+
+<div class="card tabla-scroll">
+  <table tablaTarjetas>
+    <thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Consola</th><th>Servicio</th><th class="der">Monto</th><th>Entrega</th><th></th></tr></thead>
+    <tbody>
+      @for (r of lista(); track r.id) {
+        <tr [class.entregada]="r.entregado_at">
+          <td class="folio">{{ folio(r) }}</td>
+          <td class="sin-salto">{{ r.created_at | fecha }}</td>
+          <td>{{ r.cliente }}@if (r.telefono) {<div class="tenue">{{ r.telefono }}</div>}</td>
+          <td>{{ r.modelo_color }}@if (r.serie) {<div class="tenue">Serie {{ r.serie }}</div>}</td>
+          <td>{{ r.servicio }}</td>
+          <td class="der">{{ r.monto | dinero }}@if (r.resta > 0 && +r.anticipo > 0) {<div class="tenue">Resta {{ r.resta | dinero }}</div>}</td>
+          <td class="sin-salto">
+            @if (r.entregado_at) {
+              ✅ {{ r.entregado_at | fecha }}
+            } @else if (r.fecha_entrega) {
+              {{ r.fecha_entrega | fecha }}
+            }
+          </td>
+          <td class="sin-salto">
+            <button class="btn btn-secondary btn-sm" (click)="pdf(r)" title="Ver o imprimir la nota">🖨️ Nota</button>
+            <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp" target="_blank" rel="noopener" title="Mandar la nota al WhatsApp del cliente">📲 WhatsApp</a>
+            @if (auth.tienePermiso('consolas.editar')) {
+              @if (r.entregado_at) {
+                <button class="btn btn-secondary btn-sm" (click)="entregar(r, false)">Quitar entrega</button>
+              } @else {
+                <button class="btn btn-primary btn-sm" (click)="entregar(r, true)">Entregar</button>
+              }
+              <button class="btn btn-secondary btn-sm" (click)="editar(r)">Editar</button>
+            }
+            @if (auth.tienePermiso('consolas.eliminar')) {
+              <button class="btn btn-danger btn-sm" (click)="eliminar(r)">Eliminar</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8"><div class="empty-state">No hay consolas {{ filtros.estado === 'pendientes' ? 'en el taller' : 'aquí' }}.</div></td></tr>
+      }
+    </tbody>
+  </table>
+</div>

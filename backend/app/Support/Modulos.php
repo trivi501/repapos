@@ -16,6 +16,7 @@ class Modulos
     public const LISTA = [
         'reparaciones' => ['Reparaciones', 'Órdenes de servicio de clientes, clientes y equipos.', ['ordenes.', 'clientes.', 'equipos.']],
         'telefonos' => ['Teléfonos de locatarios', 'Trabajos de locatarios, resumen por locatario y saldos a favor.', ['telefonos.', 'resumen.', 'saldos.']],
+        'consolas' => ['Recepción de consolas', 'Nota de recepción de consolas en PDF, con firma, para imprimir y mandar por WhatsApp.', ['consolas.']],
         'ventas' => ['Punto de venta', 'Nueva venta y ventas del día.', ['ventas.']],
         'inventario' => ['Inventario de piezas', 'Catálogo, existencias, entradas, ajustes y kárdex.', ['inventario.']],
         'autocontestador' => ['Autocontestador de piezas', 'Contesta si hay una pieza en existencia (necesita el inventario).', []],

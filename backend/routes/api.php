@@ -25,6 +25,7 @@ use App\Http\Controllers\SalidaController;
 use App\Http\Controllers\PlantillaServicioController;
 use App\Http\Controllers\SucursalController;
 use App\Http\Controllers\SuscripcionController;
+use App\Http\Controllers\RecepcionConsolaController;
 use App\Http\Controllers\TelefonoController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VentaController;
@@ -50,6 +51,7 @@ Route::get('logo/{taller}', [ConfiguracionController::class, 'logo'])->name('tal
 // PDF que se mandan por WhatsApp (el enlace lleva un código largo imposible de adivinar)
 Route::get('orden/{token}/pdf', [OrdenReparacionController::class, 'pdfPublico'])->name('orden.pdf')->middleware('throttle:30,1');
 Route::get('venta/{token}/pdf', [VentaController::class, 'pdfPublico'])->name('venta.pdf')->middleware('throttle:30,1');
+Route::get('consola/{token}/pdf', [RecepcionConsolaController::class, 'pdfPublico'])->name('consola.pdf')->middleware('throttle:30,1');
 
 // Subida de fotos desde el celular mediante QR: enlaces firmados y temporales, sin sesión.
 Route::middleware('signed:relative')->group(function () {
@@ -162,6 +164,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('ventas/{venta}/cancelar', [VentaController::class, 'cancelar'])->middleware('permission:ventas.cancelar');
 
         // caja
+        // recepción de consolas
+        Route::get('consolas', [RecepcionConsolaController::class, 'index'])->middleware('permission:consolas.ver');
+        Route::post('consolas', [RecepcionConsolaController::class, 'store'])->middleware('permission:consolas.crear');
+        Route::put('consolas-pie', [RecepcionConsolaController::class, 'pie'])->middleware('permission:consolas.editar');
+        Route::get('consolas/{consola}', [RecepcionConsolaController::class, 'show'])->middleware('permission:consolas.ver');
+        Route::put('consolas/{consola}', [RecepcionConsolaController::class, 'update'])->middleware('permission:consolas.editar');
+        Route::post('consolas/{consola}/entregar', [RecepcionConsolaController::class, 'entregar'])->middleware('permission:consolas.editar');
+        Route::get('consolas/{consola}/pdf', [RecepcionConsolaController::class, 'pdf'])->middleware('permission:consolas.ver');
+        Route::delete('consolas/{consola}', [RecepcionConsolaController::class, 'destroy'])->middleware('permission:consolas.eliminar');
+
         Route::get('salidas', [SalidaController::class, 'index'])->middleware('permission:salidas.ver');
         Route::post('salidas', [SalidaController::class, 'store'])->middleware('permission:salidas.crear');
         Route::put('salidas/{salida}', [SalidaController::class, 'update'])->middleware('permission:salidas.editar');

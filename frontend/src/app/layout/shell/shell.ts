@@ -36,6 +36,7 @@ const MENU: GrupoMenu[] = [
       { ruta: '/reparaciones', etiqueta: 'Reparaciones', icono: '🛠️', permisos: ['ordenes.ver'] },
       { ruta: '/clientes', etiqueta: 'Clientes', icono: '👤', permisos: ['clientes.ver'] },
       { ruta: '/equipos', etiqueta: 'Equipos', icono: '📱', permisos: ['equipos.ver'] },
+      { ruta: '/consolas', etiqueta: 'Recepción de consolas', icono: '🎮', permisos: ['consolas.ver'] },
     ],
   },
   {

@@ -120,7 +120,8 @@ export const routes: Routes = [
       { path: 'corte', ...conPermiso('cortes.ver'), loadComponent: () => import('./features/corte/corte').then((m) => m.Corte) },
       { path: 'caja', ...conPermiso('cortes.guardar'), loadComponent: () => import('./features/corte/caja').then((m) => m.Caja) },
       { path: 'corte/historial', ...conPermiso('cortes.ver'), loadComponent: () => import('./features/corte/corte-historial').then((m) => m.CorteHistorial) },
-      { path: 'salidas', ...conPermiso('salidas.ver'), loadComponent: () => import('./features/salidas/salidas').then((m) => m.Salidas) },
+      { path: 'consolas', ...conPermiso('consolas.ver'), loadComponent: () => import('./features/consolas/consolas').then((m) => m.Consolas) },
+      { path: 'salidas',...conPermiso('salidas.ver'), loadComponent: () => import('./features/salidas/salidas').then((m) => m.Salidas) },
 
       // ajustes
       { path: 'configuracion', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },

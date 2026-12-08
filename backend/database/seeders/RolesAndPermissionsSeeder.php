@@ -33,7 +33,7 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $modulos = ['usuarios', 'roles', 'clientes', 'equipos', 'ordenes', 'telefonos', 'inventario', 'salidas', 'sucursales'];
+        $modulos = ['usuarios', 'roles', 'clientes', 'equipos', 'ordenes', 'telefonos', 'inventario', 'salidas', 'sucursales', 'consolas'];
         $acciones = ['ver', 'crear', 'editar', 'eliminar'];
 
         foreach ($modulos as $modulo) {
@@ -72,6 +72,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'inventario.ver', 'inventario.movimiento',
             'cortes.ver', 'cortes.guardar',
             'salidas.ver', 'salidas.crear', 'salidas.editar',
+            'consolas.ver', 'consolas.crear', 'consolas.editar',
             'configuracion.ver',
         ]);
 
@@ -81,6 +82,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'ordenes.ver', 'ordenes.editar', 'ordenes.cambiar_estado',
             'telefonos.ver', 'telefonos.editar',
             'inventario.ver',
+            'consolas.ver', 'consolas.editar',
         ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
