@@ -62,6 +62,91 @@
               <label class="check-linea"><input type="checkbox" [(ngModel)]="d.mostrar[s.clave]" /> {{ s.texto }}</label>
             }
           </div>
+
+          <h3>Letra, tamaños y logo</h3>
+          <div class="rejilla-2">
+            <div class="form-field">
+              <label for="letra">Tipo de letra</label>
+              <select id="letra" [(ngModel)]="d.letra">
+                @for (x of lista(p.opciones.letras); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="tamano">Tamaño de letra</label>
+              <select id="tamano" [(ngModel)]="d.tamano">
+                @for (x of lista(p.opciones.tamanos); track x.clave) {
+                  <option [ngValue]="+x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="margen">Márgenes de la hoja</label>
+              <select id="margen" [(ngModel)]="d.margen">
+                @for (x of lista(p.opciones.margenes); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="logo_pos">Logo: posición</label>
+              <select id="logo_pos" [(ngModel)]="d.logo_pos">
+                @for (x of lista(p.opciones.logo_pos); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="logo_tam">Logo: tamaño</label>
+              <select id="logo_tam" [(ngModel)]="d.logo_tam">
+                @for (x of lista(p.opciones.logo_tam); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+              <span class="ayuda">El logo se sube en Configuración.</span>
+            </div>
+          </div>
+
+          <h3>Orden de las partes</h3>
+          <p class="tenue">Sube o baja cada parte para acomodar la nota a tu gusto.</p>
+          @for (b of d.bloques; track b; let i = $index) {
+            <div class="fila-lista">
+              <span style="flex: 1">{{ i + 1 }}. {{ nombreBloque(tab, b) }}</span>
+              <button class="btn btn-secondary btn-sm" type="button" title="Subir" [disabled]="i === 0" (click)="mover(d.bloques, i, -1)">↑</button>
+              <button class="btn btn-secondary btn-sm" type="button" title="Bajar" [disabled]="i === d.bloques.length - 1" (click)="mover(d.bloques, i, 1)">↓</button>
+            </div>
+          }
+
+          <h3>Cláusulas y texto libre</h3>
+          <div class="form-field">
+            <label for="clausulas">{{ tab === 'orden' ? 'Cláusulas de esta nota (una por renglón)' : 'Condiciones (una por renglón)' }}</label>
+            <textarea id="clausulas" rows="5" [(ngModel)]="d.clausulas" maxlength="4000"></textarea>
+            <span class="ayuda">
+              @if (tab === 'orden') {
+                Si lo dejas vacío se usan las cláusulas de Configuración.
+              } @else {
+                Si lo dejas vacío no sale esa parte.
+              }
+            </span>
+          </div>
+          <div class="form-field">
+            <label for="texto">Texto libre (horario, cuenta para depósitos, avisos…)</label>
+            <textarea id="texto" rows="3" [(ngModel)]="d.texto" maxlength="1500"></textarea>
+            <span class="ayuda">Sale donde lo pongas en «Orden de las partes».</span>
+          </div>
+
+          <h3>Nombres de los campos</h3>
+          <p class="tenue">Cambia cómo se llama cada dato en la nota. Si borras uno, vuelve al nombre de fábrica.</p>
+          <div class="rejilla-2">
+            @for (x of lista(p.opciones.etiquetas[tab]); track x.clave) {
+              <div class="form-field sin-margen">
+                <label [for]="'et_' + x.clave">{{ x.texto }}</label>
+                <input [id]="'et_' + x.clave" [(ngModel)]="d.etiquetas[x.clave]" [placeholder]="x.texto" maxlength="80" />
+              </div>
+            }
+          </div>
+          <button class="btn btn-secondary btn-sm separado" type="button" (click)="etiquetasDeFabrica(tab)">Regresar los nombres de fábrica</button>
         </fieldset>
         <div class="acciones-fila separado">
           <button class="btn btn-secondary" type="button" [disabled]="cargandoMuestra()" (click)="verMuestra(tab)">

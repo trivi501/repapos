@@ -172,6 +172,36 @@ class PersonalizacionTest extends TestCase
         $this->post('/api/personalizacion/vista-previa/venta', ['documento' => ['papel' => 'carta']])->assertOk();
     }
 
+    public function test_letra_etiquetas_orden_y_textos_propios(): void
+    {
+        $this->usuario();
+        $this->putJson('/api/personalizacion', ['documentos' => [
+            'orden' => ['letra' => 'serif', 'tamano' => 115, 'margen' => 'angosto', 'logo_pos' => 'derecha', 'logo_tam' => 'grande',
+                'etiquetas' => ['falla' => 'Problema', 'nombre' => '  ', 'inventada' => 'x'],
+                'bloques' => ['qr', 'falla', 'qr', 'nada'],
+                'clausulas' => "Garantía de 30 días\r\nSin devoluciones", 'texto' => 'Horario de 10 a 8'],
+            'venta' => ['letra' => 'comic', 'tamano' => 999, 'margen' => 'x', 'logo_pos' => 'arriba', 'clausulas' => 'No hay cambios'],
+        ]])->assertOk();
+
+        $d = $this->getJson('/api/personalizacion')->json('documentos');
+        $this->assertSame(['serif', 115, 'angosto', 'derecha', 'grande'], [$d['orden']['letra'], $d['orden']['tamano'], $d['orden']['margen'], $d['orden']['logo_pos'], $d['orden']['logo_tam']]);
+        $this->assertSame('Problema', $d['orden']['etiquetas']['falla']);
+        $this->assertSame('Nombre', $d['orden']['etiquetas']['nombre'], 'Vacío: el nombre de fábrica');
+        $this->assertArrayNotHasKey('inventada', $d['orden']['etiquetas']);
+        $this->assertSame(['qr', 'falla', 'cliente', 'revision', 'condiciones', 'texto'], $d['orden']['bloques'], 'Sin repetidas y con todas las partes');
+        $this->assertSame("Garantía de 30 días\nSin devoluciones", $d['orden']['clausulas']);
+        $this->assertSame(['auto', 100, 'normal', 'centro'], [$d['venta']['letra'], $d['venta']['tamano'], $d['venta']['margen'], $d['venta']['logo_pos']], 'Valores raros: los de fábrica');
+        $this->assertSame(['datos', 'productos', 'totales', 'clausulas', 'texto'], $d['venta']['bloques']);
+
+        // los PDF salen con todo eso (carta, ticket y consola)
+        $id = $this->orden()->assertCreated()->json('id');
+        $this->get("/api/ordenes/{$id}/pdf")->assertOk();
+        $this->post('/api/personalizacion/vista-previa/orden', ['documento' => ['papel' => 'ticket58', 'letra' => 'mono', 'bloques' => ['texto', 'cliente'], 'texto' => 'Hola']])->assertOk();
+        $c = $this->postJson('/api/consolas', ['cliente' => 'Luis', 'servicio' => 'Limpieza'])->assertCreated()->json('recepcion.id');
+        $this->post('/api/personalizacion/vista-previa/consola', ['documento' => ['clausulas' => 'Revisión sin costo', 'bloques' => ['clausulas'], 'etiquetas' => ['servicio' => 'Qué tiene']]])->assertOk();
+        $this->get("/api/consolas/{$c}/pdf")->assertOk();
+    }
+
     public function test_solo_quien_configura_puede_cambiarla(): void
     {
         $this->usuario('Tecnico');

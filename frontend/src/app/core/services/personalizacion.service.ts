@@ -21,6 +21,15 @@ export interface Documento {
   pie: string;
   papel: string;
   mostrar: Record<string, boolean>;
+  letra: string;
+  tamano: number;
+  margen: string;
+  logo_pos: string;
+  logo_tam: string;
+  clausulas: string;
+  texto: string;
+  etiquetas: Record<string, string>;
+  bloques: string[];
 }
 
 export interface Formulario {
@@ -37,6 +46,13 @@ export interface Personalizacion {
     documentos: Record<string, { nombre: string; secciones: Record<string, string>; papeles: Record<string, string> }>;
     campos: Record<string, Record<string, { nombre: string; obligable: boolean }>>;
     tipos_extra: Record<TipoExtra, string>;
+    letras: Record<string, string>;
+    tamanos: Record<string, string>;
+    margenes: Record<string, string>;
+    logo_pos: Record<string, string>;
+    logo_tam: Record<string, string>;
+    bloques: Record<string, Record<string, string>>;
+    etiquetas: Record<string, Record<string, string>>;
   };
 }
 

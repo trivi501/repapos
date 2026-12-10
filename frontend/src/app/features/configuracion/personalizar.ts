@@ -96,6 +96,21 @@ export class Personalizar implements OnInit, OnDestroy {
     return Object.entries(s).map(([clave, texto]) => ({ clave, texto }));
   }
 
+  /** Pares clave/texto de una lista de opciones del servidor. */
+  lista(o: Record<string, string> | undefined): { clave: string; texto: string }[] {
+    return Object.entries(o ?? {}).map(([clave, texto]) => ({ clave, texto }));
+  }
+
+  nombreBloque(doc: string, b: string): string {
+    return this.p()?.opciones.bloques[doc]?.[b] ?? b;
+  }
+
+  /** Regresa los nombres de los campos a los de fábrica. */
+  etiquetasDeFabrica(doc: 'orden' | 'consola' | 'venta'): void {
+    const p = this.p()!;
+    p.documentos[doc].etiquetas = { ...p.opciones.etiquetas[doc] };
+  }
+
   campos(form: 'orden' | 'consola'): { clave: string; nombre: string; obligable: boolean }[] {
     const c = this.p()?.opciones.campos[form] ?? {};
     return Object.entries(c).map(([clave, x]) => ({ clave, ...x }));

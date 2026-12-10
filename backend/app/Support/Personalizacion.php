@@ -31,23 +31,47 @@ class Personalizacion
             'secciones' => [
                 'revision' => 'Revisión SÍ/NO', 'observaciones' => 'Observación', 'password' => 'Aviso de contraseña',
                 'extras' => 'Campos propios', 'precios' => 'Total y resta', 'clausulas' => 'Cláusulas', 'firmas' => 'Líneas de firma', 'qr' => 'Código QR',
+                'logo' => 'Logo', 'direccion' => 'Dirección y teléfono',
             ],
-            'defecto' => ['color' => '#b91c1c', 'titulo' => 'Orden de pedido', 'encabezado' => '', 'pie' => '', 'papel' => 'carta'],
+            // partes que se pueden acomodar en otro orden
+            'bloques' => ['cliente' => 'Cliente y equipo', 'revision' => 'Revisión SÍ/NO', 'falla' => 'Falla y observación', 'condiciones' => 'Cláusulas, total y firmas', 'qr' => 'Código QR', 'texto' => 'Texto libre'],
+            'etiquetas' => [
+                'nombre' => 'Nombre', 'telefono' => 'Teléfono', 'equipo' => 'Equipo', 'falla' => 'Falla', 'observacion' => 'Observación',
+                'recepcion' => 'Recepción', 'promesa' => 'Promesa', 'clausulas' => 'Cláusulas', 'clausulas_nota' => '¡Importante leer!',
+                'total' => 'Total', 'pagado' => 'Pagado', 'resta' => 'Resta', 'firma_acepto' => 'Acepto términos y condiciones',
+                'firma_entrega' => 'Firma de entrega', 'qr' => 'Escanea el código para ver el estatus de tu reparación', 'estatus' => 'Estatus',
+            ],
+            'defecto' => ['color' => '#b91c1c', 'titulo' => 'Orden de pedido', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
+                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
         'consola' => [
             'nombre' => 'Nota de consolas',
             'papeles' => ['carta', 'media_carta'],
             'secciones' => [
                 'precios' => 'Monto', 'extras' => 'Campos propios', 'firmas' => 'Líneas de firma', 'talon' => 'Talón para el cliente',
-                'adornos' => 'Adornos de fondo', 'simbolos' => 'Símbolos de colores',
+                'adornos' => 'Adornos de fondo', 'simbolos' => 'Símbolos de colores', 'logo' => 'Logo', 'direccion' => 'Dirección y WhatsApp',
             ],
-            'defecto' => ['color' => '#d60b5c', 'titulo' => 'Recepción de consolas', 'encabezado' => '', 'pie' => '', 'papel' => 'carta'],
+            'bloques' => ['datos' => 'Cliente, servicio y monto', 'entrega_con' => 'Se entrega con', 'observaciones' => 'Observaciones', 'extras' => 'Campos propios',
+                'entrega' => 'Datos de entrega', 'clausulas' => 'Condiciones', 'firmas' => 'Firmas', 'texto' => 'Texto libre'],
+            'etiquetas' => [
+                'cliente' => 'Cliente', 'fecha' => 'Fecha', 'folio' => 'Folio', 'servicio' => 'Servicio solicitado', 'modelo' => 'Modelo y color',
+                'serie' => 'No. de serie', 'monto' => 'Monto', 'recibio' => 'Recibió/Entregó', 'entrega_con' => 'Se entrega con',
+                'observaciones' => 'Observaciones', 'fecha_entrega' => 'Fecha de entrega', 'entregado' => 'Entregado:', 'garantia' => 'Tiempo garantía',
+                'firma_cliente' => 'Firma del cliente', 'firma_recibe' => 'Firma de quien recibe', 'clausulas' => 'Condiciones',
+            ],
+            'defecto' => ['color' => '#d60b5c', 'titulo' => 'Recepción de consolas', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
+                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
         'venta' => [
             'nombre' => 'Ticket de venta',
             'papeles' => ['ticket80', 'ticket58', 'carta'],
             'secciones' => ['logo' => 'Logo', 'direccion' => 'Dirección y teléfono', 'vendedor' => 'Quién vendió', 'cliente' => 'Cliente'],
-            'defecto' => ['color' => '#111111', 'titulo' => 'Venta', 'encabezado' => '', 'pie' => '', 'papel' => 'ticket80'],
+            'bloques' => ['datos' => 'Folio, fecha y cliente', 'productos' => 'Productos', 'totales' => 'Totales y pago', 'clausulas' => 'Condiciones', 'texto' => 'Texto libre'],
+            'etiquetas' => [
+                'cliente' => 'Cliente', 'subtotal' => 'Subtotal', 'descuento' => 'Descuento', 'total' => 'TOTAL', 'cambio' => 'Cambio', 'clausulas' => 'Condiciones',
+            ],
+            'defecto' => ['color' => '#111111', 'titulo' => 'Venta', 'encabezado' => '', 'pie' => '', 'papel' => 'ticket80',
+                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
     ];
 
@@ -86,6 +110,19 @@ class Personalizacion
         ],
     ];
 
+    /** Letras que trae dompdf (con acentos y ñ). "auto": la que trae cada documento. */
+    public const LETRAS = ['auto' => 'La de siempre', 'sans' => 'Moderna (sin remates)', 'serif' => 'Clásica (con remates)', 'mono' => 'Máquina de escribir'];
+
+    public const LETRAS_CSS = ['sans' => '"DejaVu Sans", sans-serif', 'serif' => '"DejaVu Serif", serif', 'mono' => '"DejaVu Sans Mono", monospace'];
+
+    public const TAMANOS = [85 => 'Chica', 100 => 'Normal', 115 => 'Grande', 130 => 'Muy grande'];
+
+    public const MARGENES = ['angosto' => 'Angostos', 'normal' => 'Normales', 'amplio' => 'Amplios'];
+
+    public const LOGO_POS = ['izquierda' => 'Izquierda', 'centro' => 'Centro', 'derecha' => 'Derecha'];
+
+    public const LOGO_TAM = ['chico' => 'Chico', 'mediano' => 'Mediano', 'grande' => 'Grande'];
+
     public const TIPOS_EXTRA = ['texto' => 'Texto', 'numero' => 'Número', 'si_no' => 'Sí / No', 'lista' => 'Lista de opciones', 'fecha' => 'Fecha'];
 
     public const ACCESORIOS = ['Control', 'Cable de corriente', 'Cable HDMI', 'Cargador', 'Caja', 'Base', 'Disco / memoria', 'Juego'];
@@ -112,6 +149,9 @@ class Personalizacion
         foreach ($def['secciones'] as $s => $_) {
             $d['mostrar'][$s] = (bool) ($guardado['mostrar'][$s] ?? true);
         }
+        $d['tamano'] = (int) $d['tamano'];
+        $d['etiquetas'] = static::etiquetas($doc, $guardado['etiquetas'] ?? []);
+        $d['bloques'] = static::bloques($doc, $guardado['bloques'] ?? []);
         // el pie de la nota de consolas se guardaba aparte
         if ($doc === 'consola' && $d['pie'] === '' && ! array_key_exists('pie', $guardado)) {
             $d['pie'] = Ajuste::valorDe($tallerId ?? (int) Taller::actualId(), 'consolas_pie', '');
@@ -277,6 +317,15 @@ class Personalizacion
                 'encabezado' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['encabezado'] ?? ''))), 0, 300),
                 'pie' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['pie'] ?? ''))), 0, 600),
                 'papel' => in_array($x['papel'] ?? '', $def['papeles'], true) ? $x['papel'] : $def['defecto']['papel'],
+                'letra' => array_key_exists($x['letra'] ?? '', self::LETRAS) ? $x['letra'] : 'auto',
+                'tamano' => array_key_exists((int) ($x['tamano'] ?? 0), self::TAMANOS) ? (int) $x['tamano'] : 100,
+                'margen' => array_key_exists($x['margen'] ?? '', self::MARGENES) ? $x['margen'] : 'normal',
+                'logo_pos' => array_key_exists($x['logo_pos'] ?? '', self::LOGO_POS) ? $x['logo_pos'] : $def['defecto']['logo_pos'],
+                'logo_tam' => array_key_exists($x['logo_tam'] ?? '', self::LOGO_TAM) ? $x['logo_tam'] : 'mediano',
+                'clausulas' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['clausulas'] ?? ''))), 0, 4000),
+                'texto' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['texto'] ?? ''))), 0, 1500),
+                'etiquetas' => static::etiquetas($doc, (array) ($x['etiquetas'] ?? [])),
+                'bloques' => static::bloques($doc, (array) ($x['bloques'] ?? [])),
                 'mostrar' => [],
             ];
             foreach ($def['secciones'] as $s => $_) {
@@ -284,6 +333,38 @@ class Personalizacion
             }
 
         return $limpio;
+    }
+
+    /** Nombres de los campos en el documento: los del taller y, donde no puso nada, los de fábrica. */
+    public static function etiquetas(string $doc, array $x): array
+    {
+        $e = [];
+        foreach (self::DOCUMENTOS[$doc]['etiquetas'] as $clave => $fabrica) {
+            $v = mb_substr(trim((string) ($x[$clave] ?? '')), 0, 80);
+            $e[$clave] = $v !== '' ? $v : $fabrica;
+        }
+
+        return $e;
+    }
+
+    /** Orden de las partes: el del taller, sin repetidas, y al final las que no acomodó. */
+    public static function bloques(string $doc, array $x): array
+    {
+        $todos = array_keys(self::DOCUMENTOS[$doc]['bloques']);
+        $orden = array_values(array_unique(array_intersect(array_map('strval', $x), $todos)));
+
+        return [...$orden, ...array_values(array_diff($todos, $orden))];
+    }
+
+    /** Medidas listas para la plantilla: letra, escala de tamaños, márgenes y logo. */
+    public static function estilo(array $doc, string $letraNormal): array
+    {
+        return [
+            'letra' => self::LETRAS_CSS[$doc['letra'] === 'auto' ? $letraNormal : $doc['letra']],
+            'k' => $doc['tamano'] / 100,
+            'margen' => ['angosto' => 0.6, 'normal' => 1, 'amplio' => 1.5][$doc['margen']],
+            'logo' => ['chico' => 0.7, 'mediano' => 1, 'grande' => 1.5][$doc['logo_tam']],
+        ];
     }
 
     private static function guardarFormularios(array $d): void
@@ -374,6 +455,10 @@ class Personalizacion
                     'papeles' => collect($d['papeles'])->mapWithKeys(fn ($p) => [$p => self::PAPELES[$p][0]])])->all(),
                 'campos' => collect(self::CAMPOS)->map(fn ($c) => collect($c)->map(fn ($x) => ['nombre' => $x[0], 'obligable' => $x[1]]))->all(),
                 'tipos_extra' => self::TIPOS_EXTRA,
+                'letras' => self::LETRAS, 'tamanos' => self::TAMANOS, 'margenes' => self::MARGENES,
+                'logo_pos' => self::LOGO_POS, 'logo_tam' => self::LOGO_TAM,
+                'bloques' => collect(self::DOCUMENTOS)->map(fn ($d) => $d['bloques'])->all(),
+                'etiquetas' => collect(self::DOCUMENTOS)->map(fn ($d) => $d['etiquetas'])->all(),
             ],
         ];
     }
