@@ -4,16 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Models\Ajuste;
 use App\Models\RecepcionConsola;
+use App\Support\Documentos;
 use App\Support\Firmas;
+use App\Support\Personalizacion;
 use App\Support\WhatsApp;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 /** Recepción de consolas: alta, entrega, nota en PDF (con firma) y el mensaje para el WhatsApp del cliente. */
 class RecepcionConsolaController extends Controller
 {
-    /** Texto libre al pie de la nota (redes sociales, dirección, horario). */
+    /** Pie de la nota de antes de la personalización (se sigue leyendo si el taller no la ha cambiado). */
     public const PIE = 'consolas_pie';
+
+    /** Campo del formulario que el taller puede obligar => [atributo, regla]. */
+    private const OBLIGABLES = [
+        'telefono' => ['telefono', 'required'], 'recibio' => ['recibio', 'required'], 'modelo_color' => ['modelo_color', 'required'],
+        'serie' => ['serie', 'required'], 'monto' => ['monto', 'required'], 'anticipo' => ['anticipo', 'required'],
+        'fecha_entrega' => ['fecha_entrega', 'required'], 'garantia' => ['garantia', 'required'],
+        'entrega_con' => ['entrega_con', 'required'], 'observaciones' => ['observaciones', 'required'],
+    ];
 
     public function index(Request $r)
     {
@@ -26,12 +35,12 @@ class RecepcionConsolaController extends Controller
             ->when($r->input('estado') === 'entregadas', fn ($w) => $w->whereNotNull('entregado_at'))
             ->latest('id')->paginate(50);
 
-        return response()->json($lista->through(fn ($c) => $this->conEnlaces($c))->toArray() +['pie' => Ajuste::valor(self::PIE, '')]);
+        return response()->json($lista->through(fn ($c) => $this->conEnlaces($c))->toArray() + ['pie' => Personalizacion::documento('consola')['pie']]);
     }
 
     private function validar(Request $r): array
     {
-        return $r->validate([
+        $reglas = [
             'cliente' => ['required', 'string', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:30'],
             'servicio' => ['required', 'string', 'max:500'],
@@ -44,14 +53,24 @@ class RecepcionConsolaController extends Controller
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'fecha_entrega' => ['nullable', 'date'],
             'garantia' => ['nullable', 'string', 'max:60'],
-        ], ['anticipo.lte' => 'El anticipo no puede ser mayor que el monto.']);
+        ];
+        // lo que el taller marcó como obligatorio en su formulario
+        foreach (Personalizacion::reglas('consola', self::OBLIGABLES) as $atributo => $extra) {
+            $reglas[$atributo] = [...$extra, ...array_diff($reglas[$atributo], ['nullable'])];
+        }
+        $d = Personalizacion::validar($r, 'consola', $reglas, ['anticipo.lte' => 'El anticipo no puede ser mayor que el monto.', 'required' => 'Falta: :attribute.'], [
+            'telefono' => 'WhatsApp del cliente', 'modelo_color' => 'modelo y color', 'serie' => 'número de serie', 'recibio' => 'quién recibió',
+            'entrega_con' => 'con qué se entrega', 'fecha_entrega' => 'fecha de entrega', 'garantia' => 'tiempo de garantía',
+        ]);
+        $d['monto'] ??= 0;
+        $d['anticipo'] ??= 0;
+
+        return $d;
     }
 
     public function store(Request $r)
     {
         $d = $this->validar($r);
-        $d['monto'] ??= 0;
-        $d['anticipo'] ??= 0;
         $d['recibio'] = trim($d['recibio'] ?? '') ?: $r->user()->name;
         $c = new RecepcionConsola($d);
         $c->user_id = $r->user()->id;
@@ -67,10 +86,7 @@ class RecepcionConsolaController extends Controller
 
     public function update(Request $r, RecepcionConsola $consola)
     {
-        $d = $this->validar($r);
-        $d['monto'] ??= 0;
-        $d['anticipo'] ??= 0;
-        $consola->update($d);
+        $consola->update($this->validar($r));
 
         return response()->json(['message' => 'Recepción actualizada.', 'recepcion' => $this->conEnlaces($consola->fresh())]);
     }
@@ -97,17 +113,20 @@ class RecepcionConsolaController extends Controller
         return response()->json(null, 204);
     }
 
+    /** El pie de la nota (redes, horario): ahora vive en la personalización del documento. */
     public function pie(Request $r)
     {
-        $d = $r->validate(['pie' => ['nullable', 'string', 'max:500']]);
-        Ajuste::poner(self::PIE, trim($d['pie'] ?? ''));
+        $d = $r->validate(['pie' => ['nullable', 'string', 'max:600']]);
+        $doc = Personalizacion::documento('consola');
+        $doc['pie'] = trim($d['pie'] ?? '');
+        Ajuste::poner('doc_consola', json_encode(Personalizacion::limpiarDocumento('consola', $doc), JSON_UNESCAPED_UNICODE));
 
         return response()->json(['message' => 'Pie de la nota guardado.']);
     }
 
     public function pdf(RecepcionConsola $consola)
     {
-        return $this->documento($consola)->stream($this->archivo($consola));
+        return Documentos::pdfConsola($consola)->stream(Documentos::nombreConsola($consola));
     }
 
     /** El enlace que va en el WhatsApp: el cliente abre su nota sin entrar al sistema. */
@@ -115,31 +134,12 @@ class RecepcionConsolaController extends Controller
     {
         $c = RecepcionConsola::withoutGlobalScopes()->where('token', $token)->firstOrFail();
 
-        return $this->documento($c)->stream($this->archivo($c));
+        return Documentos::pdfConsola($c)->stream(Documentos::nombreConsola($c));
     }
 
     private function folio(RecepcionConsola $c): string
     {
         return str_pad((string) $c->folio, 4, '0', STR_PAD_LEFT);
-    }
-
-    private function archivo(RecepcionConsola $c): string
-    {
-        return 'consola-'.$this->folio($c).'.pdf';
-    }
-
-    private function documento(RecepcionConsola $c): \Barryvdh\DomPDF\PDF
-    {
-        $c->loadMissing('taller');
-        $c->setRelation('sucursal', $c->sucursal()->withoutGlobalScopes()->first());
-
-        return Pdf::loadView('pdf.consola', [
-            'c' => $c,
-            'folio' => $this->folio($c),
-            'logo' => $c->taller->logoDataUri(),
-            'pie' => Ajuste::valorDe($c->taller_id, self::PIE, ''),
-            'firma' => Firmas::imagen($c),
-        ])->setOption('isFontSubsettingEnabled', true)->setPaper('letter');
     }
 
     private function conEnlaces(RecepcionConsola $c): array
@@ -151,39 +151,30 @@ class RecepcionConsolaController extends Controller
             'whatsapp_firma' => WhatsApp::pedirFirma($c->telefono, $c->cliente, 'nota de recepción folio '.$this->folio($c), $c->taller?->nombre, $firma)];
     }
 
-    /** La nota en texto, para el WhatsApp del cliente, con el enlace al PDF. */
+    /** La nota en texto para el WhatsApp del cliente, con la plantilla del taller (los renglones sin dato no se mandan). */
     private function mensaje(RecepcionConsola $c): string
     {
         $c->loadMissing('taller');
-        $l = ['Hola '.$c->cliente.', '.($c->entregado_at ? 'gracias por tu visita' : 'recibimos tu consola').($c->taller?->nombre ? ' en *'.$c->taller->nombre.'*' : '').'.', ''];
-        $l[] = '*Folio:* '.$this->folio($c);
-        $l[] = '*Fecha:* '.$c->created_at->format('d/m/Y');
-        if ($c->modelo_color) {
-            $l[] = '*Consola:* '.$c->modelo_color.($c->serie ? " (serie {$c->serie})" : '');
-        } elseif ($c->serie) {
-            $l[] = '*No. de serie:* '.$c->serie;
-        }
-        $l[] = '*Servicio:* '.$c->servicio;
-        if ($c->entrega_con) {
-            $l[] = '*Se entrega con:* '.preg_replace('/\s*\n\s*/', ', ', trim($c->entrega_con));
-        }
-        if ((float) $c->monto > 0) {
-            $l[] = '*Monto:* '.dinero($c->monto).((float) $c->anticipo > 0 ? ' · Anticipo: '.dinero($c->anticipo).' · Resta: '.dinero($c->resta) : '');
-        }
-        if ($c->entregado_at) {
-            $l[] = '*Entregada:* '.$c->entregado_at->format('d/m/Y');
-        } elseif ($c->fecha_entrega) {
-            $l[] = '*Fecha de entrega:* '.$c->fecha_entrega->format('d/m/Y');
-        }
-        if ($c->garantia) {
-            $l[] = '*Garantía:* '.$c->garantia;
-        }
-        $l[] = '';
-        $l[] = 'Tu nota en PDF: '.route('consola.pdf', $c->token);
+        $texto = WhatsApp::llenar(Ajuste::valorDe($c->taller_id, 'mensaje_consola', Ajuste::MENSAJE_CONSOLA), [
+            '{cliente}' => $c->cliente,
+            '{taller}' => (string) $c->taller?->nombre,
+            '{folio}' => $this->folio($c),
+            '{fecha}' => $c->created_at->format('d/m/Y'),
+            '{consola}' => (string) $c->modelo_color,
+            '{serie}' => (string) $c->serie,
+            '{servicio}' => $c->servicio,
+            '{entrega_con}' => preg_replace('/\s*\n\s*/', ', ', trim((string) $c->entrega_con)),
+            '{monto}' => (float) $c->monto > 0 ? dinero($c->monto) : '',
+            '{anticipo}' => (float) $c->anticipo > 0 ? dinero($c->anticipo) : '',
+            '{resta}' => (float) $c->anticipo > 0 ? dinero($c->resta) : '',
+            '{fecha_entrega}' => $c->entregado_at ? 'entregada el '.$c->entregado_at->format('d/m/Y') : ($c->fecha_entrega?->format('d/m/Y') ?? ''),
+            '{garantia}' => (string) $c->garantia,
+            '{pdf}' => route('consola.pdf', $c->token),
+        ]);
         if (! $c->firmado_at) {
-            $l[] = 'Firma de enterado aquí: '.Firmas::enlace('consola', $c);
+            $texto .= "\nFirma de enterado aquí: ".Firmas::enlace('consola', $c);
         }
 
-        return implode("\n", $l);
+        return $texto;
     }
 }

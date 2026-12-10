@@ -109,7 +109,7 @@ class WhatsApp
     /** Ticket de la orden (resumen de la nota de recepción) para mandarlo por WhatsApp. */
     public static function ticketOrden(OrdenReparacion $o, string $plantilla): string
     {
-        $revision = collect(OrdenReparacion::REVISION)
+        $revision = collect(Personalizacion::revision($o->taller_id))
             ->filter(fn ($texto, $clave) => isset($o->revision[$clave]))
             ->map(fn ($texto, $clave) => $texto.' '.($o->revision[$clave] === 'si' ? 'Sí' : 'No'))
             ->implode(', ');
@@ -166,11 +166,33 @@ class WhatsApp
         return static::link($o->cliente->telefono, $texto);
     }
 
-    /** Mensaje que pide al cliente firmar de enterado su nota. */
+    /** Mensaje que pide al cliente firmar de enterado su nota (plantilla del taller). */
     public static function pedirFirma(?string $telefono, string $cliente, string $nota, ?string $taller, string $enlace): string
     {
-        return static::link($telefono, 'Hola '.trim($cliente).", por favor firma de enterado tu {$nota}".($taller ? " de *{$taller}*" : '').".\n"
-            ."Ahí puedes revisar tu nota y firmar con el dedo:\n{$enlace}");
+        return static::link($telefono, static::llenar(Ajuste::valor('mensaje_pedir_firma', Ajuste::MENSAJE_PEDIR_FIRMA), [
+            '{cliente}' => trim($cliente), '{nota}' => $nota, '{taller}' => (string) $taller, '{enlace}' => $enlace,
+        ]));
+    }
+
+    /**
+     * Llena una plantilla. Los renglones que quedan sin dato ("*Serie:* " vacío) no se mandan
+     * y no quedan más de un renglón en blanco seguido.
+     */
+    public static function llenar(string $plantilla, array $valores): string
+    {
+        $valores = array_map('strval', $valores);
+        $lineas = [];
+        foreach (explode("\n", str_replace("\r\n", "\n", $plantilla)) as $linea) {
+            $lleno = strtr($linea, $valores);
+            $conVacio = (bool) array_filter($valores, fn ($v, $k) => trim($v) === '' && str_contains($linea, $k), ARRAY_FILTER_USE_BOTH);
+            // "*Serie:* {serie}" sin serie: el renglón no se manda
+            if ($conVacio && (trim($lleno) === '' || preg_match('/:\**\s*$/u', $lleno))) {
+                continue;
+            }
+            $lineas[] = $lleno;
+        }
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lineas)));
     }
 
     public static function enlaceTicketVenta(Venta $v): ?string

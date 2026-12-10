@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\OrdenReparacion;
+use App\Models\Taller;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/** Cada taller ajusta sus documentos (PDF, ticket) y lo que piden sus formularios. */
+class PersonalizacionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function usuario(string $rol = 'Administrador'): User
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $t = Taller::create(['nombre' => 'Checkpoint', 'estado' => Taller::CORTESIA]);
+        $u = User::factory()->create(['taller_id' => $t->id]);
+        $u->assignRole($rol);
+        Sanctum::actingAs($u);
+
+        return $u;
+    }
+
+    private function orden(array $extra = [])
+    {
+        return $this->postJson('/api/ordenes', $extra + [
+            'cliente_nuevo' => ['nombre' => 'Carlos', 'telefono' => '5512345678'],
+            'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13'],
+            'falla_reportada' => 'Pantalla rota',
+            'costo_estimado' => 1000,
+        ]);
+    }
+
+    public function test_de_fabrica_todo_queda_como_antes(): void
+    {
+        $this->usuario();
+        $p = $this->getJson('/api/personalizacion')->assertOk();
+        $p->assertJsonPath('documentos.orden.titulo', 'Orden de pedido')
+            ->assertJsonPath('documentos.orden.papel', 'carta')
+            ->assertJsonPath('documentos.orden.mostrar.clausulas', true)
+            ->assertJsonPath('documentos.venta.papel', 'ticket80')
+            ->assertJsonPath('formularios.orden.campos.observaciones', 'visible')
+            ->assertJsonPath('formularios.orden.revision.0', ['clave' => 'bateria', 'texto' => 'Batería'])
+            ->assertJsonCount(10, 'formularios.orden.revision')
+            ->assertJsonPath('formularios.consola.accesorios.0', 'Control');
+
+        // sin nada personalizado se puede crear una orden igual que siempre
+        $this->orden()->assertCreated();
+    }
+
+    public function test_documentos_personalizados_y_valores_raros_se_limpian(): void
+    {
+        $this->usuario();
+        $this->putJson('/api/personalizacion', ['documentos' => [
+            'orden' => ['color' => '#1D4ED8', 'titulo' => 'Orden de servicio', 'pie' => 'Síguenos en /CheckpointXalapa', 'papel' => 'ticket80',
+                'mostrar' => ['clausulas' => false, 'qr' => false]],
+            'venta' => ['color' => 'rojo', 'titulo' => '', 'papel' => 'a4', 'mostrar' => ['vendedor' => false]],
+            'consola' => ['papel' => 'media_carta', 'titulo' => 'Recepción de equipos', 'mostrar' => ['talon' => false]],
+        ]])->assertOk();
+
+        $p = $this->getJson('/api/personalizacion');
+        $p->assertJsonPath('documentos.orden.color', '#1d4ed8')
+            ->assertJsonPath('documentos.orden.papel', 'ticket80')
+            ->assertJsonPath('documentos.orden.mostrar.clausulas', false)
+            ->assertJsonPath('documentos.orden.mostrar.firmas', true)
+            ->assertJsonPath('documentos.venta.color', '#111111')       // color no válido: el de fábrica
+            ->assertJsonPath('documentos.venta.titulo', 'Venta')        // vacío: el de fábrica
+            ->assertJsonPath('documentos.venta.papel', 'ticket80')      // papel que no existe para el ticket
+            ->assertJsonPath('documentos.venta.mostrar.vendedor', false)
+            ->assertJsonPath('documentos.consola.papel', 'media_carta');
+
+        // el PDF sale con el papel y el título del taller
+        $id = $this->orden()->assertCreated()->json('id');
+        $this->get("/api/ordenes/{$id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->getJson("/api/ordenes/{$id}/recibo")->assertJsonPath('documento.titulo', 'Orden de servicio');
+        $c = $this->postJson('/api/consolas', ['cliente' => 'Luis', 'servicio' => 'Limpieza'])->assertCreated()->json('recepcion.id');
+        $this->get("/api/consolas/{$c}/pdf")->assertOk();
+
+        // vista previa con lo que se está editando (sin guardar)
+        $this->post('/api/personalizacion/vista-previa/orden', ['documento' => ['papel' => 'media_carta', 'color' => '#000000']])
+            ->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->postJson('/api/personalizacion/vista-previa/venta', ['documento' => []])->assertStatus(422);   // aún no hay ventas
+        $this->assertSame('ticket80', $this->getJson('/api/personalizacion')->json('documentos.orden.papel'), 'La vista previa no guarda');
+    }
+
+    public function test_formulario_de_orden_con_revision_campos_propios_y_obligatorios(): void
+    {
+        $this->usuario();
+        $this->putJson('/api/personalizacion', ['formularios' => ['orden' => [
+            'campos' => ['observaciones' => 'obligatorio', 'fotos' => 'oculto', 'bloqueo' => 'obligatorio', 'equipo_imei' => 'obligatorio'],
+            'revision' => [['clave' => 'bateria', 'texto' => 'Batería'], ['texto' => 'Face ID'], ['texto' => '']],
+            'extras' => [
+                ['etiqueta' => 'Cuenta Google', 'tipo' => 'texto', 'obligatorio' => true],
+                ['etiqueta' => 'Trae respaldo', 'tipo' => 'si_no'],
+                ['etiqueta' => 'Origen', 'tipo' => 'lista', 'opciones' => ['Mostrador', 'Envío']],
+                ['etiqueta' => 'Lista sin opciones', 'tipo' => 'lista', 'opciones' => []],
+            ],
+        ]]])->assertOk();
+
+        $f = $this->getJson('/api/personalizacion')->json('formularios.orden');
+        $this->assertSame('obligatorio', $f['campos']['observaciones']);
+        $this->assertSame('visible', $f['campos']['bloqueo'], 'El bloqueo no se puede hacer obligatorio');
+        $this->assertSame('oculto', $f['campos']['fotos']);
+        $this->assertSame([['clave' => 'bateria', 'texto' => 'Batería'], ['clave' => 'face_id', 'texto' => 'Face ID']], $f['revision']);
+        $this->assertSame(['x_cuenta_google', 'x_trae_respaldo', 'x_origen', 'x_lista_sin_opciones'], array_column($f['extras'], 'clave'));
+        $this->assertSame('texto', $f['extras'][3]['tipo'], 'Una lista sin opciones queda como texto');
+
+        // lo obligatorio se pide al guardar
+        $this->orden()->assertJsonValidationErrors(['observaciones', 'equipo_nuevo.imei', 'extras.x_cuenta_google']);
+        $this->orden(['observaciones' => 'Golpe en esquina', 'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13', 'imei' => '35391211'],
+            'extras' => ['x_cuenta_google' => 'a@b.com', 'x_origen' => 'Otro']])->assertJsonValidationErrors('extras.x_origen');
+
+        $o = $this->orden([
+            'observaciones' => 'Golpe en esquina',
+            'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13', 'imei' => '35391211'],
+            'revision' => ['bateria' => 'si', 'face_id' => 'no', 'chip' => 'si'],
+            'extras' => ['x_cuenta_google' => 'a@b.com', 'x_trae_respaldo' => false, 'x_origen' => 'Envío', 'x_inventado' => 'no'],
+        ])->assertCreated()->json();
+        $this->assertSame(['bateria' => 'si', 'face_id' => 'no'], $o['revision'], 'Solo los puntos del taller');
+        $this->assertSame(['x_cuenta_google' => 'a@b.com', 'x_trae_respaldo' => false, 'x_origen' => 'Envío'], $o['extras']);
+
+        // los campos propios salen en la nota impresa y la revisión con los puntos del taller
+        $recibo = $this->getJson("/api/ordenes/{$o['id']}/recibo");
+        $recibo->assertJsonPath('revision_campos', ['bateria' => 'Batería', 'face_id' => 'Face ID']);
+        $this->assertContains(['Cuenta Google', 'a@b.com'], $recibo->json('extras'));
+        $this->assertContains(['Trae respaldo', 'No'], $recibo->json('extras'));
+        $this->get("/api/ordenes/{$o['id']}/pdf")->assertOk();
+        $this->assertStringContainsString(rawurlencode('Face ID No'), $o['enlaces']['whatsapp_ticket']);
+    }
+
+    public function test_formulario_de_consolas_y_mensaje_sin_renglones_vacios(): void
+    {
+        $this->usuario();
+        $this->putJson('/api/personalizacion', ['formularios' => ['consola' => [
+            'campos' => ['serie' => 'obligatorio', 'garantia' => 'oculto'],
+            'accesorios' => ['Control', ' Funda ', 'Control', ''],
+            'extras' => [['etiqueta' => 'Juegos instalados', 'tipo' => 'numero', 'obligatorio' => true]],
+        ]]])->assertOk();
+        $this->assertSame(['Control', 'Funda'], $this->getJson('/api/personalizacion')->json('formularios.consola.accesorios'));
+
+        $this->postJson('/api/consolas', ['cliente' => 'Luis', 'servicio' => 'Limpieza'])->assertJsonValidationErrors(['serie', 'extras.x_juegos_instalados']);
+        $this->postJson('/api/consolas', ['cliente' => 'Luis', 'servicio' => 'Limpieza', 'serie' => 'A1', 'extras' => ['x_juegos_instalados' => 'muchos']])
+            ->assertJsonValidationErrors('extras.x_juegos_instalados');
+        $r = $this->postJson('/api/consolas', ['cliente' => 'Luis', 'telefono' => '2281234567', 'servicio' => 'Limpieza', 'serie' => 'A1',
+            'extras' => ['x_juegos_instalados' => '12']])->assertCreated();
+        $r->assertJsonPath('recepcion.extras.x_juegos_instalados', 12);
+
+        // sin modelo ni monto: esos renglones no van en el WhatsApp
+        $wa = $r->json('recepcion.whatsapp');
+        $texto = rawurldecode(substr($wa, strpos($wa, '=') + 1));
+        $this->assertStringContainsString('*No. de serie:* A1', $texto);
+        $this->assertStringNotContainsString('*Consola:*', $texto);
+        $this->assertStringNotContainsString('*Monto:*', $texto);
+        $this->assertStringNotContainsString('{', $texto);
+    }
+
+    public function test_ticket_de_venta_angosto_y_sin_vendedor(): void
+    {
+        $this->usuario();
+        $p = $this->postJson('/api/inventario', ['nombre' => 'Mica', 'categoria' => 'Micas', 'costo' => 60, 'precio' => 100, 'minimo' => 1, 'existencia_inicial' => 5])
+            ->assertCreated()->json('producto.id');
+        $id = $this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p, 'cantidad' => 1, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'recibido' => 100])
+            ->assertCreated()->json('venta.id');
+
+        $this->putJson('/api/personalizacion', ['documentos' => ['venta' => ['papel' => 'ticket58', 'titulo' => 'Nota', 'mostrar' => ['vendedor' => false, 'logo' => false]]]])->assertOk();
+        $this->get("/api/ventas/{$id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->post('/api/personalizacion/vista-previa/venta', ['documento' => ['papel' => 'carta']])->assertOk();
+    }
+
+    public function test_solo_quien_configura_puede_cambiarla(): void
+    {
+        $this->usuario('Tecnico');
+        $this->getJson('/api/personalizacion')->assertOk();   // los formularios la necesitan
+        $this->putJson('/api/personalizacion', ['documentos' => []])->assertForbidden();
+        $this->postJson('/api/personalizacion/vista-previa/orden')->assertForbidden();
+    }
+}

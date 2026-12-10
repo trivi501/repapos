@@ -69,6 +69,7 @@ class OrdenReparacion extends Model
     protected $table = 'ordenes_reparacion';
 
     protected $fillable = [
+        'extras',
         'numero_orden',
         'grupo',
         'cliente_id',
@@ -130,6 +131,7 @@ class OrdenReparacion extends Model
             'pagado' => 'decimal:2',
             'estado_fisico' => 'array',
             'revision' => 'array',
+            'extras' => 'array',
             'bloqueos' => 'array',
             'visible_cliente' => 'boolean',
             'visibilidad' => 'array',

@@ -26,6 +26,7 @@ use App\Http\Controllers\PlantillaServicioController;
 use App\Http\Controllers\SucursalController;
 use App\Http\Controllers\SuscripcionController;
 use App\Http\Controllers\FirmaController;
+use App\Http\Controllers\PersonalizacionController;
 use App\Http\Controllers\RecepcionConsolaController;
 use App\Http\Controllers\TelefonoController;
 use App\Http\Controllers\UserController;
@@ -147,6 +148,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('inventario-resurtir/exportar', [InventarioController::class, 'exportarResurtir'])->middleware('permission:inventario.ver');
         Route::get('inventario-mas-vendidos', [InventarioController::class, 'masVendidos'])->middleware('permission:inventario.ver');
         Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
+        // personalizar documentos y formularios (los formularios la leen con cualquier permiso)
+        Route::get('personalizacion', [PersonalizacionController::class, 'show']);
+        Route::put('personalizacion', [PersonalizacionController::class, 'update'])->middleware('permission:configuracion.editar');
+        Route::post('personalizacion/vista-previa/{doc}', [PersonalizacionController::class, 'vistaPrevia'])->middleware('permission:configuracion.editar');
+
         Route::get('autocontestador', [AutocontestadorController::class, 'show'])->middleware('permission:inventario.ver');
         Route::put('autocontestador', [AutocontestadorController::class, 'update'])->middleware('permission:configuracion.editar');
         Route::get('inventario', [InventarioController::class, 'index'])->middleware('permission:inventario.ver');

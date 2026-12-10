@@ -20,6 +20,8 @@ class ConfiguracionController extends Controller
         'mensaje_orden_no_quedo' => ['WhatsApp: NO QUEDÓ', Ajuste::MENSAJE_ORDEN_NO_QUEDO, 4],
         'mensaje_orden_estatus' => ['WhatsApp: otro estatus', Ajuste::MENSAJE_ORDEN_ESTATUS, 4],
         'aviso_recoger' => ['Advertencia junto al nombre del cliente', Ajuste::AVISO_RECOGER, 2],
+        'mensaje_consola' => ['WhatsApp: nota de consola ({cliente} {folio} {fecha} {consola} {serie} {servicio} {entrega_con} {monto} {anticipo} {resta} {fecha_entrega} {garantia} {pdf}; los renglones sin dato no se mandan)', Ajuste::MENSAJE_CONSOLA, 14],
+        'mensaje_pedir_firma' => ['WhatsApp: pedir firma de enterado ({cliente} {nota} {taller} {enlace})', Ajuste::MENSAJE_PEDIR_FIRMA, 3],
         'terminos_orden' => ['Cláusulas del comprobante (una por renglón)', Ajuste::TERMINOS_ORDEN, 12],
     ];
 

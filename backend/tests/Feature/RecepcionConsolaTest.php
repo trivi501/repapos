@@ -50,9 +50,9 @@ class RecepcionConsolaTest extends TestCase
         $this->assertStringStartsWith('https://wa.me/522281234567?text=', $wa);
         $texto = rawurldecode(substr($wa, strpos($wa, '=') + 1));
         $this->assertStringContainsString('*Folio:* 0001', $texto);
-        $this->assertStringContainsString('*Consola:* PS5 blanco (serie 0012AB34)', $texto);
+        $this->assertStringContainsString("*Consola:* PS5 blanco\n*No. de serie:* 0012AB34", $texto);
         $this->assertStringContainsString('*Se entrega con:* Control, Cable HDMI', $texto);
-        $this->assertStringContainsString('Resta: $450.00', $texto);
+        $this->assertStringContainsString('*Resta:* $450.00', $texto);
         $this->assertStringContainsString($r->json('recepcion.pdf_publico'), $texto);
 
         // PDF dentro del sistema y el público (el que abre el cliente sin sesión)

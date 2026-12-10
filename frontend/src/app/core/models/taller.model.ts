@@ -80,6 +80,8 @@ export interface OrdenReparacion {
   ultima_consulta_at?: string | null;
   estado_fisico?: Record<string, string> | null;
   revision?: Record<string, string> | null;
+  /** Campos propios del taller. */
+  extras?: Record<string, unknown> | null;
   observaciones?: string | null;
   total?: number;
   saldo?: number;

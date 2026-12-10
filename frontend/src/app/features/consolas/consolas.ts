@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { DineroPipe, FechaPipe } from '../../shared/ui';
 
@@ -34,6 +35,7 @@ export interface Recepcion {
   firmado_at: string | null;
   firma_nombre: string | null;
   firma_imagen: string | null;
+  extras: Record<string, unknown> | null;
 }
 
 function vacia() {
@@ -44,8 +46,6 @@ function vacia() {
   };
 }
 
-/** Lo que más se deja con la consola: un clic lo agrega a "Se entrega con". */
-const ACCESORIOS = ['Control', 'Cable de corriente', 'Cable HDMI', 'Cargador', 'Caja', 'Base', 'Disco / memoria', 'Juego'];
 
 @Component({
   selector: 'app-consolas',
@@ -72,7 +72,11 @@ export class Consolas implements OnInit {
   readonly editando = signal<number | null>(null);
   /** La que se acaba de guardar: para imprimir su nota o mandarla por WhatsApp en ese momento. */
   readonly recien = signal<Recepcion | null>(null);
-  readonly accesorios = ACCESORIOS;
+  readonly pers = inject(PersonalizacionService);
+  /** Lo que más se deja con la consola (lo elige el taller): un clic lo agrega a "Se entrega con". */
+  readonly accesorios = computed(() => this.pers.datos()?.formularios.consola.accesorios ?? []);
+  /** Valores de los campos propios del taller. */
+  extras: Record<string, any> = {};
 
   m = vacia();
   filtros = { q: '', estado: 'pendientes' };
@@ -80,6 +84,7 @@ export class Consolas implements OnInit {
   verPie = false;
 
   ngOnInit(): void {
+    this.pers.cargar().subscribe({ error: () => undefined });
     this.cargar();
   }
 
@@ -109,12 +114,34 @@ export class Consolas implements OnInit {
     this.m.entrega_con = lineas.join('\n');
   }
 
+  extraTexto(clave: string | undefined): string {
+    if (!clave) return '';
+    const x = this.extras[clave];
+    return x === true ? '1' : x === false ? '0' : '';
+  }
+
+  fijarExtraSiNo(clave: string | undefined, v: string): void {
+    if (!clave) return;
+    this.extras[clave] = v === '' ? null : v === '1';
+  }
+
+  /** Campos propios con dato, para la lista. */
+  extrasDe(r: Recepcion): string {
+    return this.pers
+      .extras('consola')
+      .map((e) => [e.etiqueta, PersonalizacionService.mostrar(e, r.extras?.[e.clave!])])
+      .filter(([, v]) => v !== '')
+      .map(([e, v]) => `${e}: ${v}`)
+      .join(' · ');
+  }
+
   editar(r: Recepcion): void {
     this.m = {
       cliente: r.cliente, telefono: r.telefono ?? '', servicio: r.servicio, modelo_color: r.modelo_color ?? '', serie: r.serie ?? '',
       monto: Number(r.monto) || null, anticipo: Number(r.anticipo) || null, recibio: r.recibio ?? '',
       entrega_con: r.entrega_con ?? '', observaciones: r.observaciones ?? '', fecha_entrega: r.fecha_entrega ?? '', garantia: r.garantia ?? '',
     };
+    this.extras = { ...(r.extras ?? {}) };
     this.editando.set(r.id);
     this.recien.set(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -122,12 +149,23 @@ export class Consolas implements OnInit {
 
   cancelar(): void {
     this.m = vacia();
+    this.extras = {};
     this.editando.set(null);
   }
 
   guardar(): void {
     const id = this.editando();
-    const datos = { ...this.m, fecha_entrega: this.m.fecha_entrega || null };
+    const faltan = this.pers.faltanExtras('consola', this.extras);
+    if (faltan.length) {
+      this.avisos.fallo(faltan.join(' '));
+      return;
+    }
+    // lo oculto no se manda (la garantía de fábrica no se cuela si el taller no la usa)
+    const m: Record<string, unknown> = { ...this.m };
+    for (const c of ['telefono', 'recibio', 'modelo_color', 'serie', 'monto', 'anticipo', 'fecha_entrega', 'garantia', 'entrega_con', 'observaciones']) {
+      if (!this.pers.ve('consola', c)) m[c] = null;
+    }
+    const datos = { ...m, fecha_entrega: (m['fecha_entrega'] as string) || null, extras: this.extras };
     const peticion = id
       ? this.api.put<{ message: string; recepcion: Recepcion }>(`consolas/${id}`, datos)
       : this.api.post<{ message: string; recepcion: Recepcion }>('consolas', datos);

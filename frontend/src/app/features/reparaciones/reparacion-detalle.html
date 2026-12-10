@@ -92,7 +92,7 @@
       <div class="card contenido">
         <h2>Revisión al recibir</h2>
         <div class="revision-vista">
-          @for (r of revision; track r.clave) {
+          @for (r of revision(); track r.clave) {
             <div>
               <span>{{ r.texto }}</span>
               <b [class.a-favor]="x.revision?.[r.clave] === 'si'" [class.debe]="x.revision?.[r.clave] === 'no'">
@@ -104,6 +104,9 @@
         <div class="rejilla-2 separado">
           <div><span class="etiqueta-campo">Falla</span><div class="texto-renglones">{{ x.falla_reportada }}</div></div>
           <div><span class="etiqueta-campo">Observación</span><div class="texto-renglones">{{ x.observaciones || '—' }}</div></div>
+          @for (e of extras(); track e.etiqueta) {
+            <div><span class="etiqueta-campo">{{ e.etiqueta }}</span><div class="texto-renglones">{{ e.valor }}</div></div>
+          }
           @if (x.diagnostico) {
             <div><span class="etiqueta-campo">Diagnóstico</span><div class="texto-renglones">{{ x.diagnostico }}</div></div>
           }

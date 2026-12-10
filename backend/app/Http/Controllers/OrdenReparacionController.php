@@ -13,6 +13,7 @@ use App\Models\Sucursal;
 use App\Models\User;
 use App\Models\Venta;
 use App\Support\Documentos;
+use App\Support\Personalizacion;
 use App\Support\WhatsApp;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -62,8 +63,40 @@ class OrdenReparacionController extends Controller
             'visibilidad.*' => ['string', 'distinct', 'in:fotos_antes,fotos_proceso,fotos_despues,motivo,fechas,diagnostico,costos'],
             // Lote de fotos subidas como borrador que se asocian a la orden al guardar.
             'lote' => ['nullable', 'uuid'],
+            'extras' => ['nullable', 'array'],
         ];
     }
+
+    /** Campo del formulario que el taller puede obligar => [atributo, regla]. */
+    private const OBLIGABLES = [
+        'cliente_apellido' => ['cliente_nuevo.apellido', 'required_with:cliente_nuevo'],
+        'cliente_telefono2' => ['cliente_nuevo.telefono2', 'required_with:cliente_nuevo'],
+        'cliente_email' => ['cliente_nuevo.email', 'required_with:cliente_nuevo'],
+        'equipo_imei' => ['equipo_nuevo.imei', 'required_with:equipo_nuevo'],
+        'equipo_color' => ['equipo_nuevo.color', 'required_with:equipo_nuevo'],
+        'equipo_accesorios' => ['equipo_nuevo.accesorios', 'required_with:equipo_nuevo'],
+        'observaciones' => ['observaciones', 'required'],
+        'tecnico' => ['tecnico_id', 'required'],
+        'estimado_listo' => ['estimado_listo_at', 'required'],
+        'costo_estimado' => ['costo_estimado', 'required'],
+    ];
+
+    /** Agrega a las reglas lo que el taller marcó como obligatorio en su formulario. */
+    private function conObligatorios(array $reglas): array
+    {
+        foreach (Personalizacion::reglas('orden', self::OBLIGABLES) as $atributo => $extra) {
+            $reglas[$atributo] = [...$extra, ...array_diff($reglas[$atributo] ?? [], ['nullable'])];
+        }
+
+        return $reglas;
+    }
+
+    private const NOMBRES = [
+        'cliente_nuevo.apellido' => 'apellido del cliente', 'cliente_nuevo.telefono2' => 'otro teléfono del cliente',
+        'cliente_nuevo.email' => 'correo del cliente', 'equipo_nuevo.imei' => 'IMEI / serie', 'equipo_nuevo.color' => 'color del equipo',
+        'equipo_nuevo.accesorios' => 'accesorios', 'observaciones' => 'observación', 'tecnico_id' => 'técnico',
+        'estimado_listo_at' => 'fecha estimada', 'costo_estimado' => 'costo estimado',
+    ];
 
     /** Campos que se guardan tal cual, normalizando fecha y revisión. */
     private function camposOrden(array $datos): array
@@ -82,7 +115,7 @@ class OrdenReparacionController extends Controller
         }
         if (array_key_exists('revision', $campos)) {
             // solo se guardan los puntos de la revisión que se marcaron
-            $campos['revision'] = array_filter(array_intersect_key($campos['revision'] ?? [], OrdenReparacion::REVISION));
+            $campos['revision'] = array_filter(array_intersect_key($campos['revision'] ?? [], Personalizacion::revision()));
         }
 
         return $campos;
@@ -135,7 +168,7 @@ class OrdenReparacionController extends Controller
         $usuario = $request->user();
         $tallerId = $usuario->taller_id;
 
-        $datos = $request->validate($this->camposComunes($request) + [
+        $datos = Personalizacion::validar($request, 'orden', $this->conObligatorios($this->camposComunes($request) + [
             'numero_orden' => ['nullable', 'string', 'max:50', 'unique:ordenes_reparacion,numero_orden'],
             'cliente_id' => ['required_without:cliente_nuevo', 'nullable', Rule::exists('clientes', 'id')->where('taller_id', $tallerId)],
             'cliente_nuevo' => ['required_without:cliente_id', 'nullable', 'array'],
@@ -166,13 +199,15 @@ class OrdenReparacionController extends Controller
             'otros.*.bloqueo_valor' => ['nullable', 'string', 'max:100'],
             'otros.*.bloqueos' => ['nullable', 'array'],
             'otros.*.bloqueos.*' => ['string', 'distinct', 'in:operador,frp,icloud,mdm,knox'],
-        ], [
+        ]), [
+            'required_with' => 'Falta: :attribute.',
+            'required' => 'Falta: :attribute.',
             'cliente_nuevo.telefono.regex' => 'El teléfono del cliente debe tener al menos 10 dígitos.',
             'falla_reportada.required' => 'Escribe qué falla reporta el cliente.',
             'otros.*.marca.required' => 'Escribe la marca de cada teléfono que agregaste.',
             'otros.*.modelo.required' => 'Escribe el modelo de cada teléfono que agregaste.',
             'otros.*.falla_reportada.required' => 'Escribe la falla de cada teléfono que agregaste.',
-        ]);
+        ], self::NOMBRES);
 
         if (! empty($datos['cliente_nuevo']) && ! $usuario->can('clientes.crear')) {
             abort(403, 'No tienes permiso para registrar clientes nuevos.');
@@ -329,12 +364,15 @@ class OrdenReparacionController extends Controller
     {
         // si trae bloqueos es liberación: solo recibido, en proceso, listo o rechazado
         $bloqueos = $request->has('bloqueos') ? (array) $request->input('bloqueos') : $orden->bloqueos;
-        $datos = $request->validate($this->camposComunes($request) + [
+        $datos = $request->validate($this->conObligatorios($this->camposComunes($request) + [
             'estado' => ['required', Rule::in(OrdenReparacion::estadosPara($bloqueos))],
             'motivo_rechazo' => ['nullable', 'required_if:estado,'.OrdenReparacion::RECHAZADO, 'string', 'max:255'],
             'solucion' => ['nullable', 'string', 'max:2000'],
             'costo_final' => ['nullable', 'numeric', 'min:0'],
-        ], $this->mensajesEstado($bloqueos));
+        ]), $this->mensajesEstado($bloqueos) + ['required' => 'Falta: :attribute.'], self::NOMBRES);
+        if ($request->has('extras')) {
+            $datos['extras'] = Personalizacion::extras('orden', $request->input('extras'));
+        }
 
         $antes = $orden->estado;
         // al pasar a "No quedó" se pide el motivo (va en el aviso al cliente); las que ya estaban así lo conservan
@@ -523,10 +561,13 @@ class OrdenReparacionController extends Controller
             'orden' => $orden->toArray() + ['estado_texto' => $orden->estado_texto, 'tiene_password' => (bool) ($orden->bloqueo_valor || $orden->bloqueo_pin)],
             'grupo' => $this->resumenGrupo($orden),
             'taller' => $orden->taller->only(['nombre', 'whatsapp']) + ['logo_url' => $orden->taller->logoUrl()],
-            'revision_campos' => OrdenReparacion::REVISION,
+            'revision_campos' => Personalizacion::revision(),
             'terminos' => Ajuste::valor('terminos_orden', Ajuste::TERMINOS_ORDEN),
             'aviso' => Ajuste::valor('aviso_recoger', Ajuste::AVISO_RECOGER),
             'enlace' => WhatsApp::enlaceOrden($orden),
+            // cómo quiere el taller su nota (color, título, partes visibles) y sus campos propios
+            'documento' => Personalizacion::documento('orden'),
+            'extras' => Personalizacion::extrasParaNota('orden', $orden->extras),
         ]);
     }
 

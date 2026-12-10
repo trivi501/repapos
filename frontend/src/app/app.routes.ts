@@ -130,6 +130,7 @@ export const routes: Routes = [
 
       // ajustes
       { path: 'configuracion', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
+      { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
       { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
       { path: 'whatsapp/mensajes', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
       { path: 'whatsapp/locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },

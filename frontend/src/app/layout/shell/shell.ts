@@ -60,6 +60,7 @@ const MENU: GrupoMenu[] = [
     titulo: 'Ajustes',
     items: [
       { ruta: '/configuracion', etiqueta: 'Configuración y WhatsApp', icono: '⚙️', permisos: ['configuracion.ver'] },
+      { ruta: '/personalizar', etiqueta: 'Personalizar notas y formularios', icono: '🎨', permisos: ['configuracion.ver'] },
       { ruta: '/modulos', etiqueta: 'Módulos del sistema', icono: '🧩', permisos: ['configuracion.ver'] },
       { ruta: '/whatsapp/mensajes', etiqueta: 'Mensajes de WhatsApp', icono: '💬', permisos: ['configuracion.ver'] },
       { ruta: '/whatsapp/locatarios', etiqueta: 'WhatsApp de locatarios', icono: '📇', permisos: ['configuracion.ver'] },

@@ -40,56 +40,79 @@
         <label for="cliente">Cliente *</label>
         <input id="cliente" name="cliente" required [(ngModel)]="m.cliente" />
       </div>
-      <div class="form-field">
-        <label for="telefono">WhatsApp del cliente</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'telefono') ? null : 'none'">
+        <label for="telefono">WhatsApp del cliente @if (pers.pide('consola', 'telefono')) {*}</label>
         <input id="telefono" name="telefono" type="tel" inputmode="tel" placeholder="10 dígitos" [(ngModel)]="m.telefono" />
       </div>
-      <div class="form-field">
-        <label for="recibio">Recibió</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'recibio') ? null : 'none'">
+        <label for="recibio">Recibió @if (pers.pide('consola', 'recibio')) {*}</label>
         <input id="recibio" name="recibio" [placeholder]="auth.usuarioActual()?.name ?? ''" [(ngModel)]="m.recibio" />
       </div>
       <div class="form-field doble">
         <label for="servicio">Servicio solicitado *</label>
         <input id="servicio" name="servicio" required placeholder="Ej. limpieza y pasta térmica, no da imagen…" [(ngModel)]="m.servicio" />
       </div>
-      <div class="form-field">
-        <label for="modelo">Modelo y color</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'modelo_color') ? null : 'none'">
+        <label for="modelo">Modelo y color @if (pers.pide('consola', 'modelo_color')) {*}</label>
         <input id="modelo" name="modelo" placeholder="Ej. PS5 blanco" [(ngModel)]="m.modelo_color" />
       </div>
-      <div class="form-field">
-        <label for="serie">No. de serie</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'serie') ? null : 'none'">
+        <label for="serie">No. de serie @if (pers.pide('consola', 'serie')) {*}</label>
         <input id="serie" name="serie" [(ngModel)]="m.serie" />
       </div>
-      <div class="form-field">
-        <label for="monto">Monto $</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'monto') ? null : 'none'">
+        <label for="monto">Monto $ @if (pers.pide('consola', 'monto')) {*}</label>
         <input id="monto" name="monto" type="number" step="0.01" min="0" [(ngModel)]="m.monto" />
       </div>
-      <div class="form-field">
-        <label for="anticipo">Anticipo $</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'anticipo') ? null : 'none'">
+        <label for="anticipo">Anticipo $ @if (pers.pide('consola', 'anticipo')) {*}</label>
         <input id="anticipo" name="anticipo" type="number" step="0.01" min="0" [(ngModel)]="m.anticipo" />
       </div>
-      <div class="form-field">
-        <label for="fecha_entrega">Fecha de entrega</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'fecha_entrega') ? null : 'none'">
+        <label for="fecha_entrega">Fecha de entrega @if (pers.pide('consola', 'fecha_entrega')) {*}</label>
         <input id="fecha_entrega" name="fecha_entrega" type="date" [(ngModel)]="m.fecha_entrega" />
       </div>
-      <div class="form-field">
-        <label for="garantia">Tiempo de garantía</label>
+      <div class="form-field" [style.display]="pers.ve('consola', 'garantia') ? null : 'none'">
+        <label for="garantia">Tiempo de garantía @if (pers.pide('consola', 'garantia')) {*}</label>
         <input id="garantia" name="garantia" list="garantias" [(ngModel)]="m.garantia" />
         <datalist id="garantias"><option value="15 días"></option><option value="30 días"></option><option value="60 días"></option><option value="90 días"></option><option value="Sin garantía"></option></datalist>
       </div>
-      <div class="form-field doble">
-        <label for="entrega_con">Se entrega con</label>
+      <div class="form-field doble" [style.display]="pers.ve('consola', 'entrega_con') ? null : 'none'">
+        <label for="entrega_con">Se entrega con @if (pers.pide('consola', 'entrega_con')) {*}</label>
         <textarea id="entrega_con" name="entrega_con" rows="3" [(ngModel)]="m.entrega_con"></textarea>
         <div class="chips">
-          @for (a of accesorios; track a) {
+          @for (a of accesorios(); track a) {
             <button type="button" class="chip" [class.puesto]="tieneAccesorio(a)" (click)="alternarAccesorio(a)">{{ tieneAccesorio(a) ? '✓ ' : '+ ' }}{{ a }}</button>
           }
         </div>
       </div>
-      <div class="form-field doble">
-        <label for="observaciones">Observaciones</label>
+      <div class="form-field doble" [style.display]="pers.ve('consola', 'observaciones') ? null : 'none'">
+        <label for="observaciones">Observaciones @if (pers.pide('consola', 'observaciones')) {*}</label>
         <textarea id="observaciones" name="observaciones" rows="3" placeholder="Golpes, rayones, tornillos faltantes…" [(ngModel)]="m.observaciones"></textarea>
       </div>
+      @for (e of pers.extras('consola'); track e.clave) {
+        <div class="form-field">
+          <label [for]="'x_' + e.clave">{{ e.etiqueta }} @if (e.obligatorio) {*}</label>
+          @switch (e.tipo) {
+            @case ('si_no') {
+              <select [id]="'x_' + e.clave" [name]="'x_' + e.clave" [ngModel]="extraTexto(e.clave)" (ngModelChange)="fijarExtraSiNo(e.clave, $event)">
+                <option value="">—</option><option value="1">Sí</option><option value="0">No</option>
+              </select>
+            }
+            @case ('lista') {
+              <select [id]="'x_' + e.clave" [name]="'x_' + e.clave" [(ngModel)]="extras[e.clave!]">
+                <option value="">—</option>
+                @for (o of e.opciones; track o) {
+                  <option [value]="o">{{ o }}</option>
+                }
+              </select>
+            }
+            @default {
+              <input [id]="'x_' + e.clave" [name]="'x_' + e.clave" [type]="e.tipo === 'numero' ? 'number' : e.tipo === 'fecha' ? 'date' : 'text'" [(ngModel)]="extras[e.clave!]" />
+            }
+          }
+        </div>
+      }
     </div>
     <div class="acciones-fila">
       <button class="btn btn-primary" type="submit">{{ editando() ? 'Guardar cambios' : 'Guardar y generar nota' }}</button>

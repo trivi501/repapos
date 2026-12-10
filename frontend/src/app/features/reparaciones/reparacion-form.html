@@ -51,20 +51,20 @@
                 <label for="cn_nombre">Nombre <span class="req">*</span></label>
                 <input id="cn_nombre" formControlName="nombre" />
               </div>
-              <div class="form-field">
-                <label for="cn_apellido">Apellido</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'cliente_apellido') ? null : 'none'">
+                <label for="cn_apellido">Apellido @if (pers.pide('orden', 'cliente_apellido')) {<span class="req">*</span>}</label>
                 <input id="cn_apellido" formControlName="apellido" />
               </div>
               <div class="form-field">
                 <label for="cn_telefono">Teléfono <span class="req">*</span></label>
                 <input id="cn_telefono" formControlName="telefono" inputmode="tel" placeholder="10 dígitos" />
               </div>
-              <div class="form-field">
-                <label for="cn_telefono2">Otro teléfono</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'cliente_telefono2') ? null : 'none'">
+                <label for="cn_telefono2">Otro teléfono @if (pers.pide('orden', 'cliente_telefono2')) {<span class="req">*</span>}</label>
                 <input id="cn_telefono2" formControlName="telefono2" inputmode="tel" />
               </div>
-              <div class="form-field">
-                <label for="cn_email">Correo</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'cliente_email') ? null : 'none'">
+                <label for="cn_email">Correo @if (pers.pide('orden', 'cliente_email')) {<span class="req">*</span>}</label>
                 <input id="cn_email" type="email" formControlName="email" />
               </div>
             </div>
@@ -129,16 +129,16 @@
                 <label for="en_modelo">Modelo <span class="req">*</span></label>
                 <input id="en_modelo" formControlName="modelo" />
               </div>
-              <div class="form-field">
-                <label for="en_imei">IMEI / Serie</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'equipo_imei') ? null : 'none'">
+                <label for="en_imei">IMEI / Serie @if (pers.pide('orden', 'equipo_imei')) {<span class="req">*</span>}</label>
                 <input id="en_imei" formControlName="imei" />
               </div>
-              <div class="form-field">
-                <label for="en_color">Color</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'equipo_color') ? null : 'none'">
+                <label for="en_color">Color @if (pers.pide('orden', 'equipo_color')) {<span class="req">*</span>}</label>
                 <input id="en_color" formControlName="color" />
               </div>
-              <div class="form-field">
-                <label for="en_accesorios">Accesorios</label>
+              <div class="form-field" [style.display]="pers.ve('orden', 'equipo_accesorios') ? null : 'none'">
+                <label for="en_accesorios">Accesorios @if (pers.pide('orden', 'equipo_accesorios')) {<span class="req">*</span>}</label>
                 <input id="en_accesorios" formControlName="accesorios" placeholder="Cargador, funda…" />
               </div>
             </div>
@@ -218,7 +218,7 @@
     </section>
 
     <!-- 03 Estado de bloqueo -->
-    <section class="card seccion">
+    <section class="card seccion" [style.display]="pers.ve('orden', 'bloqueo') ? null : 'none'">
       <button
         type="button"
         class="seccion-header plegable"
@@ -348,8 +348,8 @@
             placeholder="Describe la falla o motivo de recepción que reporta el cliente…"
           ></textarea>
         </div>
-        <div class="form-field">
-          <label for="observaciones">Observación</label>
+        <div class="form-field" [style.display]="pers.ve('orden', 'observaciones') ? null : 'none'">
+          <label for="observaciones">Observación @if (pers.pide('orden', 'observaciones')) {<span class="req">*</span>}</label>
           <textarea id="observaciones" rows="2" formControlName="observaciones" placeholder="Rayones, detalles que ya traía…"></textarea>
         </div>
 
@@ -368,6 +368,42 @@
       </div>
     </section>
 
+    <!-- Campos propios del taller -->
+    @if (pers.extras('orden').length) {
+      <section class="card seccion">
+        <header class="seccion-header">
+          <h2>Datos adicionales</h2>
+        </header>
+        <div class="seccion-body grid-2">
+          @for (e of pers.extras('orden'); track e.clave) {
+            <div class="form-field sin-margen">
+              <label [for]="'x_' + e.clave">{{ e.etiqueta }} @if (e.obligatorio) {<span class="req">*</span>}</label>
+              @switch (e.tipo) {
+                @case ('si_no') {
+                  <select [id]="'x_' + e.clave" [value]="extraTexto(e.clave)" (change)="fijarExtraSiNo(e.clave, $any($event.target).value)">
+                    <option value="">—</option>
+                    <option value="1">Sí</option>
+                    <option value="0">No</option>
+                  </select>
+                }
+                @case ('lista') {
+                  <select [id]="'x_' + e.clave" [value]="extraTexto(e.clave)" (change)="fijarExtra(e.clave, $any($event.target).value)">
+                    <option value="">—</option>
+                    @for (o of e.opciones; track o) {
+                      <option [value]="o">{{ o }}</option>
+                    }
+                  </select>
+                }
+                @default {
+                  <input [id]="'x_' + e.clave" [type]="e.tipo === 'numero' ? 'number' : e.tipo === 'fecha' ? 'date' : 'text'" [value]="extraTexto(e.clave)" (input)="fijarExtra(e.clave, $any($event.target).value)" />
+                }
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <!-- 05 Estado físico -->
     <section class="card seccion">
       <button
@@ -384,9 +420,9 @@
       </button>
       @if (fisicoAbierto()) {
         <div class="seccion-body revision">
-          <p class="etiqueta-mini">Revisión al recibir</p>
-          <div class="revision-grid">
-            @for (r of revisionCampos; track r.clave) {
+          <p class="etiqueta-mini" [style.display]="pers.ve('orden', 'revision') ? null : 'none'">Revisión al recibir</p>
+          <div class="revision-grid" [style.display]="pers.ve('orden', 'revision') ? null : 'none'">
+            @for (r of revisionCampos(); track r.clave) {
               <div class="revision-punto" role="group" [attr.aria-label]="r.texto">
                 <span>{{ r.texto }}</span>
                 <div class="niveles">
@@ -433,7 +469,7 @@
             <label for="notas_cliente">Notas para el cliente</label>
             <textarea id="notas_cliente" rows="3" formControlName="notas_cliente" placeholder="Notas visibles para el cliente…"></textarea>
           </div>
-          <div class="form-field sin-margen">
+          <div class="form-field sin-margen" [style.display]="pers.ve('orden', 'notas') ? null : 'none'">
             <label for="notas">Notas internas</label>
             <textarea id="notas" rows="3" formControlName="notas" placeholder="Notas privadas del equipo de técnicos…"></textarea>
           </div>
@@ -442,7 +478,7 @@
     </section>
 
     <!-- 07 Fotografías del dispositivo -->
-    <section class="card seccion">
+    <section class="card seccion" [style.display]="pers.ve('orden', 'fotos') ? null : 'none'">
       <button type="button" class="seccion-header plegable" [attr.aria-expanded]="fotosAbierto()" (click)="fotosAbierto.set(!fotosAbierto())">
         <span>
           <span class="h2"><span class="num">07</span> Fotografías del dispositivo</span>
@@ -544,8 +580,8 @@
             </div>
           }
         }
-        <div class="form-field">
-          <label for="tecnico_id">Técnico</label>
+        <div class="form-field" [style.display]="pers.ve('orden', 'tecnico') ? null : 'none'">
+          <label for="tecnico_id">Técnico @if (pers.pide('orden', 'tecnico')) {<span class="req">*</span>}</label>
           <select id="tecnico_id" formControlName="tecnico_id">
             <option [ngValue]="null">Seleccione una opción</option>
             @for (tecnico of tecnicos(); track tecnico.id) {
@@ -561,8 +597,8 @@
             }
           </select>
         </div>
-        <div class="form-field sin-margen">
-          <label for="estimado_listo_at">Estimado listo el</label>
+        <div class="form-field sin-margen" [style.display]="pers.ve('orden', 'estimado_listo') ? null : 'none'">
+          <label for="estimado_listo_at">Estimado listo el @if (pers.pide('orden', 'estimado_listo')) {<span class="req">*</span>}</label>
           <input id="estimado_listo_at" type="datetime-local" formControlName="estimado_listo_at" />
         </div>
       </div>
@@ -572,8 +608,8 @@
     <section class="card seccion">
       <header class="seccion-header"><h2 class="marcador">Presupuesto</h2></header>
       <div class="seccion-body">
-        <div class="form-field">
-          <label for="costo_estimado">Costo estimado</label>
+        <div class="form-field" [style.display]="pers.ve('orden', 'costo_estimado') ? null : 'none'">
+          <label for="costo_estimado">Costo estimado @if (pers.pide('orden', 'costo_estimado')) {<span class="req">*</span>}</label>
           <div class="input-moneda">
             <span>$</span>
             <input id="costo_estimado" type="number" min="0" step="0.01" formControlName="costo_estimado" />

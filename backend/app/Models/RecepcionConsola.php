@@ -18,14 +18,14 @@ class RecepcionConsola extends Model
 
     protected $fillable = [
         'cliente', 'telefono', 'servicio', 'modelo_color', 'serie', 'monto', 'anticipo', 'recibio',
-        'entrega_con', 'observaciones', 'fecha_entrega', 'garantia', 'entregado_at', 'entrego',
+        'entrega_con', 'observaciones', 'fecha_entrega', 'garantia', 'entregado_at', 'entrego', 'extras',
     ];
 
     protected $hidden = ['taller_id', 'firma_ruta'];
 
     protected function casts(): array
     {
-        return ['monto' => 'decimal:2', 'anticipo' => 'decimal:2', 'fecha_entrega' => 'date:Y-m-d', 'entregado_at' => 'datetime', 'firmado_at' => 'datetime'];
+        return ['monto' => 'decimal:2', 'anticipo' => 'decimal:2', 'fecha_entrega' => 'date:Y-m-d', 'entregado_at' => 'datetime', 'firmado_at' => 'datetime', 'extras' => 'array'];
     }
 
     protected static function booted(): void

@@ -47,6 +47,25 @@ export class ApiService {
     else window.open(url, '_blank');
   }
 
+  /** PDF que se arma con lo que se manda (vista previa): devuelve una dirección para mostrarlo en la página. */
+  async pdfConDatos(ruta: string, cuerpo: unknown): Promise<string> {
+    try {
+      const blob = await firstValueFrom(this.http.post(`${environment.apiUrl}/${ruta}`, cuerpo, { responseType: 'blob' }));
+      return URL.createObjectURL(blob);
+    } catch (e) {
+      // el error llega como blob: se lee el mensaje de la API
+      const err = e as HttpErrorResponse;
+      const texto = err.error instanceof Blob ? await err.error.text() : '';
+      let mensaje = 'No se pudo armar la muestra.';
+      try {
+        mensaje = JSON.parse(texto).message ?? mensaje;
+      } catch {
+        /* no era JSON */
+      }
+      throw new Error(mensaje);
+    }
+  }
+
   /** Descarga un archivo protegido (CSV, respaldo). */
   async descargar(ruta: string, nombre: string, params?: Params): Promise<void> {
     const blob = await firstValueFrom(

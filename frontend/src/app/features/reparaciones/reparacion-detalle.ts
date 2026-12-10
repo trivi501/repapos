@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { OrdenReparacion, ProductoRefaccion, REVISION_ORDEN, RefaccionOrden, estadosPara } from '../../core/models/taller.model';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -39,7 +40,17 @@ export class ReparacionDetalle implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly o = signal<Ficha | null>(null);
-  readonly revision = REVISION_ORDEN;
+  readonly pers = inject(PersonalizacionService);
+  /** Los puntos de revisión del taller. */
+  readonly revision = computed(() => this.pers.datos()?.formularios.orden.revision ?? REVISION_ORDEN);
+  /** Campos propios del taller con su valor en esta orden. */
+  readonly extras = computed(() => {
+    const o = this.o();
+    return this.pers
+      .extras('orden')
+      .map((e) => ({ etiqueta: e.etiqueta, valor: PersonalizacionService.mostrar(e, o?.extras?.[e.clave!]) }))
+      .filter((x) => x.valor !== '');
+  });
   readonly metodoTexto = metodoTexto;
   /** Se está escribiendo el motivo: para rechazar la liberación o porque no quedó (va en el aviso al cliente). */
   readonly pidiendoMotivo = signal<'rechazado' | 'no_quedo' | null>(null);
@@ -94,6 +105,7 @@ export class ReparacionDetalle implements OnInit {
   }
 
   ngOnInit(): void {
+    this.pers.cargar().subscribe({ error: () => undefined });
     // al pasar a otro teléfono de la misma orden Angular reutiliza esta pantalla: se recarga con cada id
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.agregandoRefaccion.set(false);

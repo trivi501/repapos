@@ -11,6 +11,7 @@ import { EquipoService } from '../../core/services/equipo.service';
 import { OrdenService } from '../../core/services/orden.service';
 import { PatronDesbloqueo } from '../../shared/patron-desbloqueo/patron-desbloqueo';
 import { ZonaFotos } from '../../shared/zona-fotos/zona-fotos';
+import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detectar-usb/detectar-usb';
 
 const ZONAS_FOTOS: { categoria: CategoriaFoto; titulo: string; descripcion: string }[] = [
@@ -120,7 +121,11 @@ export class ReparacionForm implements OnInit {
   readonly authService = inject(AuthService);
   private readonly avisos = inject(AvisosService);
 
-  readonly revisionCampos = REVISION_ORDEN;
+  readonly pers = inject(PersonalizacionService);
+  /** Los puntos de revisión del taller (los de fábrica mientras carga). */
+  readonly revisionCampos = computed(() => this.pers.datos()?.formularios.orden.revision ?? REVISION_ORDEN);
+  /** Valores de los campos propios del taller. */
+  readonly extras = signal<Record<string, unknown>>({});
   readonly zonasFotos = ZONAS_FOTOS;
   readonly seccionesVisibles = SECCIONES_VISIBLES;
   readonly bloqueosCuenta = BLOQUEOS_CUENTA;
@@ -342,6 +347,7 @@ export class ReparacionForm implements OnInit {
   });
 
   ngOnInit(): void {
+    this.pers.cargar().subscribe({ error: () => undefined });
     this.clienteService.listarTodos().subscribe((r) => this.clientes.set(r.data));
     this.ordenService.listarTecnicos().subscribe((t) => this.tecnicos.set(t));
     this.ordenService.listarSucursales().subscribe((s) => {
@@ -378,6 +384,7 @@ export class ReparacionForm implements OnInit {
       this.estadoFisico.set(orden.estado_fisico ?? {});
       this.revision.set(orden.revision ?? {});
       this.fotos.set(orden.fotos ?? []);
+      this.extras.set(orden.extras ?? {});
       this.formulario.patchValue(
         {
           numero_orden: orden.numero_orden,
@@ -505,6 +512,24 @@ export class ReparacionForm implements OnInit {
     });
   }
 
+  extraTexto(clave: string | undefined): string {
+    if (!clave) return '';
+    const x = this.extras()[clave];
+    if (x === true) return '1';
+    if (x === false) return '0';
+    return x === null || x === undefined ? '' : String(x);
+  }
+
+  fijarExtra(clave: string | undefined, valor: string): void {
+    if (!clave) return;
+    this.extras.update((e) => ({ ...e, [clave]: valor }));
+  }
+
+  fijarExtraSiNo(clave: string | undefined, valor: string): void {
+    if (!clave) return;
+    this.extras.update((e) => ({ ...e, [clave]: valor === '' ? null : valor === '1' }));
+  }
+
   fijarEstadoFisico(clave: string, valor: string): void {
     this.estadoFisico.update((e) => ({ ...e, [clave]: valor }));
   }
@@ -528,6 +553,24 @@ export class ReparacionForm implements OnInit {
       });
     }
     if (!v.falla_reportada?.trim()) errores.push('Describe el problema reportado.');
+    // lo que el taller marcó como obligatorio
+    const pide = (c: string) => this.pers.pide('orden', c);
+    const vacio = (x: unknown) => x === null || x === undefined || String(x).trim() === '';
+    if (!this.esEdicion() && this.modoCliente() === 'nuevo') {
+      if (pide('cliente_apellido') && vacio(v.cliente_nuevo.apellido)) errores.push('Falta: apellido del cliente.');
+      if (pide('cliente_telefono2') && vacio(v.cliente_nuevo.telefono2)) errores.push('Falta: otro teléfono del cliente.');
+      if (pide('cliente_email') && vacio(v.cliente_nuevo.email)) errores.push('Falta: correo del cliente.');
+    }
+    if (!this.esEdicion() && this.modoEquipo() === 'nuevo') {
+      if (pide('equipo_imei') && vacio(v.equipo_nuevo.imei)) errores.push('Falta: IMEI / serie.');
+      if (pide('equipo_color') && vacio(v.equipo_nuevo.color)) errores.push('Falta: color del equipo.');
+      if (pide('equipo_accesorios') && vacio(v.equipo_nuevo.accesorios)) errores.push('Falta: accesorios.');
+    }
+    if (pide('observaciones') && vacio(v.observaciones)) errores.push('Falta: observación.');
+    if (pide('tecnico') && vacio(v.tecnico_id)) errores.push('Falta: técnico.');
+    if (pide('estimado_listo') && vacio(v.estimado_listo_at)) errores.push('Falta: fecha estimada.');
+    if (pide('costo_estimado') && vacio(v.costo_estimado)) errores.push('Falta: costo estimado.');
+    errores.push(...this.pers.faltanExtras('orden', this.extras()));
     if (this.esEdicion() && v.estado === 'rechazado' && !v.motivo_rechazo?.trim()) {
       errores.push('Escribe por qué se rechazó la liberación.');
     }
@@ -558,6 +601,7 @@ export class ReparacionForm implements OnInit {
       visible_cliente: v.visible_cliente ?? true,
       visibilidad: v.visibilidad ?? [],
       lote: this.lote(),
+      extras: this.extras(),
     };
     // sin permiso no se mandan: el backend los ignoraría y no se deben pisar
     if (this.verCostos) {
@@ -652,6 +696,7 @@ export class ReparacionForm implements OnInit {
     this.otros.clear();
     this.estadoFisico.set({});
     this.revision.set({});
+    this.extras.set({});
     this.lote.set(nuevoLote());
     this.fotos.set([]);
     this.modoCliente.set('registrado');

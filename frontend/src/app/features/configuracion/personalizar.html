@@ -1,0 +1,194 @@
+<div class="encabezado">
+  <h1>Personalizar documentos y formularios</h1>
+</div>
+
+<p class="tenue">
+  Ajusta cómo se ven tus notas y tickets, y qué se pide al recibir un equipo. Lo que no cambies se queda como está.
+  Los textos de las cláusulas y los mensajes de WhatsApp se cambian en <a routerLink="/configuracion">Configuración</a>.
+</p>
+
+<div class="pestanas" role="tablist">
+  @for (t of pestanas; track t.clave) {
+    <button type="button" role="tab" [class.activa]="pestana() === t.clave" [attr.aria-selected]="pestana() === t.clave" (click)="cambiar(t.clave)">{{ t.texto }}</button>
+  }
+</div>
+
+@if (p(); as p) {
+  @let tab = pestana();
+
+  <!-- ============================== DOCUMENTOS ============================== -->
+  @if (esDocumento(tab)) {
+    @let d = p.documentos[tab];
+    <div class="dos">
+      <div class="card contenido">
+        <h2>{{ p.opciones.documentos[tab].nombre }}</h2>
+        <fieldset [disabled]="!puedeEditar" class="sin-borde">
+          <div class="rejilla-2">
+            <div class="form-field">
+              <label for="color">Color principal</label>
+              <div class="color">
+                <input id="color" type="color" [(ngModel)]="d.color" />
+                <input aria-label="Color en hexadecimal" [(ngModel)]="d.color" maxlength="7" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="papel">Tamaño de hoja</label>
+              <select id="papel" [(ngModel)]="d.papel">
+                @for (x of papeles(tab); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field doble">
+              <label for="titulo">Título del documento</label>
+              <input id="titulo" [(ngModel)]="d.titulo" maxlength="60" />
+            </div>
+            <div class="form-field doble">
+              <label for="encabezado">Texto bajo el nombre del taller (RFC, eslogan, horario…)</label>
+              <textarea id="encabezado" rows="2" [(ngModel)]="d.encabezado" maxlength="300"></textarea>
+            </div>
+            <div class="form-field doble">
+              <label for="pie">Pie del documento (redes sociales, agradecimiento…)</label>
+              <textarea id="pie" rows="3" [(ngModel)]="d.pie" maxlength="600"></textarea>
+              @if (tab === 'venta') {
+                <span class="ayuda">Se agrega debajo del pie del ticket que ya tienes en Configuración.</span>
+              }
+            </div>
+          </div>
+
+          <h3>Qué se muestra</h3>
+          <div class="checks">
+            @for (s of secciones(tab); track s.clave) {
+              <label class="check-linea"><input type="checkbox" [(ngModel)]="d.mostrar[s.clave]" /> {{ s.texto }}</label>
+            }
+          </div>
+        </fieldset>
+        <div class="acciones-fila separado">
+          <button class="btn btn-secondary" type="button" [disabled]="cargandoMuestra()" (click)="verMuestra(tab)">
+            {{ cargandoMuestra() ? 'Armando…' : '👁️ Ver cómo queda' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        @if (muestra(); as url) {
+          <iframe class="muestra" [src]="url" title="Muestra del documento"></iframe>
+        } @else {
+          <div class="muestra-vacia tenue">
+            @if (errorMuestra()) {
+              {{ errorMuestra() }}
+            } @else {
+              Presiona «Ver cómo queda» para ver la muestra con tu último documento, antes de guardar.
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ============================== FORMULARIOS ============================== -->
+  @if (tab === 'form_orden' || tab === 'form_consola') {
+    @let form = tab === 'form_orden' ? 'orden' : 'consola';
+    @let f = p.formularios[form];
+    <fieldset [disabled]="!puedeEditar" class="sin-borde">
+      <div class="dos">
+        <div class="card contenido">
+          <h2>Campos del formulario</h2>
+          <p class="tenue">Decide qué se pide al recibir. Lo oculto no aparece; lo obligatorio no deja guardar vacío.</p>
+          <table class="tabla-campos">
+            <tbody>
+              @for (c of campos(form); track c.clave) {
+                <tr>
+                  <td>{{ c.nombre }}</td>
+                  <td>
+                    <select [attr.aria-label]="c.nombre" [(ngModel)]="f.campos[c.clave]">
+                      <option value="visible">Se pide</option>
+                      @if (c.obligable) {
+                        <option value="obligatorio">Obligatorio</option>
+                      }
+                      <option value="oculto">Oculto</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pila">
+          @if (form === 'orden') {
+            <div class="card contenido">
+              <h2>Revisión SÍ/NO</h2>
+              <p class="tenue">Los puntos que se revisan al recibir el equipo. Salen en la nota.</p>
+              @for (r of f.revision; track $index; let i = $index) {
+                <div class="fila-lista">
+                  <input [attr.aria-label]="'Punto ' + (i + 1)" [(ngModel)]="r.texto" maxlength="40" />
+                  <button class="btn btn-secondary btn-sm" type="button" title="Subir" (click)="mover(f.revision!, i, -1)">↑</button>
+                  <button class="btn btn-secondary btn-sm" type="button" title="Bajar" (click)="mover(f.revision!, i, 1)">↓</button>
+                  <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i)">✕</button>
+                </div>
+              }
+              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto()">➕ Agregar punto</button>
+            </div>
+          } @else {
+            <div class="card contenido">
+              <h2>Botones de «Se entrega con»</h2>
+              <p class="tenue">Un clic los agrega al recibir la consola.</p>
+              @for (a of f.accesorios; track $index; let i = $index) {
+                <div class="fila-lista">
+                  <span style="flex: 1">{{ a }}</span>
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="mover(f.accesorios!, i, -1)">↑</button>
+                  <button class="btn btn-danger btn-sm" type="button" (click)="quitarAccesorio(i)">✕</button>
+                </div>
+              }
+              <div class="fila-lista">
+                <input aria-label="Nuevo accesorio" placeholder="Ej. Funda" [(ngModel)]="nuevoAccesorio" (keyup.enter)="agregarAccesorio()" maxlength="40" />
+                <button class="btn btn-secondary btn-sm" type="button" (click)="agregarAccesorio()">Agregar</button>
+              </div>
+            </div>
+          }
+
+          <div class="card contenido">
+            <h2>Campos propios</h2>
+            <p class="tenue">Datos extra que tu taller necesita (ej. «Cuenta Google», «Contraseña Wi-Fi», «¿Trae respaldo?»).</p>
+            @for (e of f.extras; track $index; let i = $index) {
+              <div class="extra">
+                <div class="form-field sin-margen">
+                  <label [for]="'et' + i">Nombre del campo</label>
+                  <input [id]="'et' + i" [(ngModel)]="e.etiqueta" maxlength="60" />
+                </div>
+                <div class="form-field sin-margen">
+                  <label [for]="'ti' + i">Tipo</label>
+                  <select [id]="'ti' + i" [(ngModel)]="e.tipo">
+                    @for (t of tipos(); track t.clave) {
+                      <option [value]="t.clave">{{ t.texto }}</option>
+                    }
+                  </select>
+                </div>
+                <button class="btn btn-danger btn-sm" type="button" (click)="quitarExtra(form, i)">Quitar</button>
+                @if (e.tipo === 'lista') {
+                  <div class="form-field sin-margen opciones">
+                    <label [for]="'op' + i">Opciones (separadas por coma)</label>
+                    <input [id]="'op' + i" [ngModel]="opcionesTexto(e)" (ngModelChange)="fijarOpciones(e, $event)" [ngModelOptions]="{ updateOn: 'blur' }" />
+                  </div>
+                }
+                <div class="marcas">
+                  <label class="check-linea"><input type="checkbox" [(ngModel)]="e.obligatorio" /> Obligatorio</label>
+                  <label class="check-linea"><input type="checkbox" [(ngModel)]="e.en_pdf" /> Sale en la nota</label>
+                </div>
+              </div>
+            }
+            <button class="btn btn-secondary btn-sm" type="button" (click)="agregarExtra(form)">➕ Agregar campo</button>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+  }
+
+  @if (puedeEditar) {
+    <div class="barra-guardar">
+      <button class="btn btn-secondary" type="button" (click)="deshacer()">Deshacer cambios</button>
+      <button class="btn btn-primary" type="button" [disabled]="guardando()" (click)="guardar()">{{ guardando() ? 'Guardando…' : 'Guardar todo' }}</button>
+    </div>
+  }
+}

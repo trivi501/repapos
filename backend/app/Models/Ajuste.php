@@ -25,6 +25,9 @@ class Ajuste extends Model
     // ventas de mostrador
     public const PIE_TICKET_VENTA = "¡Gracias por tu compra!\nAccesorios sin garantía por mal uso. Cambios solo con este ticket dentro de 7 días.";
     public const TICKET_VENTA_WHATSAPP = "*{taller}*\nTicket de venta N° {folio} · {fecha}\n\n{productos}{descuento}\n*Total: {total}* ({metodo})\n\nTu ticket en PDF: {pdf}\n\n{pie}";
+    // recepción de consolas y firma de enterado
+    public const MENSAJE_CONSOLA = "Hola {cliente}, recibimos tu consola en *{taller}*.\n\n*Folio:* {folio}\n*Fecha:* {fecha}\n*Consola:* {consola}\n*No. de serie:* {serie}\n*Servicio:* {servicio}\n*Se entrega con:* {entrega_con}\n*Monto:* {monto}\n*Anticipo:* {anticipo}\n*Resta:* {resta}\n*Fecha de entrega:* {fecha_entrega}\n*Garantía:* {garantia}\n\nTu nota en PDF: {pdf}";
+    public const MENSAJE_PEDIR_FIRMA = "Hola {cliente}, por favor firma de enterado tu {nota} de *{taller}*.\nAhí puedes revisar tu nota y firmar con el dedo:\n{enlace}";
     public const AVISO_RECOGER = 'ADVERTENCIA: solo puede recoger el equipo la persona que lo entregó.';
     public const TERMINOS_ORDEN = <<<'TXT'
 No se entrega teléfono o equipo dejado a reparación sin la nota que corrobora haberlo dejado.
