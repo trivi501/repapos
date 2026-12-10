@@ -65,6 +65,33 @@ class RecepcionConsolaTest extends TestCase
         $this->get('/api/consola/no-existe/pdf')->assertNotFound();
     }
 
+    public function test_el_cliente_firma_de_enterado_la_consola(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->usuario();
+        $r = $this->postJson('/api/consolas', $this->datos())->assertCreated();
+        $id = $r->json('recepcion.id');
+        $token = RecepcionConsola::withoutGlobalScopes()->findOrFail($id)->token;
+        $this->assertStringEndsWith("/firmar/consola/{$token}", $r->json('recepcion.firma'));
+        $this->assertStringContainsString(rawurlencode('Firma de enterado aquí'), $r->json('recepcion.whatsapp'));
+        $this->assertStringContainsString(rawurlencode('firma de enterado tu nota de recepción folio 0001'), $r->json('recepcion.whatsapp_firma'));
+
+        $p = $this->getJson("/api/publico/firma/consola/{$token}")->assertOk()
+            ->assertJsonPath('titulo', 'Recepción de consola')->assertJsonPath('folio', '0001');
+        $this->assertContains(['Se entrega con', 'Control, Cable HDMI'], $p->json('filas'));
+
+        $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        $this->postJson("/api/publico/firma/consola/{$token}", ['firma' => $png, 'nombre' => 'Luis', 'acepto' => true])->assertOk();
+        $c = $this->getJson("/api/consolas/{$id}")->assertOk();
+        $this->assertNotNull($c->json('firmado_at'));
+        $this->assertStringStartsWith('data:image/png;base64,', $c->json('firma_imagen'));
+        $this->assertStringNotContainsString(rawurlencode('Firma de enterado aquí'), $c->json('whatsapp'));
+        $this->get("/api/consolas/{$id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $this->deleteJson("/api/consolas/{$id}/firma")->assertOk();
+        $this->assertNull($this->getJson("/api/consolas/{$id}")->json('firmado_at'));
+    }
+
     public function test_entregar_buscar_y_validar(): void
     {
         $this->usuario();

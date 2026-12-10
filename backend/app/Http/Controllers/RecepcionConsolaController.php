@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Ajuste;
 use App\Models\RecepcionConsola;
+use App\Support\Firmas;
 use App\Support\WhatsApp;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -137,13 +138,17 @@ class RecepcionConsolaController extends Controller
             'folio' => $this->folio($c),
             'logo' => $c->taller->logoDataUri(),
             'pie' => Ajuste::valorDe($c->taller_id, self::PIE, ''),
+            'firma' => Firmas::imagen($c),
         ])->setOption('isFontSubsettingEnabled', true)->setPaper('letter');
     }
 
     private function conEnlaces(RecepcionConsola $c): array
     {
+        $firma = Firmas::enlace('consola', $c);
+
         return $c->toArray() + ['resta' => $c->resta, 'pdf_publico' => route('consola.pdf', $c->token),
-            'whatsapp' => WhatsApp::link($c->telefono, $this->mensaje($c))];
+            'whatsapp' => WhatsApp::link($c->telefono, $this->mensaje($c)), 'firma' => $firma, 'firma_imagen' => Firmas::imagen($c),
+            'whatsapp_firma' => WhatsApp::pedirFirma($c->telefono, $c->cliente, 'nota de recepción folio '.$this->folio($c), $c->taller?->nombre, $firma)];
     }
 
     /** La nota en texto, para el WhatsApp del cliente, con el enlace al PDF. */
@@ -175,6 +180,9 @@ class RecepcionConsolaController extends Controller
         }
         $l[] = '';
         $l[] = 'Tu nota en PDF: '.route('consola.pdf', $c->token);
+        if (! $c->firmado_at) {
+            $l[] = 'Firma de enterado aquí: '.Firmas::enlace('consola', $c);
+        }
 
         return implode("\n", $l);
     }

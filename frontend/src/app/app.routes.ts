@@ -35,6 +35,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/publico/orden-estado').then((m) => m.OrdenEstado),
   },
   {
+    // el cliente firma de enterado su orden o su recepción de consola (enlace de WhatsApp o en el mostrador)
+    path: 'firmar/:tipo/:token',
+    loadComponent: () => import('./features/publico/firmar').then((m) => m.Firmar),
+  },
+  {
     // el cliente pregunta si hay una pieza (autocontestador), sin iniciar sesión
     path: 'piezas/:token',
     loadComponent: () => import('./features/publico/piezas').then((m) => m.Piezas),

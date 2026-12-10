@@ -21,11 +21,11 @@ class RecepcionConsola extends Model
         'entrega_con', 'observaciones', 'fecha_entrega', 'garantia', 'entregado_at', 'entrego',
     ];
 
-    protected $hidden = ['taller_id'];
+    protected $hidden = ['taller_id', 'firma_ruta'];
 
     protected function casts(): array
     {
-        return ['monto' => 'decimal:2', 'anticipo' => 'decimal:2', 'fecha_entrega' => 'date:Y-m-d', 'entregado_at' => 'datetime'];
+        return ['monto' => 'decimal:2', 'anticipo' => 'decimal:2', 'fecha_entrega' => 'date:Y-m-d', 'entregado_at' => 'datetime', 'firmado_at' => 'datetime'];
     }
 
     protected static function booted(): void

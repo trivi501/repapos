@@ -6,6 +6,10 @@
       <button class="btn btn-secondary" (click)="api.abrirPdf('ordenes/' + x.id + '/pdf')">PDF</button>
       <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_ticket" target="_blank" rel="noopener">Ticket por WhatsApp</a>
       <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_estatus" target="_blank" rel="noopener">Avisar estatus</a>
+      @if (!x.firmado_at) {
+        <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado">✍️ Pedir firma</a>
+        <a class="btn btn-secondary" [href]="x.enlaces.firma" target="_blank" rel="noopener" title="Abre la hoja para que el cliente firme aquí en el mostrador">Firmar aquí</a>
+      }
       @if (auth.tieneAlgunPermiso(['ordenes.editar', 'ordenes.cambiar_estado'])) {
         <a class="btn btn-secondary" [routerLink]="['/reparaciones', x.id, 'editar']">Editar</a>
       }
@@ -26,6 +30,20 @@
           <div class="grande"><strong>{{ x.equipo?.marca }} {{ x.equipo?.modelo }} {{ x.equipo?.color }}</strong></div>
           @if (x.equipo?.imei) {
             <div>IMEI: {{ x.equipo?.imei }}</div>
+          }
+        </div>
+        <div>
+          <span class="etiqueta-campo">Firma de enterado</span>
+          @if (x.firmado_at) {
+            <div>✅ {{ x.firma_nombre }} · {{ x.firmado_at | fecha: true }}</div>
+            @if (x.firma_imagen) {
+              <img class="firma-cliente" [src]="x.firma_imagen" alt="Firma del cliente" />
+            }
+            @if (auth.tienePermiso('ordenes.editar')) {
+              <button class="btn btn-secondary btn-sm" type="button" (click)="quitarFirma(x)">Quitar firma</button>
+            }
+          } @else {
+            <div class="tenue">Sin firmar</div>
           }
         </div>
         <div>

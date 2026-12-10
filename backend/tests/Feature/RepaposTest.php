@@ -915,6 +915,44 @@ class RepaposTest extends TestCase
         $this->assertSame('5512345678', Cliente::first()->telefono);
     }
 
+    public function test_cliente_firma_de_enterado_su_orden(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $o = $this->ordenNueva();
+        $token = $o['token'];
+        $this->assertStringEndsWith("/firmar/orden/{$token}", $o['enlaces']['firma']);
+        $this->assertStringContainsString(rawurlencode('Firma de enterado aquí'), $o['enlaces']['whatsapp_ticket']);
+        $this->assertStringStartsWith('https://wa.me/525512345678?text=', $o['enlaces']['whatsapp_firma']);
+
+        // la página pública enseña la nota y los términos, sin firma todavía
+        $p = $this->getJson("/api/publico/firma/orden/{$token}")->assertOk()
+            ->assertJsonPath('folio', '1')->assertJsonPath('cliente', 'Carlos Ramírez')->assertJsonPath('firmado', null);
+        $this->assertContains(['Falla', 'Pantalla rota'], $p->json('filas'));
+        $this->getJson('/api/publico/firma/orden/no-existe-este-token-xx')->assertNotFound();
+        $this->getJson("/api/publico/firma/otra-cosa/{$token}")->assertNotFound();
+
+        $png = 'data:image/png;base64,'.base64_encode(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        $this->postJson("/api/publico/firma/orden/{$token}", ['firma' => $png, 'nombre' => 'Carlos'])->assertJsonValidationErrors('acepto');
+        $this->postJson("/api/publico/firma/orden/{$token}", ['firma' => 'data:image/png;base64,AAAA', 'nombre' => 'Carlos', 'acepto' => true])->assertStatus(422);
+        $this->postJson("/api/publico/firma/orden/{$token}", ['firma' => $png, 'nombre' => 'Carlos R.', 'acepto' => true])->assertOk()
+            ->assertJsonPath('firmado.nombre', 'Carlos R.');
+        // ya firmada: con el enlace no se puede volver a firmar
+        $this->postJson("/api/publico/firma/orden/{$token}", ['firma' => $png, 'nombre' => 'Otro', 'acepto' => true])->assertStatus(422);
+
+        $orden = \App\Models\OrdenReparacion::withoutGlobalScopes()->findOrFail($o['id']);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($orden->firma_ruta);
+        $ficha = $this->getJson("/api/ordenes/{$o['id']}")->assertOk();
+        $this->assertStringStartsWith('data:image/png;base64,', $ficha->json('firma_imagen'));
+        $this->assertArrayNotHasKey('firma_ruta', $ficha->json());
+        $this->assertStringNotContainsString(rawurlencode('Firma de enterado aquí'), $ficha->json('enlaces.whatsapp_ticket'));
+        $this->get("/api/ordenes/{$o['id']}/pdf")->assertOk();
+
+        // en el taller se quita para que vuelva a firmar
+        $this->deleteJson("/api/ordenes/{$o['id']}/firma")->assertOk();
+        $this->getJson("/api/publico/firma/orden/{$token}")->assertJsonPath('firmado', null);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($orden->firma_ruta);
+    }
+
     public function test_cambio_de_estado_abono_y_no_quedo(): void
     {
         $o = $this->ordenNueva();

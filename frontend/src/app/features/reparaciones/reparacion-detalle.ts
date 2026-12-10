@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,7 +14,10 @@ import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DialogoService } from '../../core/services/dialogo.service';
 
 type Ficha = OrdenReparacion & {
-  enlaces: { publico: string; pdf_publico: string; whatsapp_ticket: string; whatsapp_estatus: string };
+  enlaces: { publico: string; pdf_publico: string; whatsapp_ticket: string; whatsapp_estatus: string; firma: string; whatsapp_firma: string };
+  firmado_at: string | null;
+  firma_nombre: string | null;
+  firma_imagen: string | null;
   estado_texto: string;
   total: number;
   saldo: number;
@@ -69,6 +72,25 @@ export class ReparacionDetalle implements OnInit {
   /** Costos de las refacciones, mano de obra, mano externa y ganancia: solo el dueño. */
   get verCostos(): boolean {
     return this.auth.tienePermiso('ordenes.ver_costos');
+  }
+
+  /** Al volver de la pestaña donde firmó el cliente, se ve la firma sin recargar a mano. */
+  @HostListener('window:focus')
+  revisarFirma(): void {
+    const x = this.o();
+    if (!x || x.firmado_at) return;
+    this.api.get<Ficha>(`ordenes/${x.id}`).subscribe({ next: (o) => o.firmado_at && this.mostrar(o) });
+  }
+
+  async quitarFirma(x: Ficha): Promise<void> {
+    if (!(await this.dialogo.confirmar('¿Quitar la firma del cliente? Podrá volver a firmar con el mismo enlace.'))) return;
+    this.api.delete<{ message: string }>(`ordenes/${x.id}/firma`).subscribe({
+      next: (r) => {
+        this.avisos.ok(r.message);
+        this.api.get<Ficha>(`ordenes/${x.id}`).subscribe({ next: (o) => this.mostrar(o) });
+      },
+      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
   }
 
   ngOnInit(): void {

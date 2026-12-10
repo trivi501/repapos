@@ -110,7 +110,7 @@ class OrdenReparacion extends Model
     public const COSTOS_INTERNOS = ['costo_refaccion', 'costo_mano_obra', 'costo_mano_externa', 'mano_externa_detalle'];
 
     // el PIN, el patrón y los costos internos solo se exponen al abrir la orden (makeVisible en el controlador)
-    protected $hidden = ['bloqueo_valor', 'bloqueo_pin', 'costo_refaccion', 'costo_mano_obra', 'costo_mano_externa', 'mano_externa_detalle'];
+    protected $hidden = ['firma_ruta', 'bloqueo_valor', 'bloqueo_pin', 'costo_refaccion', 'costo_mano_obra', 'costo_mano_externa', 'mano_externa_detalle'];
 
     protected $appends = ['total', 'saldo', 'es_liberacion', 'entregado'];
 
@@ -126,6 +126,7 @@ class OrdenReparacion extends Model
             'costo_mano_externa' => 'decimal:2',
             'consultas_cliente' => 'integer',
             'ultima_consulta_at' => 'datetime',
+            'firmado_at' => 'datetime',
             'pagado' => 'decimal:2',
             'estado_fisico' => 'array',
             'revision' => 'array',

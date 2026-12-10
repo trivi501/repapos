@@ -2112,3 +2112,6 @@ app-grafica-barras {
   background: #005c4b;
   color: #e9edef;
 }
+
+/* firma de enterado del cliente (fondo blanco también en tema oscuro) */
+.firma-cliente { display: block; max-width: 220px; max-height: 80px; background: #fff; border-radius: var(--radius); padding: 0.2rem; margin: 0.25rem 0; }

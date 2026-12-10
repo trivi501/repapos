@@ -96,7 +96,12 @@
                     @if ($pagado > 0)<tr><td><b>PAGADO</b></td><td style="text-align: right;">{{ dinero($pagado) }}</td></tr>@endif
                     <tr><td><b>RESTA</b></td><td style="text-align: right; font-weight: bold;">{{ dinero(max(0, $grupo->sum('saldo'))) }}</td></tr>
                 </table>
-                <div class="firma">ACEPTO TÉRMINOS Y CONDICIONES</div>
+                @if ($firma)
+                    <div style="text-align: center; margin-top: 4px;"><img src="{{ $firma }}" style="max-height: 38px; max-width: 160px;"></div>
+                    <div class="firma" style="margin-top: 0;">ACEPTO TÉRMINOS Y CONDICIONES<br><span style="font-size: 6px;">{{ $orden->firma_nombre }} · firmado {{ $orden->firmado_at->format('d/m/Y H:i') }}</span></div>
+                @else
+                    <div class="firma">ACEPTO TÉRMINOS Y CONDICIONES</div>
+                @endif
                 <div class="firma">FIRMA DE ENTREGA</div>
             </td>
         </tr>

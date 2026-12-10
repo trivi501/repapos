@@ -25,6 +25,7 @@ use App\Http\Controllers\SalidaController;
 use App\Http\Controllers\PlantillaServicioController;
 use App\Http\Controllers\SucursalController;
 use App\Http\Controllers\SuscripcionController;
+use App\Http\Controllers\FirmaController;
 use App\Http\Controllers\RecepcionConsolaController;
 use App\Http\Controllers\TelefonoController;
 use App\Http\Controllers\UserController;
@@ -51,6 +52,9 @@ Route::get('logo/{taller}', [ConfiguracionController::class, 'logo'])->name('tal
 // PDF que se mandan por WhatsApp (el enlace lleva un código largo imposible de adivinar)
 Route::get('orden/{token}/pdf', [OrdenReparacionController::class, 'pdfPublico'])->name('orden.pdf')->middleware('throttle:30,1');
 Route::get('venta/{token}/pdf', [VentaController::class, 'pdfPublico'])->name('venta.pdf')->middleware('throttle:30,1');
+// firma de enterado del cliente (enlace de WhatsApp o en el mostrador)
+Route::get('publico/firma/{tipo}/{token}', [FirmaController::class, 'show'])->middleware('throttle:30,1');
+Route::post('publico/firma/{tipo}/{token}', [FirmaController::class, 'guardar'])->middleware('throttle:10,1');
 Route::get('consola/{token}/pdf', [RecepcionConsolaController::class, 'pdfPublico'])->name('consola.pdf')->middleware('throttle:30,1');
 
 // Subida de fotos desde el celular mediante QR: enlaces firmados y temporales, sin sesión.
@@ -105,6 +109,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('ordenes', [OrdenReparacionController::class, 'index'])->middleware('permission:ordenes.ver');
         Route::get('ordenes/{orden}', [OrdenReparacionController::class, 'show'])->middleware('permission:ordenes.ver');
         Route::get('ordenes/{orden}/recibo', [OrdenReparacionController::class, 'recibo'])->middleware('permission:ordenes.ver');
+        Route::delete('ordenes/{orden}/firma', [FirmaController::class, 'quitarOrden'])->middleware('permission:ordenes.editar');
         Route::get('ordenes/{orden}/pdf', [OrdenReparacionController::class, 'pdf'])->middleware('permission:ordenes.ver');
         Route::post('ordenes', [OrdenReparacionController::class, 'store'])->middleware('permission:ordenes.crear');
         Route::post('ordenes/{orden}/accion', [OrdenReparacionController::class, 'accion'])->middleware('permission:ordenes.editar|ordenes.cambiar_estado|ordenes.cobrar');
@@ -171,6 +176,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('consolas/{consola}', [RecepcionConsolaController::class, 'show'])->middleware('permission:consolas.ver');
         Route::put('consolas/{consola}', [RecepcionConsolaController::class, 'update'])->middleware('permission:consolas.editar');
         Route::post('consolas/{consola}/entregar', [RecepcionConsolaController::class, 'entregar'])->middleware('permission:consolas.editar');
+        Route::delete('consolas/{consola}/firma', [FirmaController::class, 'quitarConsola'])->middleware('permission:consolas.editar');
         Route::get('consolas/{consola}/pdf', [RecepcionConsolaController::class, 'pdf'])->middleware('permission:consolas.ver');
         Route::delete('consolas/{consola}', [RecepcionConsolaController::class, 'destroy'])->middleware('permission:consolas.eliminar');
 

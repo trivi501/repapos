@@ -293,7 +293,12 @@ class OrdenReparacionController extends Controller
                 'pdf_publico' => route('orden.pdf', $orden->token),
                 'whatsapp_ticket' => WhatsApp::enlaceTicketOrden($orden),
                 'whatsapp_estatus' => WhatsApp::avisoOrden($orden),
+                // firma de enterado del cliente
+                'firma' => \App\Support\Firmas::enlace('orden', $orden),
+                'whatsapp_firma' => WhatsApp::pedirFirma($orden->cliente?->telefono, (string) $orden->cliente?->nombre_completo,
+                    'orden N° '.$orden->folio, $orden->taller?->nombre, \App\Support\Firmas::enlace('orden', $orden)),
             ],
+            'firma_imagen' => \App\Support\Firmas::imagen($orden),
         ];
     }
 

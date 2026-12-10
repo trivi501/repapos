@@ -157,7 +157,20 @@ class WhatsApp
 
     public static function enlaceTicketOrden(OrdenReparacion $o): string
     {
-        return static::link($o->cliente->telefono, static::ticketOrden($o, Ajuste::valor('ticket_whatsapp', Ajuste::TICKET_WHATSAPP)));
+        $texto = static::ticketOrden($o, Ajuste::valor('ticket_whatsapp', Ajuste::TICKET_WHATSAPP));
+        // mientras no firme de enterado, el ticket lleva el enlace para firmar
+        if (! $o->firmado_at) {
+            $texto .= "\n\nFirma de enterado aquí: ".Firmas::enlace('orden', $o);
+        }
+
+        return static::link($o->cliente->telefono, $texto);
+    }
+
+    /** Mensaje que pide al cliente firmar de enterado su nota. */
+    public static function pedirFirma(?string $telefono, string $cliente, string $nota, ?string $taller, string $enlace): string
+    {
+        return static::link($telefono, 'Hola '.trim($cliente).", por favor firma de enterado tu {$nota}".($taller ? " de *{$taller}*" : '').".\n"
+            ."Ahí puedes revisar tu nota y firmar con el dedo:\n{$enlace}");
     }
 
     public static function enlaceTicketVenta(Venta $v): ?string

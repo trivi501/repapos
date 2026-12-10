@@ -38,6 +38,7 @@ class Documentos
             'enlace' => $enlace,
             'terminos' => Ajuste::valorDe($o->taller_id, 'terminos_orden', Ajuste::TERMINOS_ORDEN),
             'aviso' => Ajuste::valorDe($o->taller_id, 'aviso_recoger', Ajuste::AVISO_RECOGER),
+            'firma' => Firmas::imagen($o),
         ])->setOption('isFontSubsettingEnabled', true)   // solo las letras usadas: PDF ligero para WhatsApp
             ->setPaper('letter');
     }

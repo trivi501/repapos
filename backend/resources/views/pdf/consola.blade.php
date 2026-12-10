@@ -92,8 +92,15 @@
     </table>
     <table>
         <tr>
-            <td style="width: 50%;"><div class="firma"><span class="etq">Firma del cliente</span>&nbsp;</div></td>
-            <td><div class="firma"><span class="etq">Firma de quien recibe</span>&nbsp;</div></td>
+            <td style="width: 50%;">
+                @if ($firma)
+                    <div style="text-align: center; margin-top: 8px;"><img src="{{ $firma }}" style="max-height: 44px; max-width: 200px;"></div>
+                    <div class="firma" style="margin-top: 0;"><span class="etq">Firma del cliente (de enterado)</span><br><span class="chico">{{ $c->firma_nombre }} · {{ $c->firmado_at->format('d/m/Y H:i') }}</span></div>
+                @else
+                    <div class="firma"><span class="etq">Firma del cliente</span></div>
+                @endif
+            </td>
+            <td><div class="firma"><span class="etq">Firma de quien recibe</span>@if ($firma)<br><span class="chico">&nbsp;</span>@endif&nbsp;</div></td>
         </tr>
     </table>
 

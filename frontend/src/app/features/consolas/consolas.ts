@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -29,6 +29,11 @@ export interface Recepcion {
   created_at: string;
   pdf_publico: string;
   whatsapp: string;
+  firma: string;
+  whatsapp_firma: string;
+  firmado_at: string | null;
+  firma_nombre: string | null;
+  firma_imagen: string | null;
 }
 
 function vacia() {
@@ -159,6 +164,27 @@ export class Consolas implements OnInit {
       next: () => {
         this.avisos.ok('Recepción eliminada.');
         if (this.recien()?.id === r.id) this.recien.set(null);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
+  }
+
+  /** Al volver de la pestaña donde firmó el cliente, se actualiza la lista. */
+  @HostListener('window:focus')
+  alVolver(): void {
+    if (this.lista().some((r) => !r.firmado_at) || (this.recien() && !this.recien()!.firmado_at)) {
+      this.cargar();
+      const r = this.recien();
+      if (r) this.api.get<Recepcion>(`consolas/${r.id}`).subscribe({ next: (x) => this.recien.set(x) });
+    }
+  }
+
+  async quitarFirma(r: Recepcion): Promise<void> {
+    if (!(await this.dialogo.confirmar(`¿Quitar la firma de ${r.cliente}? Podrá volver a firmar con el mismo enlace.`))) return;
+    this.api.delete<{ message: string }>(`consolas/${r.id}/firma`).subscribe({
+      next: (x) => {
+        this.avisos.ok(x.message);
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),

@@ -22,6 +22,11 @@
     <span class="acciones-fila">
       <button class="btn btn-primary" type="button" (click)="pdf(r)">🖨️ Ver / imprimir nota</button>
       <a class="btn btn-whatsapp" [href]="r.whatsapp" target="_blank" rel="noopener">📲 Mandar nota por WhatsApp</a>
+      @if (r.firmado_at) {
+        <span>✅ Firmó {{ r.firma_nombre }}</span>
+      } @else {
+        <a class="btn btn-secondary" [href]="r.firma" target="_blank" rel="noopener">✍️ Firmar aquí</a>
+      }
       <button class="btn btn-secondary" type="button" (click)="recien.set(null)">Cerrar</button>
     </span>
   </div>
@@ -116,7 +121,12 @@
         <tr [class.entregada]="r.entregado_at">
           <td class="folio">{{ folio(r) }}</td>
           <td class="sin-salto">{{ r.created_at | fecha }}</td>
-          <td>{{ r.cliente }}@if (r.telefono) {<div class="tenue">{{ r.telefono }}</div>}</td>
+          <td>
+            {{ r.cliente }}@if (r.telefono) {<div class="tenue">{{ r.telefono }}</div>}
+            @if (r.firmado_at) {
+              <div class="tenue" [title]="'Firmó ' + r.firma_nombre">✍️ Firmado</div>
+            }
+          </td>
           <td>{{ r.modelo_color }}@if (r.serie) {<div class="tenue">Serie {{ r.serie }}</div>}</td>
           <td>{{ r.servicio }}</td>
           <td class="der">{{ r.monto | dinero }}@if (r.resta > 0 && +r.anticipo > 0) {<div class="tenue">Resta {{ r.resta | dinero }}</div>}</td>
@@ -130,6 +140,12 @@
           <td class="sin-salto">
             <button class="btn btn-secondary btn-sm" (click)="pdf(r)" title="Ver o imprimir la nota">🖨️ Nota</button>
             <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp" target="_blank" rel="noopener" title="Mandar la nota al WhatsApp del cliente">📲 WhatsApp</a>
+            @if (!r.firmado_at) {
+              <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado">✍️ Pedir firma</a>
+              <a class="btn btn-secondary btn-sm" [href]="r.firma" target="_blank" rel="noopener" title="El cliente firma aquí en el mostrador">Firmar aquí</a>
+            } @else if (auth.tienePermiso('consolas.editar')) {
+              <button class="btn btn-secondary btn-sm" (click)="quitarFirma(r)">Quitar firma</button>
+            }
             @if (auth.tienePermiso('consolas.editar')) {
               @if (r.entregado_at) {
                 <button class="btn btn-secondary btn-sm" (click)="entregar(r, false)">Quitar entrega</button>
