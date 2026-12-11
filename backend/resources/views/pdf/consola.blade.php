@@ -1,7 +1,7 @@
 @php($ver = $doc['mostrar'])
+@php($col = $doc['color'])
 @php($f = fn ($px) => round($px * $s['k'], 2).'px')
 @php($m = fn ($mm) => round($mm * $s['margen'], 1).'mm')
-@php($alinear = ['izquierda' => 'left', 'centro' => 'center', 'derecha' => 'right'][$doc['logo_pos']])
 @php($fechaEntrega = $c->entregado_at?->format('d/m/Y') ?? $c->fecha_entrega?->format('d/m/Y'))
 <!DOCTYPE html>
 <html lang="es">
@@ -9,129 +9,158 @@
     <meta charset="utf-8">
     <title>Recepción {{ $folio }}</title>
     <style>
-        /* dompdf: misma hoja que la nota en papel (campos con línea, recuadros redondeados y talón para el cliente) */
+        /* Diseño moderno de la nota de consolas: franja de color, campos en tarjetas y talón recortable. */
         @page { margin: {{ $chica ? $m(6).' '.$m(8) : $m(9).' '.$m(11) }}; }
-        body { font-family: {!! $s['letra'] !!}; font-size: {{ $f($chica ? 8 : 10) }}; color: #333; }
+        body { font-family: {!! $s['letra'] !!}; font-size: {{ $f($chica ? 8 : 9.5) }}; color: #1f2937; }
         table { width: 100%; border-collapse: collapse; }
-        td { vertical-align: bottom; padding: 0 7px; }
-        td:first-child { padding-left: 0; }
-        td:last-child { padding-right: 0; }
-        .etq { font-size: {{ $f(7.5) }}; letter-spacing: 2.2px; color: #444; text-transform: uppercase; }
-        .valor { border-bottom: 1px solid #333; min-height: 15px; padding: 3px 1px 2px; font-size: {{ $f($chica ? 9 : 11) }}; color: #111; }
-        .chico { font-size: {{ $f(7.5) }}; color: #555; }
-        .fila { margin-top: {{ $chica ? '7px' : '11px' }}; }
-        .caja { border: 1px solid #333; border-radius: 22px; padding: 9px 18px; margin-top: 13px; }
-        .caja .texto { font-size: {{ $f(10.5) }}; color: #111; margin-top: 4px; line-height: 1.35; }
-        .marca { text-align: center; }
-        .nombre { font-size: {{ $f($chica ? 18 : 25) }}; font-weight: bold; letter-spacing: 2px; color: #3a3a3a; }
-        .sub { font-size: {{ $f(9) }}; letter-spacing: 5px; color: #444; text-transform: uppercase; }
-        .simbolos span { display: inline-block; vertical-align: middle; }
-        .mas { color: #e2d84b; font-size: 22px; font-weight: bold; line-height: 18px; }
-        .guion { width: 15px; height: 6px; border-radius: 3px; background: #1a9ad6; margin: 0 3px; }
-        .diag { color: #f0b312; font-size: 18px; font-weight: bold; line-height: 18px; }
-        .punto { width: 10px; height: 10px; border-radius: 5px; background: {{ $doc['color'] }}; margin-left: 3px; }
-        .corte { border-top: 1px dashed #999; margin: 13px -4mm 9px; position: relative; }
-        /* en media carta el talón va en la segunda hoja */
-        .talon-hoja { {{ $chica ? 'page-break-before: always;' : '' }} }
-        .tijera { position: absolute; top: -7px; left: 0; font-size: 10px; color: #999; background: #fff; padding-right: 3px; }
-        .firma { border-top: 1px solid #333; text-align: center; padding-top: 3px; margin-top: 38px; }
+        td { vertical-align: top; padding: 0; }
+        .franja { background: {{ $col }}; color: #fff; border-radius: 9px; }
+        .franja td { padding: {{ $chica ? '7px 10px' : '11px 14px' }}; vertical-align: middle; }
+        .nombre { font-size: {{ $f($chica ? 15 : 21) }}; font-weight: bold; letter-spacing: 1.5px; }
+        .sub { font-size: {{ $f($chica ? 7 : 8.5) }}; letter-spacing: 3px; text-transform: uppercase; opacity: 0.92; }
+        .encabezado { font-size: {{ $f($chica ? 6.5 : 7.5) }}; opacity: 0.9; margin-top: 2px; }
+        .folio-caja { background: #fff; color: {{ $col }}; border-radius: 7px; text-align: center; padding: {{ $chica ? '4px 6px' : '6px 10px' }}; }
+        .folio-caja .t { font-size: {{ $f(6.5) }}; letter-spacing: 1.5px; text-transform: uppercase; font-weight: bold; }
+        .folio-caja .n { font-size: {{ $f($chica ? 17 : 23) }}; font-weight: bold; line-height: 1.1; }
+        .folio-caja .d { font-size: {{ $f(7) }}; color: #4b5563; }
+        .logo-caja { background: #fff; border-radius: 7px; padding: 4px; text-align: center; }
+        .rejilla { border-collapse: separate; border-spacing: 0 {{ $chica ? '4px' : '6px' }}; width: 100%; }
+        .rejilla td.campo + td.campo { border-left-width: 1px; }
+        .hueco { width: {{ $chica ? '4px' : '6px' }}; }
+        .campo { border: 1px solid {{ $s['medio'] }}; border-radius: 7px; padding: {{ $chica ? '3px 7px' : '5px 9px' }}; }
+        .etq { font-size: {{ $f($chica ? 6 : 7) }}; letter-spacing: 1.3px; color: {{ $col }}; text-transform: uppercase; font-weight: bold; }
+        .valor { font-size: {{ $f($chica ? 9 : 11) }}; color: #111827; min-height: {{ $chica ? '11px' : '14px' }}; padding-top: 1px; }
+        .chico { font-size: {{ $f($chica ? 6.5 : 7.5) }}; color: #4b5563; }
+        .caja { border: 1px solid {{ $s['medio'] }}; border-radius: 9px; margin-top: {{ $chica ? '4px' : '6px' }}; }
+        .caja-titulo { background: {{ $s['suave'] }}; border-radius: 9px 9px 0 0; border-bottom: 1px solid {{ $s['medio'] }}; padding: {{ $chica ? '3px 9px' : '4px 11px' }}; }
+        .caja .texto { font-size: {{ $f($chica ? 9 : 10.5) }}; color: #111827; padding: {{ $chica ? '4px 9px' : '6px 11px' }}; line-height: 1.35; }
+        .clausulas { font-size: {{ $f($chica ? 6.5 : 7.5) }}; color: #374151; line-height: 1.35; margin: 0; padding: {{ $chica ? '4px 9px 4px 20px' : '6px 11px 6px 24px' }}; }
+        .firma { border-top: 1px solid #374151; text-align: center; padding-top: 3px; margin-top: {{ $chica ? '26px' : '36px' }}; }
+        .firma .etq { color: #374151; }
+        .talon { border: 1.5px dashed {{ $s['medio'] }}; border-radius: 10px; padding: {{ $chica ? '7px 9px' : '9px 12px' }}; position: relative; }
+        .talon-hoja { }
+        .talon-bloque { page-break-inside: avoid; }
+        .tijera { border-top: 1.5px dashed #9ca3af; margin: {{ $chica ? '10px' : '14px' }} 0 8px; position: relative; }
+        .tijera span { position: absolute; top: -8px; left: 0; background: #fff; color: #9ca3af; font-size: 11px; padding-right: 4px; }
         .adorno { position: absolute; border-radius: 50%; }
-        .contacto { font-size: {{ $f(9) }}; color: #222; line-height: 1.45; }
-        .clausulas { font-size: {{ $f(7.5) }}; color: #222; line-height: 1.35; margin: 3px 0 0; padding-left: 12px; }
+        .contacto { margin-top: 8px; border-top: 2px solid {{ $col }}; padding-top: 5px; font-size: {{ $f($chica ? 7 : 8.5) }}; color: #374151; text-align: center; line-height: 1.45; }
+        .simbolos span { display: inline-block; vertical-align: middle; }
+        .mas { color: #fde047; font-size: 18px; font-weight: bold; line-height: 14px; }
+        .guion { width: 13px; height: 5px; border-radius: 3px; background: #7dd3fc; margin: 0 3px; }
+        .diag { color: #fcd34d; font-size: 15px; font-weight: bold; line-height: 14px; }
+        .punto { width: 8px; height: 8px; border-radius: 4px; background: #fff; margin-left: 3px; }
     </style>
 </head>
 <body>
-    {{-- adornos de fondo, como en la hoja impresa --}}
     @if ($ver['adornos'])
-    <div class="adorno" style="top: -8mm; left: 8mm; width: 16mm; height: 16mm; background: #fbd9e8;"></div>
-    <div class="adorno" style="top: 100mm; left: -17mm; width: 15mm; height: 15mm; background: #eee3f0;"></div>
-    <div class="adorno" style="top: 150mm; right: -17mm; width: 14mm; height: 14mm; background: #fbd9e8;"></div>
+        <div class="adorno" style="top: 150mm; right: -17mm; width: 16mm; height: 16mm; background: {{ $s['suave'] }};"></div>
+        <div class="adorno" style="top: 95mm; left: -18mm; width: 15mm; height: 15mm; background: {{ $s['suave'] }};"></div>
     @endif
 
     {{-- ===================== NOTA DEL TALLER ===================== --}}
-    @if ($logo)
-        <div style="text-align: {{ $alinear }};"><img src="{{ $logo }}" style="max-height: {{ round(46 * $s['logo']) }}px; max-width: {{ round(160 * $s['logo']) }}px;"></div>
+    @if ($logo && $doc['logo_pos'] === 'centro')
+        <div style="text-align: center; margin-bottom: 5px;"><img src="{{ $logo }}" style="max-height: {{ round(46 * $s['logo']) }}px; max-width: {{ round(160 * $s['logo']) }}px;"></div>
     @endif
-    <div class="marca">
-        @if ($ver['simbolos'])<div class="simbolos"><span class="mas">+</span><span class="guion"></span><span class="diag">/</span><span class="punto"></span></div>@endif
-        <div class="nombre">{{ mb_strtoupper($c->taller->nombre) }}</div>
-        <div class="sub">{{ $doc['titulo'] }}</div>
-        @if ($doc['encabezado'] !== '')<div class="chico" style="margin-top: 3px;">{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
-    </div>
+    <table class="franja">
+        <tr>
+            @if ($logo && $doc['logo_pos'] === 'izquierda')
+                <td style="width: {{ round(66 * $s['logo']) }}px;"><div class="logo-caja"><img src="{{ $logo }}" style="max-height: {{ round(46 * $s['logo']) }}px; max-width: {{ round(58 * $s['logo']) }}px;"></div></td>
+            @endif
+            <td>
+                @if ($ver['simbolos'])<div class="simbolos"><span class="mas">+</span><span class="guion"></span><span class="diag">/</span><span class="punto"></span></div>@endif
+                <div class="nombre">{{ mb_strtoupper($c->taller->nombre) }}</div>
+                <div class="sub">{{ $doc['titulo'] }}</div>
+                @if ($doc['encabezado'] !== '')<div class="encabezado">{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
+            </td>
+            @if ($logo && $doc['logo_pos'] === 'derecha')
+                <td style="width: {{ round(66 * $s['logo']) }}px;"><div class="logo-caja"><img src="{{ $logo }}" style="max-height: {{ round(46 * $s['logo']) }}px; max-width: {{ round(58 * $s['logo']) }}px;"></div></td>
+            @endif
+            <td style="width: {{ round(($chica ? 95 : 125) * $s['k']) }}px;">
+                <div class="folio-caja">
+                    <div class="t">{{ $e['folio'] }}</div>
+                    <div class="n">{{ $folio }}</div>
+                    <div class="d">{{ $e['fecha'] }}: {{ $c->created_at->format('d/m/Y') }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
 
     @foreach ($doc['bloques'] as $bloque)
         @switch($bloque)
             @case('datos')
-                <table class="fila">
+                <table class="rejilla" style="margin-top: 2px;">
                     <tr>
-                        <td style="width: 46%;"><div class="etq">{{ $e['cliente'] }}</div><div class="valor">{{ $c->cliente }}@if ($c->telefono) <span class="chico">· {{ $c->telefono }}</span>@endif&nbsp;</div></td>
-                        <td style="width: 27%;"><div class="etq">{{ $e['fecha'] }}</div><div class="valor">{{ $c->created_at->format('d/m/Y') }}&nbsp;</div></td>
-                        <td><div class="etq">{{ $e['folio'] }}</div><div class="valor" style="color: {{ $doc['color'] }}; font-weight: bold;">{{ $folio }}&nbsp;</div></td>
+                        <td class="campo" colspan="3" style="width: 66%;"><div class="etq">{{ $e['cliente'] }}</div><div class="valor">{{ $c->cliente }}@if ($c->telefono) <span class="chico">· {{ $c->telefono }}</span>@endif</div></td>
+                        <td class="hueco"></td>
+                        <td class="campo"><div class="etq">{{ $e['recibio'] }}</div><div class="valor">{{ $c->recibio }}{{ $c->entrego ? ' / '.$c->entrego : '' }}</div></td>
                     </tr>
-                </table>
-                <table class="fila">
                     <tr>
-                        <td style="width: 65%;"><div class="etq">{{ $e['servicio'] }}</div><div class="valor">{{ $c->servicio }}&nbsp;</div></td>
-                        <td><div class="etq">{{ $e['modelo'] }}</div><div class="valor">{{ $c->modelo_color }}&nbsp;</div></td>
+                        <td class="campo" colspan="3"><div class="etq">{{ $e['servicio'] }}</div><div class="valor">{{ $c->servicio }}</div></td>
+                        <td class="hueco"></td>
+                        <td class="campo"><div class="etq">{{ $e['modelo'] }}</div><div class="valor">{{ $c->modelo_color }}</div></td>
                     </tr>
-                </table>
-                <table class="fila">
                     <tr>
-                        <td style="width: 33%;"><div class="etq">{{ $e['serie'] }}</div><div class="valor">{{ $c->serie }}&nbsp;</div></td>
-                        <td style="width: 33%;"><div class="etq">{{ $e['monto'] }}</div><div class="valor">{{ $ver['precios'] && (float) $c->monto > 0 ? dinero($c->monto) : '' }}@if ($ver['precios'] && (float) $c->anticipo > 0) <span class="chico">· anticipo {{ dinero($c->anticipo) }} · resta {{ dinero($c->resta) }}</span>@endif&nbsp;</div></td>
-                        <td><div class="etq">{{ $e['recibio'] }}</div><div class="valor">{{ $c->recibio }}{{ $c->entrego ? ' / '.$c->entrego : '' }}&nbsp;</div></td>
+                        <td class="campo" style="width: 33%;"><div class="etq">{{ $e['serie'] }}</div><div class="valor">{{ $c->serie }}</div></td>
+                        <td class="hueco"></td>
+                        <td class="campo" colspan="3" style="background: {{ $ver['precios'] && (float) $c->monto > 0 ? $s['suave'] : '#fff' }};">
+                            <div class="etq">{{ $e['monto'] }}</div>
+                            <div class="valor">
+                                @if ($ver['precios'] && (float) $c->monto > 0)
+                                    <b>{{ dinero($c->monto) }}</b>
+                                    @if ((float) $c->anticipo > 0)<span class="chico"> · anticipo {{ dinero($c->anticipo) }} · resta <b style="color: {{ $col }};">{{ dinero($c->resta) }}</b></span>@endif
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                 </table>
                 @break
 
             @case('entrega_con')
-                <div class="caja" style="height: {{ $chica ? '55px' : '80px' }};">
-                    <div class="etq">{{ $e['entrega_con'] }}</div>
-                    <div class="texto">{!! nl2br(e($c->entrega_con)) !!}</div>
+                <div class="caja">
+                    <div class="caja-titulo"><span class="etq">{{ $e['entrega_con'] }}</span></div>
+                    <div class="texto" style="min-height: {{ $chica ? '34px' : '52px' }};">{!! nl2br(e($c->entrega_con)) !!}</div>
                 </div>
                 @break
 
             @case('observaciones')
-                <div class="caja" style="height: {{ $chica ? '70px' : '115px' }};">
-                    <div class="etq">{{ $e['observaciones'] }}</div>
-                    <div class="texto">{!! nl2br(e($c->observaciones)) !!}</div>
+                <div class="caja">
+                    <div class="caja-titulo"><span class="etq">{{ $e['observaciones'] }}</span></div>
+                    <div class="texto" style="min-height: {{ $chica ? '44px' : '78px' }};">{!! nl2br(e($c->observaciones)) !!}</div>
                 </div>
                 @break
 
             @case('extras')
                 @if ($ver['extras'] && count($extras))
-                    @foreach (array_chunk($extras, 3) as $fila)
-                        <table class="fila">
+                    <table class="rejilla">
+                        @foreach (array_chunk($extras, 3) as $fila)
                             <tr>
-                                @foreach ($fila as [$etiqueta, $valor])
-                                    <td style="width: 33%;"><div class="etq">{{ $etiqueta }}</div><div class="valor">{{ $valor }}&nbsp;</div></td>
+                                @foreach ($fila as $i => [$etiqueta, $valor])
+                                    @if ($i > 0)<td class="hueco"></td>@endif
+                                    <td class="campo" style="width: 33%;"><div class="etq">{{ $etiqueta }}</div><div class="valor">{{ $valor }}</div></td>
                                 @endforeach
-                                @for ($i = count($fila); $i < 3; $i++)<td style="width: 33%;"></td>@endfor
+                                @for ($i = count($fila); $i < 3; $i++)<td class="hueco"></td><td style="width: 33%;"></td>@endfor
                             </tr>
-                        </table>
-                    @endforeach
+                        @endforeach
+                    </table>
                 @endif
                 @break
 
             @case('entrega')
-                <table class="fila">
+                <table class="rejilla">
                     <tr>
-                        <td style="width: 65%;"><div class="etq">{{ $e['cliente'] }}</div><div class="valor">{{ $c->cliente }}&nbsp;</div></td>
-                        <td><div class="etq">{{ $e['fecha_entrega'] }}</div><div class="valor">{{ $fechaEntrega }}&nbsp;</div></td>
-                    </tr>
-                </table>
-                <table class="fila">
-                    <tr>
-                        <td style="width: 13%;"><div class="etq" style="padding-bottom: 3px;">{{ $e['entregado'] }}&nbsp;</div></td>
-                        <td><div class="valor">{{ $c->entregado_at ? $c->entregado_at->format('d/m/Y H:i').($c->entrego ? ' · '.$c->entrego : '') : '' }}&nbsp;</div></td>
+                        <td class="campo" style="width: 33%;"><div class="etq">{{ $e['fecha_entrega'] }}</div><div class="valor">{{ $fechaEntrega }}</div></td>
+                        <td class="hueco"></td>
+                        <td class="campo" style="width: 33%;"><div class="etq">{{ $e['garantia'] }}</div><div class="valor">{{ $c->garantia }}</div></td>
+                        <td class="hueco"></td>
+                        <td class="campo"><div class="etq">{{ $e['entregado'] }}</div><div class="valor">{{ $c->entregado_at ? $c->entregado_at->format('d/m/Y H:i').($c->entrego ? ' · '.$c->entrego : '') : '' }}</div></td>
                     </tr>
                 </table>
                 @break
 
             @case('clausulas')
                 @if ($doc['clausulas'] !== '')
-                    <div class="fila">
-                        <div class="etq">{{ $e['clausulas'] }}</div>
+                    <div class="caja">
+                        <div class="caja-titulo"><span class="etq">{{ $e['clausulas'] }}</span></div>
                         <ul class="clausulas">
                             @foreach (array_filter(array_map('trim', explode("\n", $doc['clausulas']))) as $t)<li>{{ $t }}</li>@endforeach
                         </ul>
@@ -143,15 +172,16 @@
                 @if ($ver['firmas'])
                     <table>
                         <tr>
-                            <td style="width: 50%;">
+                            <td style="width: 46%;">
                                 @if ($firma)
-                                    <div style="text-align: center; margin-top: 8px;"><img src="{{ $firma }}" style="max-height: 44px; max-width: 200px;"></div>
+                                    <div style="text-align: center; margin-top: 6px;"><img src="{{ $firma }}" style="max-height: 44px; max-width: 200px;"></div>
                                     <div class="firma" style="margin-top: 0;"><span class="etq">{{ $e['firma_cliente'] }} (de enterado)</span><br><span class="chico">{{ $c->firma_nombre }} · {{ $c->firmado_at->format('d/m/Y H:i') }}</span></div>
                                 @else
                                     <div class="firma"><span class="etq">{{ $e['firma_cliente'] }}</span></div>
                                 @endif
                             </td>
-                            <td><div class="firma"><span class="etq">{{ $e['firma_recibe'] }}</span>@if ($firma)<br><span class="chico">&nbsp;</span>@endif&nbsp;</div></td>
+                            <td style="width: 8%;"></td>
+                            <td><div class="firma"><span class="etq">{{ $e['firma_recibe'] }}</span>@if ($firma)<br><span class="chico">&nbsp;</span>@endif</div></td>
                         </tr>
                     </table>
                 @endif
@@ -159,7 +189,7 @@
 
             @case('texto')
                 @if ($doc['texto'] !== '')
-                    <div class="fila contacto">{!! nl2br(e($doc['texto'])) !!}</div>
+                    <div class="caja" style="border-left: 4px solid {{ $col }};"><div class="texto">{!! nl2br(e($doc['texto'])) !!}</div></div>
                 @endif
                 @break
         @endswitch
@@ -167,52 +197,57 @@
 
     {{-- ===================== TALÓN PARA EL CLIENTE ===================== --}}
     @if ($ver['talon'])
-    <div class="talon-hoja"></div>
-    <div class="corte"><span class="tijera">✂</span></div>
-
-    <table>
-        <tr>
-            <td style="width: 60%; vertical-align: top;">
-                @if ($logo)
-                    <img src="{{ $logo }}" style="max-height: {{ round(30 * $s['logo']) }}px; max-width: {{ round(110 * $s['logo']) }}px;"><br>
-                @endif
-                @if ($ver['simbolos'])<div class="simbolos"><span class="mas">+</span><span class="guion"></span><span class="diag">/</span><span class="punto"></span></div>@endif
-                <div class="nombre" style="font-size: {{ $f(20) }};">{{ mb_strtoupper($c->taller->nombre) }}</div>
-                <div class="sub" style="font-size: {{ $f(8) }};">{{ $doc['titulo'] }}</div>
-            </td>
-            <td><div class="etq">{{ $e['folio'] }}</div><div class="valor" style="color: {{ $doc['color'] }}; font-weight: bold;">{{ $folio }}&nbsp;</div></td>
-        </tr>
-    </table>
-    <table class="fila">
-        <tr>
-            <td style="width: 38%;"><div class="etq">{{ $e['cliente'] }}</div><div class="valor">{{ $c->cliente }}&nbsp;</div></td>
-            <td style="width: 31%;"><div class="etq">{{ $e['serie'] }}</div><div class="valor">{{ $c->serie }}&nbsp;</div></td>
-            <td><div class="etq">{{ $e['fecha'] }}</div><div class="valor">{{ $c->created_at->format('d/m/Y') }}&nbsp;</div></td>
-        </tr>
-    </table>
-    <table class="fila">
-        <tr>
-            <td style="width: 33%;"><div class="etq">{{ $e['monto'] }}</div><div class="valor">{{ $ver['precios'] && (float) $c->monto > 0 ? dinero($c->monto) : '' }}@if ($ver['precios'] && (float) $c->anticipo > 0) <span class="chico">· resta {{ dinero($c->resta) }}</span>@endif&nbsp;</div></td>
-            <td style="width: 36%;"><div class="etq">{{ $e['fecha_entrega'] }}</div><div class="valor">{{ $fechaEntrega }}&nbsp;</div></td>
-            <td><div class="etq">{{ $e['garantia'] }}</div><div class="valor">{{ $c->garantia }}&nbsp;</div></td>
-        </tr>
-    </table>
-    <table class="fila">
-        <tr>
-            <td style="width: 13%;"><div class="etq" style="padding-bottom: 3px;">{{ $e['entregado'] }}&nbsp;</div></td>
-            <td style="width: 40%;"><div class="valor">{{ $c->entregado_at?->format('d/m/Y H:i') }}&nbsp;</div></td>
-            <td style="width: 9%;"><div class="etq" style="padding-bottom: 3px;">Firma:&nbsp;</div></td>
-            <td><div class="valor">&nbsp;&nbsp;</div></td>
-        </tr>
-    </table>
+        <div class="talon-bloque">
+        <div class="tijera"><span>✂</span></div>
+        <div class="talon">
+            <table>
+                <tr>
+                    <td style="vertical-align: middle;">
+                        @if ($logo)<img src="{{ $logo }}" style="max-height: {{ round(26 * $s['logo']) }}px; max-width: {{ round(90 * $s['logo']) }}px; vertical-align: middle;"> @endif
+                        <span style="font-size: {{ $f($chica ? 11 : 14) }}; font-weight: bold; color: {{ $col }};">{{ mb_strtoupper($c->taller->nombre) }}</span>
+                        <div class="chico" style="letter-spacing: 2px; text-transform: uppercase;">{{ $doc['titulo'] }} · talón del cliente</div>
+                    </td>
+                    <td style="width: 90px; text-align: right; vertical-align: middle;">
+                        <div class="etq">{{ $e['folio'] }}</div>
+                        <div style="font-size: {{ $f($chica ? 15 : 19) }}; font-weight: bold; color: {{ $col }};">{{ $folio }}</div>
+                    </td>
+                </tr>
+            </table>
+            <table class="rejilla" style="margin-top: 2px;">
+                <tr>
+                    <td class="campo" style="width: 38%;"><div class="etq">{{ $e['cliente'] }}</div><div class="valor">{{ $c->cliente }}</div></td>
+                    <td class="hueco"></td>
+                    <td class="campo" style="width: 31%;"><div class="etq">{{ $e['serie'] }}</div><div class="valor">{{ $c->serie }}</div></td>
+                    <td class="hueco"></td>
+                    <td class="campo"><div class="etq">{{ $e['fecha'] }}</div><div class="valor">{{ $c->created_at->format('d/m/Y') }}</div></td>
+                </tr>
+                <tr>
+                    <td class="campo"><div class="etq">{{ $e['monto'] }}</div><div class="valor">{{ $ver['precios'] && (float) $c->monto > 0 ? dinero($c->monto) : '' }}@if ($ver['precios'] && (float) $c->anticipo > 0) <span class="chico">· resta {{ dinero($c->resta) }}</span>@endif</div></td>
+                    <td class="hueco"></td>
+                    <td class="campo"><div class="etq">{{ $e['fecha_entrega'] }}</div><div class="valor">{{ $fechaEntrega }}</div></td>
+                    <td class="hueco"></td>
+                    <td class="campo"><div class="etq">{{ $e['garantia'] }}</div><div class="valor">{{ $c->garantia }}</div></td>
+                </tr>
+            </table>
+            <table style="margin-top: 4px;">
+                <tr>
+                    <td style="width: 48%;"><div class="firma" style="margin-top: 20px;"><span class="etq">{{ $e['entregado'] }}</span></div></td>
+                    <td style="width: 4%;"></td>
+                    <td><div class="firma" style="margin-top: 20px;"><span class="etq">Firma</span></div></td>
+                </tr>
+            </table>
+        </div>
+        </div>
     @endif
 
-    <div class="contacto" style="margin-top: 10px;">
-        @if ($ver['direccion'])
-            @if ($c->sucursal?->direccion)<div>Dirección: {{ $c->sucursal->direccion }}</div>@endif
-            @if ($c->sucursal?->telefono || $c->taller->whatsapp)<div>WhatsApp: {{ $c->sucursal?->telefono ?: $c->taller->whatsapp }}</div>@endif
-        @endif
-        @if ($pie !== '')<div>{!! nl2br(e($pie)) !!}</div>@endif
-    </div>
+    @if (($ver['direccion'] && ($c->sucursal?->direccion || $c->sucursal?->telefono || $c->taller->whatsapp)) || $pie !== '')
+        <div class="contacto">
+            @if ($ver['direccion'])
+                @if ($c->sucursal?->direccion)<div>Dirección: {{ $c->sucursal->direccion }}</div>@endif
+                @if ($c->sucursal?->telefono || $c->taller->whatsapp)<div>WhatsApp: {{ $c->sucursal?->telefono ?: $c->taller->whatsapp }}</div>@endif
+            @endif
+            @if ($pie !== '')<div>{!! nl2br(e($pie)) !!}</div>@endif
+        </div>
+    @endif
 </body>
 </html>

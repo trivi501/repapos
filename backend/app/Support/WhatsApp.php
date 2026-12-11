@@ -109,7 +109,7 @@ class WhatsApp
     /** Ticket de la orden (resumen de la nota de recepción) para mandarlo por WhatsApp. */
     public static function ticketOrden(OrdenReparacion $o, string $plantilla): string
     {
-        $revision = collect(Personalizacion::revision($o->taller_id))
+        $revision = collect(Personalizacion::revision($o->taller_id, $o->equipo()->withoutGlobalScopes()->value('tipo')))
             ->filter(fn ($texto, $clave) => isset($o->revision[$clave]))
             ->map(fn ($texto, $clave) => $texto.' '.($o->revision[$clave] === 'si' ? 'Sí' : 'No'))
             ->implode(', ');

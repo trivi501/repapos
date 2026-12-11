@@ -21,6 +21,7 @@ export interface Documento {
   pie: string;
   papel: string;
   mostrar: Record<string, boolean>;
+  diseno: string;
   letra: string;
   tamano: number;
   margen: string;
@@ -35,7 +36,10 @@ export interface Documento {
 export interface Formulario {
   campos: Record<string, EstadoCampo>;
   extras: CampoExtra[];
-  revision?: { clave: string; texto: string }[];
+  /** Revisión SÍ/NO por tipo de equipo (celular, tablet, laptop, otro). */
+  revisiones?: Record<string, { clave: string; texto: string }[]>;
+  /** Partes del estado físico por tipo de equipo. */
+  fisicos?: Record<string, { clave: string; texto: string }[]>;
   accesorios?: string[];
 }
 
@@ -47,6 +51,8 @@ export interface Personalizacion {
     campos: Record<string, Record<string, { nombre: string; obligable: boolean }>>;
     tipos_extra: Record<TipoExtra, string>;
     letras: Record<string, string>;
+    disenos: Record<string, string>;
+    tipos_equipo: Record<string, string>;
     tamanos: Record<string, string>;
     margenes: Record<string, string>;
     logo_pos: Record<string, string>;

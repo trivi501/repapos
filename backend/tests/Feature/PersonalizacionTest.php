@@ -45,8 +45,11 @@ class PersonalizacionTest extends TestCase
             ->assertJsonPath('documentos.orden.mostrar.clausulas', true)
             ->assertJsonPath('documentos.venta.papel', 'ticket80')
             ->assertJsonPath('formularios.orden.campos.observaciones', 'visible')
-            ->assertJsonPath('formularios.orden.revision.0', ['clave' => 'bateria', 'texto' => 'Batería'])
-            ->assertJsonCount(10, 'formularios.orden.revision')
+            ->assertJsonPath('formularios.orden.revisiones.celular.0', ['clave' => 'bateria', 'texto' => 'Batería'])
+            ->assertJsonCount(10, 'formularios.orden.revisiones.celular')
+            ->assertJsonPath('formularios.orden.revisiones.laptop.2', ['clave' => 'teclado', 'texto' => 'Teclado'])
+            ->assertJsonPath('formularios.orden.fisicos.laptop.3', ['clave' => 'bisagras', 'texto' => 'Bisagras'])
+            ->assertJsonPath('documentos.orden.diseno', 'moderno')
             ->assertJsonPath('formularios.consola.accesorios.0', 'Control');
 
         // sin nada personalizado se puede crear una orden igual que siempre
@@ -106,7 +109,7 @@ class PersonalizacionTest extends TestCase
         $this->assertSame('obligatorio', $f['campos']['observaciones']);
         $this->assertSame('visible', $f['campos']['bloqueo'], 'El bloqueo no se puede hacer obligatorio');
         $this->assertSame('oculto', $f['campos']['fotos']);
-        $this->assertSame([['clave' => 'bateria', 'texto' => 'Batería'], ['clave' => 'face_id', 'texto' => 'Face ID']], $f['revision']);
+        $this->assertSame([['clave' => 'bateria', 'texto' => 'Batería'], ['clave' => 'face_id', 'texto' => 'Face ID']], $f['revisiones']['celular']);
         $this->assertSame(['x_cuenta_google', 'x_trae_respaldo', 'x_origen', 'x_lista_sin_opciones'], array_column($f['extras'], 'clave'));
         $this->assertSame('texto', $f['extras'][3]['tipo'], 'Una lista sin opciones queda como texto');
 
@@ -131,6 +134,37 @@ class PersonalizacionTest extends TestCase
         $this->assertContains(['Trae respaldo', 'No'], $recibo->json('extras'));
         $this->get("/api/ordenes/{$o['id']}/pdf")->assertOk();
         $this->assertStringContainsString(rawurlencode('Face ID No'), $o['enlaces']['whatsapp_ticket']);
+    }
+
+    public function test_una_laptop_se_revisa_distinto_que_un_telefono(): void
+    {
+        $this->usuario();
+        // el taller agrega un punto propio a la revisión de laptops
+        $rev = $this->getJson('/api/personalizacion')->json('formularios.orden.revisiones.laptop');
+        $rev[] = ['texto' => 'Enciende el ventilador'];
+        $this->putJson('/api/personalizacion', ['formularios' => ['orden' => ['revisiones' => ['laptop' => $rev]]]])->assertOk();
+        $p = $this->getJson('/api/personalizacion')->json('formularios.orden');
+        $this->assertSame('enciende_el_ventilador', end($p['revisiones']['laptop'])['clave']);
+        $this->assertCount(10, $p['revisiones']['celular'], 'Los demás tipos no cambian');
+
+        $o = $this->orden([
+            'equipo_nuevo' => ['tipo' => 'laptop', 'marca' => 'HP', 'modelo' => 'Pavilion 15'],
+            'falla_reportada' => 'No enciende',
+            'revision' => ['teclado' => 'si', 'bisagras' => 'no', 'enciende_el_ventilador' => 'no', 'inventado' => 'si'],
+            'estado_fisico' => ['bisagras' => 'danado', 'pantalla' => 'roto'],
+        ])->assertCreated()->json();
+        $this->assertSame(['teclado' => 'si', 'bisagras' => 'no', 'enciende_el_ventilador' => 'no'], $o['revision']);
+
+        $recibo = $this->getJson("/api/ordenes/{$o['id']}/recibo")->assertOk();
+        $this->assertArrayHasKey('touchpad', $recibo->json('revision_campos'));
+        $this->assertArrayNotHasKey('chip', $recibo->json('revision_campos'), 'Una laptop no lleva chip');
+        $this->assertSame('Bisagras', $recibo->json('fisico_campos.bisagras'));
+
+        // nota moderna, clásica y en ticket
+        $this->get("/api/ordenes/{$o['id']}/pdf")->assertOk();
+        $this->post('/api/personalizacion/vista-previa/orden', ['documento' => ['diseno' => 'clasico']])->assertOk();
+        $this->post('/api/personalizacion/vista-previa/orden', ['documento' => ['papel' => 'ticket80']])->assertOk();
+        $this->assertStringContainsString(rawurlencode('Teclado Sí'), $o['enlaces']['whatsapp_ticket']);
     }
 
     public function test_formulario_de_consolas_y_mensaje_sin_renglones_vacios(): void
@@ -188,7 +222,7 @@ class PersonalizacionTest extends TestCase
         $this->assertSame('Problema', $d['orden']['etiquetas']['falla']);
         $this->assertSame('Nombre', $d['orden']['etiquetas']['nombre'], 'Vacío: el nombre de fábrica');
         $this->assertArrayNotHasKey('inventada', $d['orden']['etiquetas']);
-        $this->assertSame(['qr', 'falla', 'cliente', 'revision', 'condiciones', 'texto'], $d['orden']['bloques'], 'Sin repetidas y con todas las partes');
+        $this->assertSame(['qr', 'falla', 'cliente', 'revision', 'fisico', 'condiciones', 'texto'], $d['orden']['bloques'], 'Sin repetidas y con todas las partes');
         $this->assertSame("Garantía de 30 días\nSin devoluciones", $d['orden']['clausulas']);
         $this->assertSame(['auto', 100, 'normal', 'centro'], [$d['venta']['letra'], $d['venta']['tamano'], $d['venta']['margen'], $d['venta']['logo_pos']], 'Valores raros: los de fábrica');
         $this->assertSame(['datos', 'productos', 'totales', 'clausulas', 'texto'], $d['venta']['bloques']);

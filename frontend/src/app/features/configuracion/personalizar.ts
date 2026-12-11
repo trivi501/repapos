@@ -123,12 +123,23 @@ export class Personalizar implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- revisión SÍ/NO
 
-  agregarPunto(): void {
-    this.p()!.formularios.orden.revision!.push({ clave: '', texto: '' });
+  /** Tipo de equipo que se está editando en revisión y estado físico. */
+  readonly tipoRevision = signal('celular');
+
+  tiposEquipo(): { clave: string; texto: string }[] {
+    return this.lista(this.p()?.opciones.tipos_equipo);
   }
 
-  quitarPunto(i: number): void {
-    this.p()!.formularios.orden.revision!.splice(i, 1);
+  puntos(cual: 'revisiones' | 'fisicos'): { clave: string; texto: string }[] {
+    return this.p()!.formularios.orden[cual]![this.tipoRevision()];
+  }
+
+  agregarPunto(cual: 'revisiones' | 'fisicos' = 'revisiones'): void {
+    this.puntos(cual).push({ clave: '', texto: '' });
+  }
+
+  quitarPunto(i: number, cual: 'revisiones' | 'fisicos' = 'revisiones'): void {
+    this.puntos(cual).splice(i, 1);
   }
 
   mover<T>(lista: T[], i: number, paso: number): void {

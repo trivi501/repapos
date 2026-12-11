@@ -66,6 +66,18 @@ const FALLAS_COMUNES = [
   { icono: '🔒', texto: 'Bloqueo / cuenta / software' },
 ];
 
+/** Fallas rápidas de computadoras (las de arriba son de teléfonos y tablets). */
+const FALLAS_LAPTOP = [
+  { icono: '💻', texto: 'No enciende' },
+  { icono: '🖥️', texto: 'Pantalla rota / Sin imagen' },
+  { icono: '⌨️', texto: 'Teclado / touchpad no funciona' },
+  { icono: '🐢', texto: 'Lenta / Formateo' },
+  { icono: '🔋', texto: 'Batería / No carga' },
+  { icono: '🔩', texto: 'Bisagras rotas' },
+  { icono: '💧', texto: 'Derrame de líquido' },
+  { icono: '🌡️', texto: 'Se calienta / Ventilador' },
+];
+
 const COMPONENTES_FISICOS = [
   { clave: 'pantalla', etiqueta: 'Pantalla' },
   { clave: 'bateria', etiqueta: 'Batería' },
@@ -123,15 +135,31 @@ export class ReparacionForm implements OnInit {
 
   readonly pers = inject(PersonalizacionService);
   /** Los puntos de revisión del taller (los de fábrica mientras carga). */
-  readonly revisionCampos = computed(() => this.pers.datos()?.formularios.orden.revision ?? REVISION_ORDEN);
+  readonly revisionCampos = computed(() => this.pers.datos()?.formularios.orden.revisiones?.[this.tipoEquipo()] ?? REVISION_ORDEN);
   /** Valores de los campos propios del taller. */
   readonly extras = signal<Record<string, unknown>>({});
   readonly zonasFotos = ZONAS_FOTOS;
   readonly seccionesVisibles = SECCIONES_VISIBLES;
   readonly bloqueosCuenta = BLOQUEOS_CUENTA;
   readonly metodosDesbloqueo = METODOS_DESBLOQUEO;
-  readonly fallasComunes = FALLAS_COMUNES;
-  readonly componentesFisicos = COMPONENTES_FISICOS;
+  /** Fallas rápidas según el tipo de equipo. */
+  readonly fallasComunes = computed(() => (this.tipoEquipo() === 'laptop' ? FALLAS_LAPTOP : FALLAS_COMUNES));
+  /** Partes del estado físico del taller para este tipo de equipo. */
+  readonly componentesFisicos = computed(() =>
+    (this.pers.datos()?.formularios.orden.fisicos?.[this.tipoEquipo()] ?? COMPONENTES_FISICOS.map((c) => ({ clave: c.clave, texto: c.etiqueta }))).map((c) => ({
+      clave: c.clave,
+      etiqueta: c.texto,
+    })),
+  );
+  /** Tipo del equipo de la orden (celular, tablet, laptop, otro): cambia la revisión y el estado físico. */
+  readonly tipoEdicion = signal<string | null>(null);
+  readonly tipoEquipo = computed(() => {
+    if (this.tipoEdicion()) return this.tipoEdicion()!;
+    const v = this.valores();
+    if (this.modoEquipo() === 'nuevo') return v.equipo_nuevo?.tipo || 'celular';
+    return this.equiposCliente().find((e) => e.id === v.equipo_id)?.tipo || 'celular';
+  });
+  readonly nombreTipo = computed(() => this.pers.datos()?.opciones.tipos_equipo?.[this.tipoEquipo()] ?? this.tipoEquipo());
   readonly nivelesFisicos = NIVELES_FISICOS;
   readonly tiposEquipo = ['celular', 'tablet', 'laptop', 'otro'];
 
@@ -385,6 +413,7 @@ export class ReparacionForm implements OnInit {
       this.revision.set(orden.revision ?? {});
       this.fotos.set(orden.fotos ?? []);
       this.extras.set(orden.extras ?? {});
+      this.tipoEdicion.set(orden.equipo?.tipo ?? 'celular');
       this.formulario.patchValue(
         {
           numero_orden: orden.numero_orden,

@@ -115,7 +115,7 @@ class OrdenReparacionController extends Controller
         }
         if (array_key_exists('revision', $campos)) {
             // solo se guardan los puntos de la revisión que se marcaron
-            $campos['revision'] = array_filter(array_intersect_key($campos['revision'] ?? [], Personalizacion::revision()));
+            $campos['revision'] = array_filter(array_intersect_key($campos['revision'] ?? [], Personalizacion::revisionTodos()));
         }
 
         return $campos;
@@ -561,7 +561,8 @@ class OrdenReparacionController extends Controller
             'orden' => $orden->toArray() + ['estado_texto' => $orden->estado_texto, 'tiene_password' => (bool) ($orden->bloqueo_valor || $orden->bloqueo_pin)],
             'grupo' => $this->resumenGrupo($orden),
             'taller' => $orden->taller->only(['nombre', 'whatsapp']) + ['logo_url' => $orden->taller->logoUrl()],
-            'revision_campos' => Personalizacion::revision(),
+            'revision_campos' => Personalizacion::revision(null, $orden->equipo?->tipo),
+            'fisico_campos' => Personalizacion::fisico(null, $orden->equipo?->tipo),
             'terminos' => Ajuste::valor('terminos_orden', Ajuste::TERMINOS_ORDEN),
             'aviso' => Ajuste::valor('aviso_recoger', Ajuste::AVISO_RECOGER),
             'enlace' => WhatsApp::enlaceOrden($orden),

@@ -331,7 +331,7 @@
 
         <p class="etiqueta-mini">Fallas comunes</p>
         <div class="fallas">
-          @for (falla of fallasComunes; track falla.texto) {
+          @for (falla of fallasComunes(); track falla.texto) {
             <button type="button" class="falla" (click)="agregarFalla(falla.texto)">
               <span class="falla-icono">{{ falla.icono }}</span>
               {{ falla.texto }}
@@ -420,7 +420,7 @@
       </button>
       @if (fisicoAbierto()) {
         <div class="seccion-body revision">
-          <p class="etiqueta-mini" [style.display]="pers.ve('orden', 'revision') ? null : 'none'">Revisión al recibir</p>
+          <p class="etiqueta-mini" [style.display]="pers.ve('orden', 'revision') ? null : 'none'">Revisión al recibir · {{ nombreTipo() }}</p>
           <div class="revision-grid" [style.display]="pers.ve('orden', 'revision') ? null : 'none'">
             @for (r of revisionCampos(); track r.clave) {
               <div class="revision-punto" role="group" [attr.aria-label]="r.texto">
@@ -434,7 +434,7 @@
           </div>
         </div>
         <div class="seccion-body fisico-grid">
-          @for (componente of componentesFisicos; track componente.clave) {
+          @for (componente of componentesFisicos(); track componente.clave) {
             <div>
               <p class="fisico-label">{{ componente.etiqueta }}</p>
               <div class="niveles" role="radiogroup" [attr.aria-label]="componente.etiqueta">

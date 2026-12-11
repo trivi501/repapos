@@ -43,6 +43,12 @@ class Documentos
         return Personalizacion::documento($doc, $tallerId);
     }
 
+    /** Plantilla según el diseño que eligió el taller (moderno o el clásico de antes). */
+    private static function vista(array $doc, string $nombre): string
+    {
+        return ($doc['diseno'] === 'clasico' ? 'pdf.clasico.' : 'pdf.').$nombre;
+    }
+
     public static function pdfOrden(OrdenReparacion $o): \Barryvdh\DomPDF\PDF
     {
         $o->loadMissing(['cliente' => fn ($q) => $q->withoutGlobalScopes(), 'equipo' => fn ($q) => $q->withoutGlobalScopes(), 'taller']);
@@ -61,7 +67,8 @@ class Documentos
             'terminos' => $doc['clausulas'] !== '' ? $doc['clausulas'] : Ajuste::valorDe($o->taller_id, 'terminos_orden', Ajuste::TERMINOS_ORDEN),
             'aviso' => Ajuste::valorDe($o->taller_id, 'aviso_recoger', Ajuste::AVISO_RECOGER),
             'firma' => Firmas::imagen($o),
-            'revision' => Personalizacion::revision($o->taller_id),
+            'revision' => Personalizacion::revision($o->taller_id, $o->equipo?->tipo),
+            'fisico' => Personalizacion::fisico($o->taller_id, $o->equipo?->tipo),
             'extras' => Personalizacion::extrasParaNota('orden', $o->extras, $o->taller_id),
             'e' => $doc['etiquetas'],
         ];
@@ -70,11 +77,12 @@ class Documentos
         // en ticket el largo crece con lo que lleva
         $alto = 150 + 6 * $grupo->count() + 5 * count($datos['extras'])
             + ($doc['mostrar']['clausulas'] ? 4.2 * mb_strlen($datos['terminos']) / ($doc['papel'] === 'ticket58' ? 34 : 48) : 0)
-            + ($doc['mostrar']['revision'] ? 18 : 0) + ($doc['mostrar']['qr'] ? 32 : 0) + ($datos['logo'] ? 20 * $datos['s']['logo'] : 0)
+            + ($doc['mostrar']['revision'] ? 18 : 0) + ($doc['mostrar']['fisico'] && $o->estado_fisico ? 4 * count($o->estado_fisico) : 0) + ($doc['mostrar']['qr'] ? 32 : 0) + ($datos['logo'] ? 20 * $datos['s']['logo'] : 0)
             + 4.2 * mb_strlen($doc['texto']) / ($doc['papel'] === 'ticket58' ? 34 : 48) + 4 * substr_count($doc['texto'].$doc['encabezado'], "\n");
-        $alto *= $datos['s']['k'];
+        // el diseño moderno lleva títulos de sección y cajas: un poco más largo
+        $alto = ($alto + ($doc['diseno'] === 'moderno' ? 28 : 0)) * $datos['s']['k'];
 
-        return Pdf::loadView($ticket ? 'pdf.orden-ticket' : 'pdf.orden', $datos)
+        return Pdf::loadView(static::vista($doc, $ticket ? 'orden-ticket' : 'orden'), $datos)
             ->setOption('isFontSubsettingEnabled', true)   // solo las letras usadas: PDF ligero para WhatsApp
             ->setPaper(Personalizacion::papel($doc['papel'], $alto));
     }
@@ -85,7 +93,7 @@ class Documentos
         $c->setRelation('sucursal', $c->sucursal()->withoutGlobalScopes()->first());
         $doc = static::config('consola', $c->taller_id);
 
-        return Pdf::loadView('pdf.consola', [
+        return Pdf::loadView(static::vista($doc, 'consola'), [
             'c' => $c,
             'doc' => $doc,
             'folio' => str_pad((string) $c->folio, 4, '0', STR_PAD_LEFT),
@@ -111,9 +119,10 @@ class Documentos
         $porRenglon = $angosto ? 34 : 48;
         $alto = (95 + ($angosto ? 13 : 9) * $v->detalles->count() + ($logo ? 22 * $s['logo'] : 0) + ((float) $v->descuento > 0 ? 8 : 0)
             + 4 * (substr_count($doc['encabezado'].$doc['clausulas'].$doc['texto'], "\n") + ($doc['encabezado'] !== '' ? 1 : 0))
-            + 4.2 * (mb_strlen($doc['clausulas']) + mb_strlen($doc['texto'])) / $porRenglon) * $s['k'];
+            + 4.2 * (mb_strlen($doc['clausulas']) + mb_strlen($doc['texto'])) / $porRenglon
+            + ($doc['diseno'] === 'moderno' ? 12 + 3 * $v->detalles->count() : 0)) * $s['k'];
 
-        return Pdf::loadView('pdf.venta', [
+        return Pdf::loadView(static::vista($doc, 'venta'), [
             'venta' => $v,
             'doc' => $doc,
             'logo' => $logo,

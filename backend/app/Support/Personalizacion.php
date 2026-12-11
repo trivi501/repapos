@@ -31,18 +31,18 @@ class Personalizacion
             'secciones' => [
                 'revision' => 'Revisión SÍ/NO', 'observaciones' => 'Observación', 'password' => 'Aviso de contraseña',
                 'extras' => 'Campos propios', 'precios' => 'Total y resta', 'clausulas' => 'Cláusulas', 'firmas' => 'Líneas de firma', 'qr' => 'Código QR',
-                'logo' => 'Logo', 'direccion' => 'Dirección y teléfono',
+                'logo' => 'Logo', 'direccion' => 'Dirección y teléfono', 'fisico' => 'Estado físico',
             ],
             // partes que se pueden acomodar en otro orden
-            'bloques' => ['cliente' => 'Cliente y equipo', 'revision' => 'Revisión SÍ/NO', 'falla' => 'Falla y observación', 'condiciones' => 'Cláusulas, total y firmas', 'qr' => 'Código QR', 'texto' => 'Texto libre'],
+            'bloques' => ['cliente' => 'Cliente y equipo', 'revision' => 'Revisión SÍ/NO', 'fisico' => 'Estado físico', 'falla' => 'Falla y observación', 'condiciones' => 'Cláusulas, total y firmas', 'qr' => 'Código QR', 'texto' => 'Texto libre'],
             'etiquetas' => [
                 'nombre' => 'Nombre', 'telefono' => 'Teléfono', 'equipo' => 'Equipo', 'falla' => 'Falla', 'observacion' => 'Observación',
                 'recepcion' => 'Recepción', 'promesa' => 'Promesa', 'clausulas' => 'Cláusulas', 'clausulas_nota' => '¡Importante leer!',
                 'total' => 'Total', 'pagado' => 'Pagado', 'resta' => 'Resta', 'firma_acepto' => 'Acepto términos y condiciones',
-                'firma_entrega' => 'Firma de entrega', 'qr' => 'Escanea el código para ver el estatus de tu reparación', 'estatus' => 'Estatus',
+                'firma_entrega' => 'Firma de entrega', 'revision' => 'Revisión al recibir', 'fisico' => 'Estado físico', 'qr' => 'Escanea el código para ver el estatus de tu reparación', 'estatus' => 'Estatus',
             ],
             'defecto' => ['color' => '#b91c1c', 'titulo' => 'Orden de pedido', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
-                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
         'consola' => [
             'nombre' => 'Nota de consolas',
@@ -60,7 +60,7 @@ class Personalizacion
                 'firma_cliente' => 'Firma del cliente', 'firma_recibe' => 'Firma de quien recibe', 'clausulas' => 'Condiciones',
             ],
             'defecto' => ['color' => '#d60b5c', 'titulo' => 'Recepción de consolas', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
-                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
         'venta' => [
             'nombre' => 'Ticket de venta',
@@ -71,7 +71,7 @@ class Personalizacion
                 'cliente' => 'Cliente', 'subtotal' => 'Subtotal', 'descuento' => 'Descuento', 'total' => 'TOTAL', 'cambio' => 'Cambio', 'clausulas' => 'Condiciones',
             ],
             'defecto' => ['color' => '#111111', 'titulo' => 'Venta', 'encabezado' => '', 'pie' => '', 'papel' => 'ticket80',
-                'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
         ],
     ];
 
@@ -111,6 +111,9 @@ class Personalizacion
     ];
 
     /** Letras que trae dompdf (con acentos y ñ). "auto": la que trae cada documento. */
+    /** Moderno: el diseño nuevo (franjas de color, tarjetas). Clásico: el de antes. */
+    public const DISENOS = ['moderno' => 'Moderno', 'clasico' => 'Clásico (el de antes)'];
+
     public const LETRAS = ['auto' => 'La de siempre', 'sans' => 'Moderna (sin remates)', 'serif' => 'Clásica (con remates)', 'mono' => 'Máquina de escribir'];
 
     public const LETRAS_CSS = ['sans' => '"DejaVu Sans", sans-serif', 'serif' => '"DejaVu Serif", serif', 'mono' => '"DejaVu Sans Mono", monospace'];
@@ -124,6 +127,30 @@ class Personalizacion
     public const LOGO_TAM = ['chico' => 'Chico', 'mediano' => 'Mediano', 'grande' => 'Grande'];
 
     public const TIPOS_EXTRA = ['texto' => 'Texto', 'numero' => 'Número', 'si_no' => 'Sí / No', 'lista' => 'Lista de opciones', 'fecha' => 'Fecha'];
+
+    /** Tipos de equipo: cada uno tiene su revisión y sus partes de estado físico (una laptop no se revisa igual que un teléfono). */
+    public const TIPOS_EQUIPO = ['celular' => 'Celular', 'tablet' => 'Tablet', 'laptop' => 'Laptop / computadora', 'otro' => 'Otro equipo'];
+
+    /** Revisión SÍ/NO de fábrica por tipo de equipo. */
+    public const REVISION_TIPO = [
+        'tablet' => ['enciende' => 'Enciende', 'bateria' => 'Batería', 'cargador' => 'Cargador', 'pantalla' => 'Pantalla', 'touch' => 'Touch',
+            'botones' => 'Botones', 'camaras' => 'Cámaras', 'audio' => 'Audio', 'wifi' => 'Wi-Fi', 'golpes' => 'Golpes', 'mojado' => 'Mojado'],
+        'laptop' => ['enciende' => 'Enciende', 'pantalla' => 'Pantalla', 'teclado' => 'Teclado', 'touchpad' => 'Touchpad', 'bateria' => 'Batería',
+            'cargador' => 'Cargador', 'puertos' => 'Puertos USB / HDMI', 'bisagras' => 'Bisagras', 'webcam' => 'Cámara web', 'audio' => 'Audio',
+            'wifi' => 'Wi-Fi', 'disco' => 'Disco / SSD', 'golpes' => 'Golpes', 'mojado' => 'Mojado / derrame'],
+        'otro' => ['enciende' => 'Enciende', 'cargador' => 'Cargador / cable', 'botones' => 'Botones', 'golpes' => 'Golpes', 'mojado' => 'Mojado'],
+    ];
+
+    /** Partes del estado físico (bueno, regular, dañado, roto, falta) de fábrica por tipo de equipo. */
+    public const FISICO_TIPO = [
+        'celular' => ['pantalla' => 'Pantalla', 'bateria' => 'Batería', 'placa' => 'Placa', 'conectores' => 'Conectores / puertos',
+            'camaras' => 'Cámaras', 'botones' => 'Botones', 'carcasa' => 'Carcasa / tapa', 'audio' => 'Audio / micrófono'],
+        'tablet' => ['pantalla' => 'Pantalla', 'bateria' => 'Batería', 'conectores' => 'Centro de carga', 'camaras' => 'Cámaras',
+            'botones' => 'Botones', 'carcasa' => 'Carcasa', 'audio' => 'Bocinas'],
+        'laptop' => ['pantalla' => 'Pantalla', 'teclado' => 'Teclado', 'touchpad' => 'Touchpad', 'bisagras' => 'Bisagras', 'tapa' => 'Tapa de pantalla',
+            'base' => 'Base / carcasa', 'puertos' => 'Puertos', 'bateria' => 'Batería', 'cargador' => 'Cargador'],
+        'otro' => ['carcasa' => 'Carcasa', 'botones' => 'Botones', 'conectores' => 'Conectores', 'cables' => 'Cables / accesorios'],
+    ];
 
     public const ACCESORIOS = ['Control', 'Cable de corriente', 'Cable HDMI', 'Cargador', 'Caja', 'Base', 'Disco / memoria', 'Juego'];
 
@@ -171,8 +198,13 @@ class Personalizacion
         }
         $f = ['campos' => $campos, 'extras' => array_values(array_filter($g['extras'] ?? [], 'is_array'))];
         if ($form === 'orden') {
-            $f['revision'] = isset($g['revision']) && is_array($g['revision']) ? array_values($g['revision'])
-                : collect(OrdenReparacion::REVISION)->map(fn ($t, $c) => ['clave' => $c, 'texto' => $t])->values()->all();
+            $lista = fn (array $m) => collect($m)->map(fn ($t, $c) => ['clave' => $c, 'texto' => $t])->values()->all();
+            foreach (self::TIPOS_EQUIPO as $tipo => $_) {
+                // la revisión de antes (una sola lista) era la de celulares
+                $guardada = $g['revisiones'][$tipo] ?? ($tipo === 'celular' ? ($g['revision'] ?? null) : null);
+                $f['revisiones'][$tipo] = is_array($guardada) ? array_values($guardada) : $lista(self::REVISION_TIPO[$tipo] ?? OrdenReparacion::REVISION);
+                $f['fisicos'][$tipo] = is_array($g['fisicos'][$tipo] ?? null) ? array_values($g['fisicos'][$tipo]) : $lista(self::FISICO_TIPO[$tipo]);
+            }
         } else {
             $f['accesorios'] = isset($g['accesorios']) && is_array($g['accesorios']) ? array_values($g['accesorios']) : self::ACCESORIOS;
         }
@@ -180,10 +212,27 @@ class Personalizacion
         return $f;
     }
 
-    /** Puntos de la revisión SÍ/NO del taller: clave => texto. */
-    public static function revision(?int $tallerId = null): array
+    public static function tipo(?string $tipo): string
     {
-        return collect(static::formulario('orden', $tallerId)['revision'])->pluck('texto', 'clave')->all();
+        return array_key_exists((string) $tipo, self::TIPOS_EQUIPO) ? $tipo : 'otro';
+    }
+
+    /** Puntos de la revisión SÍ/NO del taller para ese tipo de equipo: clave => texto. */
+    public static function revision(?int $tallerId = null, ?string $tipo = 'celular'): array
+    {
+        return collect(static::formulario('orden', $tallerId)['revisiones'][static::tipo($tipo)])->pluck('texto', 'clave')->all();
+    }
+
+    /** Todos los puntos de revisión de todos los tipos (para validar lo que llega). */
+    public static function revisionTodos(?int $tallerId = null): array
+    {
+        return collect(static::formulario('orden', $tallerId)['revisiones'])->flatten(1)->pluck('texto', 'clave')->all();
+    }
+
+    /** Partes del estado físico para ese tipo de equipo: clave => texto. */
+    public static function fisico(?int $tallerId = null, ?string $tipo = 'celular'): array
+    {
+        return collect(static::formulario('orden', $tallerId)['fisicos'][static::tipo($tipo)])->pluck('texto', 'clave')->all();
     }
 
     public static function estado(string $form, string $campo, ?int $tallerId = null): string
@@ -317,6 +366,7 @@ class Personalizacion
                 'encabezado' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['encabezado'] ?? ''))), 0, 300),
                 'pie' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['pie'] ?? ''))), 0, 600),
                 'papel' => in_array($x['papel'] ?? '', $def['papeles'], true) ? $x['papel'] : $def['defecto']['papel'],
+                'diseno' => array_key_exists($x['diseno'] ?? '', self::DISENOS) ? $x['diseno'] : 'moderno',
                 'letra' => array_key_exists($x['letra'] ?? '', self::LETRAS) ? $x['letra'] : 'auto',
                 'tamano' => array_key_exists((int) ($x['tamano'] ?? 0), self::TAMANOS) ? (int) $x['tamano'] : 100,
                 'margen' => array_key_exists($x['margen'] ?? '', self::MARGENES) ? $x['margen'] : 'normal',
@@ -356,6 +406,14 @@ class Personalizacion
         return [...$orden, ...array_values(array_diff($todos, $orden))];
     }
 
+    /** El color mezclado con blanco (0 = el color, 1 = blanco): fondos suaves para el diseño moderno. */
+    public static function tinte(string $hex, float $blanco): string
+    {
+        $c = array_map('hexdec', str_split(ltrim($hex, '#'), 2));
+
+        return sprintf('#%02x%02x%02x', ...array_map(fn ($v) => (int) round($v + (255 - $v) * $blanco), $c));
+    }
+
     /** Medidas listas para la plantilla: letra, escala de tamaños, márgenes y logo. */
     public static function estilo(array $doc, string $letraNormal): array
     {
@@ -364,6 +422,8 @@ class Personalizacion
             'k' => $doc['tamano'] / 100,
             'margen' => ['angosto' => 0.6, 'normal' => 1, 'amplio' => 1.5][$doc['margen']],
             'logo' => ['chico' => 0.7, 'mediano' => 1, 'grande' => 1.5][$doc['logo_tam']],
+            'suave' => static::tinte($doc['color'], 0.9),
+            'medio' => static::tinte($doc['color'], 0.75),
         ];
     }
 
@@ -380,7 +440,13 @@ class Personalizacion
                 $limpio['campos'][$c] = $e === 'oculto' || ($e === 'obligatorio' && $obligable) ? $e : 'visible';
             }
             if ($form === 'orden') {
-                $limpio['revision'] = static::limpiarRevision($x['revision'] ?? []);
+                $actual = static::formulario('orden');
+                foreach (self::TIPOS_EQUIPO as $tipo => $_) {
+                    $rev = $x['revisiones'][$tipo] ?? ($tipo === 'celular' ? ($x['revision'] ?? null) : null);
+                    $limpio['revisiones'][$tipo] = is_array($rev) ? static::limpiarRevision($rev) : $actual['revisiones'][$tipo];
+                    $fis = $x['fisicos'][$tipo] ?? null;
+                    $limpio['fisicos'][$tipo] = is_array($fis) ? static::limpiarRevision($fis) : $actual['fisicos'][$tipo];
+                }
             } else {
                 $limpio['accesorios'] = array_values(array_unique(array_filter(array_map(
                     fn ($a) => mb_substr(trim((string) $a), 0, 40), (array) ($x['accesorios'] ?? [])))));
@@ -455,7 +521,8 @@ class Personalizacion
                     'papeles' => collect($d['papeles'])->mapWithKeys(fn ($p) => [$p => self::PAPELES[$p][0]])])->all(),
                 'campos' => collect(self::CAMPOS)->map(fn ($c) => collect($c)->map(fn ($x) => ['nombre' => $x[0], 'obligable' => $x[1]]))->all(),
                 'tipos_extra' => self::TIPOS_EXTRA,
-                'letras' => self::LETRAS, 'tamanos' => self::TAMANOS, 'margenes' => self::MARGENES,
+                'tipos_equipo' => self::TIPOS_EQUIPO,
+                'disenos' => self::DISENOS, 'letras' => self::LETRAS, 'tamanos' => self::TAMANOS, 'margenes' => self::MARGENES,
                 'logo_pos' => self::LOGO_POS, 'logo_tam' => self::LOGO_TAM,
                 'bloques' => collect(self::DOCUMENTOS)->map(fn ($d) => $d['bloques'])->all(),
                 'etiquetas' => collect(self::DOCUMENTOS)->map(fn ($d) => $d['etiquetas'])->all(),

@@ -42,7 +42,7 @@ export class ReparacionDetalle implements OnInit {
   readonly o = signal<Ficha | null>(null);
   readonly pers = inject(PersonalizacionService);
   /** Los puntos de revisión del taller. */
-  readonly revision = computed(() => this.pers.datos()?.formularios.orden.revision ?? REVISION_ORDEN);
+  readonly revision = computed(() => this.pers.datos()?.formularios.orden.revisiones?.[this.o()?.equipo?.tipo ?? 'celular'] ?? REVISION_ORDEN);
   /** Campos propios del taller con su valor en esta orden. */
   readonly extras = computed(() => {
     const o = this.o();

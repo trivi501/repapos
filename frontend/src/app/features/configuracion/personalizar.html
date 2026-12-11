@@ -24,6 +24,14 @@
         <h2>{{ p.opciones.documentos[tab].nombre }}</h2>
         <fieldset [disabled]="!puedeEditar" class="sin-borde">
           <div class="rejilla-2">
+            <div class="form-field doble">
+              <label for="diseno">Diseño</label>
+              <select id="diseno" [(ngModel)]="d.diseno">
+                @for (x of lista(p.opciones.disenos); track x.clave) {
+                  <option [value]="x.clave">{{ x.texto }}</option>
+                }
+              </select>
+            </div>
             <div class="form-field">
               <label for="color">Color principal</label>
               <div class="color">
@@ -203,17 +211,36 @@
         <div class="pila">
           @if (form === 'orden') {
             <div class="card contenido">
-              <h2>Revisión SÍ/NO</h2>
-              <p class="tenue">Los puntos que se revisan al recibir el equipo. Salen en la nota.</p>
-              @for (r of f.revision; track $index; let i = $index) {
+              <h2>Revisión y estado físico por tipo de equipo</h2>
+              <p class="tenue">Una laptop no se revisa igual que un teléfono: cada tipo de equipo tiene sus propios puntos. Salen en el formulario y en la nota.</p>
+              <div class="pestanas" role="tablist" aria-label="Tipo de equipo">
+                @for (t of tiposEquipo(); track t.clave) {
+                  <button type="button" role="tab" [class.activa]="tipoRevision() === t.clave" [attr.aria-selected]="tipoRevision() === t.clave" (click)="tipoRevision.set(t.clave)">{{ t.texto }}</button>
+                }
+              </div>
+
+              <h3>Revisión SÍ/NO</h3>
+              @for (r of puntos('revisiones'); track $index; let i = $index) {
                 <div class="fila-lista">
                   <input [attr.aria-label]="'Punto ' + (i + 1)" [(ngModel)]="r.texto" maxlength="40" />
-                  <button class="btn btn-secondary btn-sm" type="button" title="Subir" (click)="mover(f.revision!, i, -1)">↑</button>
-                  <button class="btn btn-secondary btn-sm" type="button" title="Bajar" (click)="mover(f.revision!, i, 1)">↓</button>
-                  <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i)">✕</button>
+                  <button class="btn btn-secondary btn-sm" type="button" title="Subir" (click)="mover(puntos('revisiones'), i, -1)">↑</button>
+                  <button class="btn btn-secondary btn-sm" type="button" title="Bajar" (click)="mover(puntos('revisiones'), i, 1)">↓</button>
+                  <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i, 'revisiones')">✕</button>
                 </div>
               }
-              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto()">➕ Agregar punto</button>
+              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('revisiones')">➕ Agregar punto</button>
+
+              <h3>Estado físico</h3>
+              <p class="tenue">Partes que se califican como Bueno, Regular, Dañado, Roto o Falta.</p>
+              @for (r of puntos('fisicos'); track $index; let i = $index) {
+                <div class="fila-lista">
+                  <input [attr.aria-label]="'Parte ' + (i + 1)" [(ngModel)]="r.texto" maxlength="40" />
+                  <button class="btn btn-secondary btn-sm" type="button" title="Subir" (click)="mover(puntos('fisicos'), i, -1)">↑</button>
+                  <button class="btn btn-secondary btn-sm" type="button" title="Bajar" (click)="mover(puntos('fisicos'), i, 1)">↓</button>
+                  <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i, 'fisicos')">✕</button>
+                </div>
+              }
+              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('fisicos')">➕ Agregar parte</button>
             </div>
           } @else {
             <div class="card contenido">
