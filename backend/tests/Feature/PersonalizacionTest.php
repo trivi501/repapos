@@ -224,7 +224,7 @@ class PersonalizacionTest extends TestCase
         $this->assertArrayNotHasKey('inventada', $d['orden']['etiquetas']);
         $this->assertSame(['qr', 'falla', 'cliente', 'revision', 'fisico', 'condiciones', 'texto'], $d['orden']['bloques'], 'Sin repetidas y con todas las partes');
         $this->assertSame("Garantía de 30 días\nSin devoluciones", $d['orden']['clausulas']);
-        $this->assertSame(['auto', 100, 'normal', 'centro'], [$d['venta']['letra'], $d['venta']['tamano'], $d['venta']['margen'], $d['venta']['logo_pos']], 'Valores raros: los de fábrica');
+        $this->assertSame(['auto', 100, 'normal', 'izquierda'], [$d['venta']['letra'], $d['venta']['tamano'], $d['venta']['margen'], $d['venta']['logo_pos']], 'Valores raros: los de fábrica');
         $this->assertSame(['datos', 'productos', 'totales', 'clausulas', 'texto'], $d['venta']['bloques']);
 
         // los PDF salen con todo eso (carta, ticket y consola)

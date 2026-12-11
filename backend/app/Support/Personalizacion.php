@@ -42,7 +42,7 @@ class Personalizacion
                 'firma_entrega' => 'Firma de entrega', 'revision' => 'Revisión al recibir', 'fisico' => 'Estado físico', 'qr' => 'Escanea el código para ver el estatus de tu reparación', 'estatus' => 'Estatus',
             ],
             'defecto' => ['color' => '#b91c1c', 'titulo' => 'Orden de pedido', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
-                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'grande', 'clausulas' => '', 'texto' => ''],
         ],
         'consola' => [
             'nombre' => 'Nota de consolas',
@@ -60,7 +60,7 @@ class Personalizacion
                 'firma_cliente' => 'Firma del cliente', 'firma_recibe' => 'Firma de quien recibe', 'clausulas' => 'Condiciones',
             ],
             'defecto' => ['color' => '#d60b5c', 'titulo' => 'Recepción de consolas', 'encabezado' => '', 'pie' => '', 'papel' => 'carta',
-                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'grande', 'clausulas' => '', 'texto' => ''],
         ],
         'venta' => [
             'nombre' => 'Ticket de venta',
@@ -71,7 +71,7 @@ class Personalizacion
                 'cliente' => 'Cliente', 'subtotal' => 'Subtotal', 'descuento' => 'Descuento', 'total' => 'TOTAL', 'cambio' => 'Cambio', 'clausulas' => 'Condiciones',
             ],
             'defecto' => ['color' => '#111111', 'titulo' => 'Venta', 'encabezado' => '', 'pie' => '', 'papel' => 'ticket80',
-                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'centro', 'logo_tam' => 'mediano', 'clausulas' => '', 'texto' => ''],
+                'diseno' => 'moderno', 'letra' => 'auto', 'tamano' => 100, 'margen' => 'normal', 'logo_pos' => 'izquierda', 'logo_tam' => 'grande', 'clausulas' => '', 'texto' => ''],
         ],
     ];
 
@@ -124,7 +124,7 @@ class Personalizacion
 
     public const LOGO_POS = ['izquierda' => 'Izquierda', 'centro' => 'Centro', 'derecha' => 'Derecha'];
 
-    public const LOGO_TAM = ['chico' => 'Chico', 'mediano' => 'Mediano', 'grande' => 'Grande'];
+    public const LOGO_TAM = ['chico' => 'Chico', 'mediano' => 'Mediano', 'grande' => 'Grande', 'muy_grande' => 'Muy grande'];
 
     public const TIPOS_EXTRA = ['texto' => 'Texto', 'numero' => 'Número', 'si_no' => 'Sí / No', 'lista' => 'Lista de opciones', 'fecha' => 'Fecha'];
 
@@ -371,7 +371,7 @@ class Personalizacion
                 'tamano' => array_key_exists((int) ($x['tamano'] ?? 0), self::TAMANOS) ? (int) $x['tamano'] : 100,
                 'margen' => array_key_exists($x['margen'] ?? '', self::MARGENES) ? $x['margen'] : 'normal',
                 'logo_pos' => array_key_exists($x['logo_pos'] ?? '', self::LOGO_POS) ? $x['logo_pos'] : $def['defecto']['logo_pos'],
-                'logo_tam' => array_key_exists($x['logo_tam'] ?? '', self::LOGO_TAM) ? $x['logo_tam'] : 'mediano',
+                'logo_tam' => array_key_exists($x['logo_tam'] ?? '', self::LOGO_TAM) ? $x['logo_tam'] : $def['defecto']['logo_tam'],
                 'clausulas' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['clausulas'] ?? ''))), 0, 4000),
                 'texto' => mb_substr(trim(str_replace("\r\n", "\n", (string) ($x['texto'] ?? ''))), 0, 1500),
                 'etiquetas' => static::etiquetas($doc, (array) ($x['etiquetas'] ?? [])),
@@ -421,7 +421,7 @@ class Personalizacion
             'letra' => self::LETRAS_CSS[$doc['letra'] === 'auto' ? $letraNormal : $doc['letra']],
             'k' => $doc['tamano'] / 100,
             'margen' => ['angosto' => 0.6, 'normal' => 1, 'amplio' => 1.5][$doc['margen']],
-            'logo' => ['chico' => 0.7, 'mediano' => 1, 'grande' => 1.5][$doc['logo_tam']],
+            'logo' => ['chico' => 0.7, 'mediano' => 1, 'grande' => 1.5, 'muy_grande' => 2][$doc['logo_tam']],
             'suave' => static::tinte($doc['color'], 0.9),
             'medio' => static::tinte($doc['color'], 0.75),
         ];

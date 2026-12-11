@@ -32,7 +32,11 @@
     </style>
 </head>
 <body>
-    @if ($logo)<div style="text-align: {{ $alinear }};"><img src="{{ $logo }}" style="max-height: {{ round(55 * $s['logo']) }}px; max-width: {{ round(($angosto ? 110 : 150) * min(1, $s['logo'])) }}px;"></div>@endif
+    {{-- logo a un lado del nombre (izquierda o derecha) o arriba al centro --}}
+    @php($logoLado = $logo && $doc['logo_pos'] !== 'centro')
+    @php($imgLogo = $logo ? '<img src="'.$logo.'" style="max-height: '.round(45 * $s['logo']).'px; max-width: '.min($angosto ? 85 : 115, round(($angosto ? 55 : 75) * $s['logo'])).'px;">' : '')
+    @if ($logo && ! $logoLado)<div class="centro"><img src="{{ $logo }}" style="max-height: {{ round(55 * $s['logo']) }}px; max-width: {{ round(($angosto ? 110 : 150) * min(1, $s['logo'])) }}px;"></div>@endif
+    @if ($logoLado)<table><tr>@if ($doc['logo_pos'] === 'izquierda')<td style="width: 1%; padding-right: 5px; vertical-align: middle;">{!! $imgLogo !!}</td>@endif<td style="vertical-align: middle;">@endif
     <div class="centro">
         <div class="taller">{{ $venta->taller->nombre }}</div>
         @if ($doc['encabezado'] !== '')<div class="chico">{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
@@ -41,7 +45,7 @@
             @if ($venta->sucursal->telefono)<div class="chico">Tel. {{ $venta->sucursal->telefono }}</div>@endif
         @endif
     </div>
-
+    @if ($logoLado)</td>@if ($doc['logo_pos'] === 'derecha')<td style="width: 1%; padding-left: 5px; vertical-align: middle;">{!! $imgLogo !!}</td>@endif</tr></table>@endif
     @foreach ($doc['bloques'] as $bloque)
         @switch($bloque)
             @case('datos')
