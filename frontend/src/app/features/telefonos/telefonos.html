@@ -72,18 +72,45 @@
 }
 
 @if (resumen(); as r) {
-  <div class="barra-resumen">
-    <span>Teléfonos: {{ r.telefonos }}</span>
-    <span>En taller: {{ +r.en_taller }}</span>
-    <span>Listos: {{ +r.listos }}</span>
-    <span>No quedaron: {{ +r.no_quedaron }}</span>
-    <span>Total: {{ r.total | dinero }}</span>
-    <span>Cobrado: {{ r.cobrado | dinero }}</span>
-    <span class="resaltado" title="Saldo de los teléfonos listos que ya se entregaron">Por cobrar (entregados): {{ r.por_cobrar | dinero }}</span>
-    <span class="resaltado" title="Saldo de todos los teléfonos listos, entregados o no">Deuda total (listos): {{ r.deuda_total | dinero }}</span>
+  <!-- lo mismo que en el Panel: tarjetas con ícono de color; cuentan solo los teléfonos de estos filtros -->
+  <div class="panel-numeros resumen-telefonos">
+    <div class="panel-numero tono-amarillo">
+      <app-icono n="device-mobile" />
+      <span>En taller</span>
+      <strong>{{ +r.en_taller }}</strong>
+      <small>de {{ r.telefonos }} {{ r.telefonos === 1 ? 'teléfono' : 'teléfonos' }}</small>
+    </div>
+    <div class="panel-numero tono-verde">
+      <app-icono n="circle-check" />
+      <span>Listos por entregar</span>
+      <strong>{{ +r.listos }}</strong>
+      <small>{{ +r.no_quedaron }} no {{ +r.no_quedaron === 1 ? 'quedó' : 'quedaron' }}</small>
+    </div>
+    <div class="panel-numero tono-azul">
+      <app-icono n="cash" />
+      <span>Cobrado</span>
+      <strong>{{ r.cobrado | dinero }}</strong>
+      <small>de {{ r.total | dinero }} en total</small>
+    </div>
+    <div class="panel-numero tono-rojo" title="Saldo de los teléfonos listos que ya se entregaron">
+      <app-icono n="coin" />
+      <span>Por cobrar (entregados)</span>
+      <strong>{{ r.por_cobrar | dinero }}</strong>
+      <small>ya se los llevaron</small>
+    </div>
+    <div class="panel-numero tono-rojo" title="Saldo de todos los teléfonos listos, entregados o no">
+      <app-icono n="alert-triangle" />
+      <span>Deuda total (listos)</span>
+      <strong>{{ r.deuda_total | dinero }}</strong>
+      <small>entregados y por entregar</small>
+    </div>
     @if (r.ganancia !== undefined) {
-      <span title="Solo lo ve el dueño"><app-icono n="lock" /> Gasto: {{ r.gasto | dinero }}</span>
-      <span title="Solo lo ve el dueño"><app-icono n="lock" /> Ganancia: {{ r.ganancia | dinero }}</span>
+      <div class="panel-numero tono-indigo" title="Solo lo ve el dueño">
+        <app-icono n="lock" />
+        <span>Ganancia</span>
+        <strong>{{ r.ganancia | dinero }}</strong>
+        <small>gasto {{ r.gasto | dinero }}</small>
+      </div>
     }
   </div>
 }

@@ -195,73 +195,6 @@
   }
 }
 
-/* cómo está el taller ahorita: tarjetas que llevan a su pantalla */
-.panel-numeros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  transition: opacity 0.15s ease;
-}
-
-.panel-numero {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.75rem;
-  min-width: 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--tono, var(--color-border-strong));
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-
-  &:hover {
-    border-color: var(--tono);
-    text-decoration: none;
-    transform: translateY(-1px);
-  }
-
-  app-icono {
-    grid-row: 1 / 4;
-    display: grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 50%;
-    background: var(--tono-suave);
-    color: var(--tono-texto);
-    font-size: 1.25rem;
-  }
-
-  span {
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-  }
-
-  strong {
-    font-size: clamp(1.3rem, 1.8vw, 1.6rem);
-    font-weight: 700;
-    line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  small {
-    font-size: 0.75rem;
-    color: var(--color-text-muted);
-  }
-}
-
-.tono-amarillo { --tono: var(--tag-amarillo-t); --tono-suave: var(--tag-amarillo); --tono-texto: var(--tag-amarillo-t); }
-.tono-verde { --tono: var(--tag-verde-t); --tono-suave: var(--tag-verde); --tono-texto: var(--tag-verde-t); }
-.tono-azul { --tono: var(--tag-azul-t); --tono-suave: var(--tag-azul); --tono-texto: var(--tag-azul-t); }
-.tono-rojo { --tono: var(--tag-rojo-t); --tono-suave: var(--tag-rojo); --tono-texto: var(--tag-rojo-t); }
-
 /*
  * Gráficas de dos en dos. En pantalla ancha, "Listos para entregar" va en su propia columna a la
  * izquierda (es una lista larga) y las gráficas se acomodan a su lado.
@@ -412,16 +345,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .panel-numero {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
-}
-
 /* celular */
 @media (max-width: 760px) {
   .panel-encabezado h1 {
@@ -447,27 +370,5 @@
 
   .heroe-datos dd {
     font-size: 1.05rem;
-  }
-
-  .panel-numeros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .panel-numero {
-    grid-template-columns: 1fr;
-    padding: 0.7rem 0.75rem;
-
-    app-icono {
-      display: none;
-    }
-
-    strong {
-      font-size: 1.25rem;
-    }
-
-    small {
-      font-size: 0.7rem;
-    }
   }
 }

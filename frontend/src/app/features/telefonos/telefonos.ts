@@ -79,10 +79,18 @@ interface Cuenta {
     .tabla-compacta tbody td { padding: 0.35rem 0.4rem; }
     .tabla-compacta ::ng-deep .badge { padding: 0.1rem 0.45rem 0.1rem 1.05rem; font-size: 0.68rem; }
     .tabla-compacta .icono-btn { width: 1.6rem; height: 1.6rem; font-size: 0.85rem; }
-    /* las acciones en dos renglones: ocupan lo mismo de alto que los tres estatus apilados */
-    .tabla-compacta .iconos { flex-wrap: wrap; width: 5rem; gap: 0.1rem; }
-    .estatus-apilados { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+    /* acciones en un renglón y los estatus uno al lado del otro: renglones más bajos */
+    .tabla-compacta .iconos { flex-wrap: nowrap; gap: 0.15rem; }
+    .estatus-apilados { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.25rem; max-width: 15rem; }
+    /* 6 tarjetas: en un renglón en pantalla ancha, de 3 en 3 en laptop y de 2 en 2 en celular */
+    .resumen-telefonos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 1500px) {
+      .resumen-telefonos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
     /* celular (la tabla se ve como tarjetas): acciones en un renglón y del tamaño del dedo */
+    @media (max-width: 760px) {
+      .resumen-telefonos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 640px) {
       .tabla-compacta .iconos { width: auto; flex-wrap: nowrap; gap: 0.3rem; }
       .tabla-compacta .icono-btn { width: 2.25rem; height: 2.25rem; font-size: 1rem; }
