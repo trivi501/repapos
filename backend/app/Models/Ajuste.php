@@ -47,17 +47,40 @@ TXT;
 
     public static function valor(string $clave, string $porDefecto = ''): string
     {
-        return static::where('clave', $clave)->value('valor') ?? $porDefecto;
+        $tallerId = Taller::actualId();
+        if (! $tallerId) {
+            return static::where('clave', $clave)->value('valor') ?? $porDefecto;
+        }
+
+        return static::todosDe($tallerId)[$clave] ?? $porDefecto;
     }
 
     /** Lo mismo, pero de un taller en particular (páginas públicas, donde no hay usuario conectado). */
     public static function valorDe(int $tallerId, string $clave, string $porDefecto = ''): string
     {
-        return static::withoutGlobalScopes()->where('taller_id', $tallerId)->where('clave', $clave)->value('valor') ?? $porDefecto;
+        return static::todosDe($tallerId)[$clave] ?? $porDefecto;
     }
 
     public static function poner(string $clave, string $valor): void
     {
-        static::updateOrCreate(['clave' => $clave], ['valor' => $valor]);
+        $a = static::updateOrCreate(['clave' => $clave], ['valor' => $valor]);
+        $cache = app('ajustes.cache');
+        if (isset($cache[$a->taller_id])) {
+            $cache[$a->taller_id] = [$clave => $valor] + $cache[$a->taller_id];
+        }
+    }
+
+    /**
+     * Todos los ajustes del taller en una sola consulta y en memoria durante la petición: una lista de
+     * 200 teléfonos pedía los mensajes de WhatsApp dos veces por renglón (400 consultas).
+     */
+    private static function todosDe(int $tallerId): array
+    {
+        $cache = app('ajustes.cache');
+        if (! isset($cache[$tallerId])) {
+            $cache[$tallerId] = static::withoutGlobalScopes()->where('taller_id', $tallerId)->pluck('valor', 'clave')->all();
+        }
+
+        return $cache[$tallerId];
     }
 }

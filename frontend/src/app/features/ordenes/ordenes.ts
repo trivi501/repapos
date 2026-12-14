@@ -12,6 +12,7 @@ import { ESTADOS_ORDEN, OrdenReparacion, estadosPara } from '../../core/models/t
 import { DineroPipe, FechaPipe, dinero } from '../../shared/ui';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { AppIcono } from '../../shared/icono';
+import { BuscarAlEscribir } from '../../shared/buscar-al-escribir';
 
 /** Estatus en que el equipo sigue en trabajo (entregarlo así se confirma). */
 const EN_TRABAJO = ['recibido', 'diagnostico', 'en_reparacion', 'esperando_repuesto', 'en_proceso'];
@@ -19,7 +20,7 @@ const EN_TRABAJO = ['recibido', 'diagnostico', 'en_reparacion', 'esperando_repue
 @Component({
   selector: 'app-ordenes',
   standalone: true,
-  imports: [AppIcono, TablaTarjetas, RouterLink, FormsModule, DineroPipe, FechaPipe],
+  imports: [AppIcono, TablaTarjetas, RouterLink, FormsModule, DineroPipe, FechaPipe, BuscarAlEscribir],
   templateUrl: './ordenes.html',
   styleUrl: './ordenes.scss',
 })

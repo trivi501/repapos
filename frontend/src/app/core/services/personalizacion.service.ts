@@ -130,7 +130,15 @@ export class PersonalizacionService {
     const reglas = Object.entries(c ?? {})
       .filter(([k, v]) => VARIABLES_COLOR[k] && /^#[0-9a-fA-F]{6}$/.test(v))
       .flatMap(([k, v]) => VARIABLES_COLOR[k].map((nombre) => `${nombre}: ${v};`));
-    if (!reglas.length) {
+    const css = reglas.length ? `:root:not([data-theme='dark']) { ${reglas.join(' ')} }` : '';
+    try {
+      // para pintarlos desde el arranque la próxima vez (ver index.html)
+      if (css) localStorage.setItem('taller_colores', css);
+      else localStorage.removeItem('taller_colores');
+    } catch {
+      // sin almacenamiento: se pintan al llegar del servidor
+    }
+    if (!css) {
       estilo?.remove();
       return;
     }
@@ -139,7 +147,7 @@ export class PersonalizacionService {
       estilo.id = 'colores-taller';
       document.head.appendChild(estilo);
     }
-    estilo.textContent = `:root:not([data-theme='dark']) { ${reglas.join(' ')} }`;
+    estilo.textContent = css;
   }
 
   /** Estado de un campo de un formulario (visible si todavía no carga). */

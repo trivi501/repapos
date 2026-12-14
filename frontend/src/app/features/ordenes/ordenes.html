@@ -19,7 +19,7 @@
   </div>
   <div class="form-field">
     <label for="f_q">Buscar</label>
-    <input id="f_q" type="search" placeholder="Folio, cliente, teléfono, modelo, IMEI" (keyup.enter)="buscar($any($event.target).value)" />
+    <input id="f_q" type="search" placeholder="Folio, cliente, teléfono, modelo, IMEI" buscarAlEscribir (buscar)="buscar($event)" (keyup.enter)="buscar($any($event.target).value)" />
   </div>
 </div>
 

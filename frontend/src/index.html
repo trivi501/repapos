@@ -8,11 +8,23 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- la letra se pide en paralelo con la app (antes esperaba a que llegara el CSS) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
   <script>
     // Aplica el tema guardado antes de que Angular arranque para evitar parpadeos.
     try {
       if (localStorage.getItem('taller_tema') === 'oscuro') {
         document.documentElement.setAttribute('data-theme', 'dark');
+      }
+      // los colores del taller (Ajustes → Colores) desde el primer momento, sin esperar al servidor
+      var colores = localStorage.getItem('taller_colores');
+      if (colores) {
+        var s = document.createElement('style');
+        s.id = 'colores-taller';
+        s.textContent = colores;
+        document.head.appendChild(s);
       }
     } catch (e) {}
   </script>

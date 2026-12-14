@@ -16,6 +16,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
 import { textoPlan, type Elegido } from '../saldos/saldo-plan';
 import { AbonoLocatario } from './abono-locatario';
 import { AppIcono } from '../../shared/icono';
+import { BuscarAlEscribir } from '../../shared/buscar-al-escribir';
 
 export interface Telefono {
   id: number;
@@ -70,7 +71,7 @@ interface Cuenta {
 
 @Component({
   selector: 'app-telefonos',
-  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario],
+  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario, BuscarAlEscribir],
   templateUrl: './telefonos.html',
   // tabla compacta: caben más teléfonos en pantalla sin desplazarse a los lados
   styles: `

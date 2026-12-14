@@ -124,7 +124,7 @@
 }
 
 <div class="card filtros">
-  <div class="form-field"><label for="q">Buscar</label><input id="q" placeholder="Cliente, folio, serie, modelo…" [(ngModel)]="filtros.q" (keyup.enter)="cargar()" /></div>
+  <div class="form-field"><label for="q">Buscar</label><input id="q" placeholder="Cliente, folio, serie, modelo…" [(ngModel)]="filtros.q" buscarAlEscribir (buscar)="cargar()" (keyup.enter)="cargar()" /></div>
   <div class="form-field">
     <label for="estado">Ver</label>
     <select id="estado" [(ngModel)]="filtros.estado" (change)="cargar()">

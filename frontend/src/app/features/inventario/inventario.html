@@ -11,7 +11,7 @@
 <div class="card filtros">
   <div class="form-field">
     <label for="q">Buscar</label>
-    <input id="q" type="search" placeholder="Ej. pantalla moto g54 (no tiene que ser exacto)" [(ngModel)]="filtros.q" (keyup.enter)="cargar()" />
+    <input id="q" type="search" placeholder="Ej. pantalla moto g54 (no tiene que ser exacto)" [(ngModel)]="filtros.q" buscarAlEscribir (buscar)="cargar()" (keyup.enter)="cargar()" />
   </div>
   <div class="form-field">
     <label for="cat">Categoría</label>

@@ -9,6 +9,7 @@ import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe, fechaISO } from '../../shared/ui';
 import { FilaGrafica, GraficaBarras } from '../../shared/graficas';
 import { AppIcono } from '../../shared/icono';
+import { BuscarAlEscribir } from '../../shared/buscar-al-escribir';
 
 interface MasVendido {
   id: number;
@@ -44,7 +45,7 @@ interface Datos {
 
 @Component({
   selector: 'app-inventario',
-  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe, GraficaBarras],
+  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe, GraficaBarras, BuscarAlEscribir],
   templateUrl: './inventario.html',
   styles: `
     .etiqueta-calidad { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: var(--tint-primary); color: var(--color-primary); }

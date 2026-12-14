@@ -11,6 +11,7 @@ import { PersonalizacionService } from '../../core/services/personalizacion.serv
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { DineroPipe, FechaPipe } from '../../shared/ui';
 import { AppIcono } from '../../shared/icono';
+import { BuscarAlEscribir } from '../../shared/buscar-al-escribir';
 
 export interface Recepcion {
   id: number;
@@ -52,7 +53,7 @@ function vacia() {
 
 @Component({
   selector: 'app-consolas',
-  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe],
+  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, BuscarAlEscribir],
   templateUrl: './consolas.html',
   styles: `
     .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }

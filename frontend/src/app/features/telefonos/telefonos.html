@@ -40,7 +40,7 @@
   </div>
   <div class="form-field">
     <label for="f_q">Buscar</label>
-    <input id="f_q" type="search" placeholder="Modelo, trabajo, IMEI…" [(ngModel)]="filtros.q" (keyup.enter)="filtrar()" />
+    <input id="f_q" type="search" placeholder="Modelo, trabajo, IMEI…" [(ngModel)]="filtros.q" buscarAlEscribir (buscar)="filtrar()" (keyup.enter)="filtrar()" />
   </div>
   <label class="check-linea">
     <input type="checkbox" [(ngModel)]="filtros.urgentes" (ngModelChange)="filtrar()" /> Urgentes primero

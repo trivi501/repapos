@@ -44,6 +44,15 @@ export class Tendencia {
   });
 }
 
+function periodoGuardado(): number {
+  try {
+    const d = Number(localStorage.getItem('panel_periodo'));
+    return [7, 30, 90].includes(d) ? d : 30;
+  } catch {
+    return 30;
+  }
+}
+
 /** Cambio contra el periodo anterior del mismo largo. */
 interface Cambio {
   porcentaje: number;
@@ -88,7 +97,8 @@ export class Dashboard implements OnInit {
 
   readonly usuario = this.auth.usuarioActual;
   readonly periodos = [7, 30, 90];
-  readonly periodo = signal(30);
+  /** El periodo elegido se recuerda en este navegador. */
+  readonly periodo = signal(periodoGuardado());
   readonly datos = signal<DatosPanel | null>(null);
   readonly cargando = signal(true);
   readonly hayGraficas = computed(() => {
@@ -104,6 +114,11 @@ export class Dashboard implements OnInit {
 
   elegir(dias: number): void {
     this.periodo.set(dias);
+    try {
+      localStorage.setItem('panel_periodo', String(dias));
+    } catch {
+      // sin almacenamiento: solo dura esta visita
+    }
     this.cargar();
   }
 
