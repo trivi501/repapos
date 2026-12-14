@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+// La llave de firma vive en firma/ (no se sube al repo). Si no está, se firma con la llave de depuración.
+def firma = new Properties()
+def archivoFirma = rootProject.file('firma/firma.properties')
+if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
+
+android {
+    namespace 'tech.repapos.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'tech.repapos.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (archivoFirma.exists()) {
+                storeFile rootProject.file(firma['archivo'])
+                storePassword firma['clave']
+                keyAlias firma['alias']
+                keyPassword firma['clave']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig archivoFirma.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

@@ -1,0 +1,9 @@
+# Compilación
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# Llave de firma y su clave: NO se suben (respáldalas aparte, ver LEEME.md)
+firma/
