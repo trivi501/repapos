@@ -1,3 +1,10 @@
+/* en monitores muy anchos el panel no se estira de más */
+:host {
+  display: block;
+  max-width: 1560px;
+  margin: 0 auto;
+}
+
 .panel-encabezado {
   display: flex;
   flex-wrap: wrap;
@@ -126,7 +133,7 @@
 .heroe-datos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
+  grid-auto-rows: 1fr;
   gap: 1px;
   margin: 0;
   background: rgba(255, 255, 255, 0.12);
@@ -191,7 +198,7 @@
 /* cómo está el taller ahorita: tarjetas que llevan a su pantalla */
 .panel-numeros {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
   transition: opacity 0.15s ease;
@@ -236,7 +243,7 @@
   }
 
   strong {
-    font-size: 1.6rem;
+    font-size: clamp(1.3rem, 1.8vw, 1.6rem);
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
@@ -255,13 +262,33 @@
 .tono-azul { --tono: var(--tag-azul-t); --tono-suave: var(--tag-azul); --tono-texto: var(--tag-azul-t); }
 .tono-rojo { --tono: var(--tag-rojo-t); --tono-suave: var(--tag-rojo); --tono-texto: var(--tag-rojo-t); }
 
-/* dos gráficas por renglón (una en pantallas angostas) */
+/*
+ * Gráficas de dos en dos. En pantalla ancha, "Listos para entregar" va en su propia columna a la
+ * izquierda (es una lista larga) y las gráficas se acomodan a su lado.
+ */
 .panel-rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
   gap: 1rem;
   align-items: start;
   transition: opacity 0.15s ease;
+}
+
+@media (min-width: 1600px) {
+  .panel-rejilla {
+    grid-template-columns: minmax(300px, 0.85fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .panel-entregar {
+    grid-row: span 3;
+  }
+}
+
+@media (max-width: 900px) {
+  .panel-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .panel-tarjeta {

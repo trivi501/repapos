@@ -100,7 +100,7 @@
     <div class="panel-rejilla" [class.recargando]="cargando()" [attr.aria-busy]="cargando()">
       <!-- lo que ya está listo y espera: lo más viejo arriba -->
       @if (d.telefonos?.por_entregar?.length || d.reparaciones?.por_entregar?.length) {
-        <section class="card panel-tarjeta">
+        <section class="card panel-tarjeta panel-entregar">
           <header class="tarjeta-cabeza">
             <div>
               <h2>Listos para entregar</h2>
@@ -166,7 +166,7 @@
         </section>
       }
 
-      @if (d.ventas; as v) {
+      @if (d.ventas?.numero && d.ventas; as v) {
         <section class="card panel-tarjeta">
           <header class="tarjeta-cabeza">
             <div>
