@@ -183,6 +183,32 @@ export class ReparacionForm implements OnInit {
   readonly fotosAbierto = signal(true);
   readonly visibilidadAbierto = signal(true);
 
+  /** Secciones del índice de arriba; las que el taller ocultó en Personalizar no aparecen. */
+  readonly pasos = computed(() =>
+    [
+      { id: 'cliente', etiqueta: 'Cliente', icono: 'user', color: 'turquesa', ver: true },
+      { id: 'equipo', etiqueta: 'Equipo', icono: 'device-mobile', color: 'azul', ver: true },
+      { id: 'bloqueo', etiqueta: 'Bloqueo', icono: 'lock', color: 'rojo', ver: this.pers.ve('orden', 'bloqueo') },
+      { id: 'falla', etiqueta: 'Falla', icono: 'tool', color: 'naranja', ver: true },
+      { id: 'fisico', etiqueta: 'Estado físico', icono: 'eye', color: 'ambar', ver: true },
+      { id: 'notas', etiqueta: 'Notas', icono: 'pencil', color: 'indigo', ver: true },
+      { id: 'fotos', etiqueta: 'Fotos', icono: 'camera', color: 'morado', ver: this.pers.ve('orden', 'fotos') },
+      { id: 'cobro', etiqueta: 'Presupuesto', icono: 'cash', color: 'verde', ver: true },
+    ].filter((p) => p.ver),
+  );
+
+  ir(id: string): void {
+    const abrir: Record<string, () => void> = {
+      bloqueo: () => this.bloqueoAbierto.set(true),
+      fisico: () => this.fisicoAbierto.set(true),
+      notas: () => this.notasAbierto.set(true),
+      fotos: () => this.fotosAbierto.set(true),
+    };
+    abrir[id]?.();
+    // tras abrirla, que el navegador ya la tenga dibujada antes de desplazarse
+    requestAnimationFrame(() => document.getElementById('sec-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
   // Fotos subidas en este formulario quedan en borrador bajo `lote` hasta guardar la orden.
   readonly lote = signal(nuevoLote());
   readonly fotos = signal<FotoOrden[]>([]);

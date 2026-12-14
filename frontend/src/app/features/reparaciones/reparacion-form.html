@@ -5,6 +5,16 @@
 </nav>
 <h1 class="titulo">{{ esEdicion() ? 'Editar reparación' : 'Crear reparación' }}</h1>
 
+<!-- índice de secciones: salta a cada parte del formulario (y la abre si estaba plegada) -->
+<nav class="indice-secciones" aria-label="Secciones del formulario">
+  @for (p of pasos(); track p.id) {
+    <button type="button" class="indice-paso" (click)="ir(p.id)">
+      <span class="sec-icono" [class]="'ic-' + p.color"><app-icono [n]="p.icono" /></span>
+      {{ p.etiqueta }}
+    </button>
+  }
+</nav>
+
 @if (errores().length) {
   <div class="alert alert-error">
     @for (error of errores(); track error) {
@@ -16,9 +26,9 @@
 <form class="layout" [formGroup]="formulario" (ngSubmit)="guardar()">
   <div class="columna-principal">
     <!-- 01 Datos del cliente -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-cliente">
       <header class="seccion-header">
-        <h2><span class="num">01</span> Datos del cliente</h2>
+        <h2><span class="sec-icono ic-turquesa"><app-icono n="user" /></span>Datos del cliente</h2>
       </header>
       <div class="seccion-body">
         @if (esEdicion()) {
@@ -74,9 +84,9 @@
     </section>
 
     <!-- 02 Identificación del dispositivo -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-equipo">
       <header class="seccion-header">
-        <h2><span class="num">02</span> Identificación del dispositivo</h2>
+        <h2><span class="sec-icono ic-azul"><app-icono n="device-mobile" /></span>Identificación del dispositivo</h2>
       </header>
       <div class="seccion-body">
         @if (esEdicion()) {
@@ -218,7 +228,7 @@
     </section>
 
     <!-- 03 Estado de bloqueo -->
-    <section class="card seccion" [style.display]="pers.ve('orden', 'bloqueo') ? null : 'none'">
+    <section class="card seccion" id="sec-bloqueo" [style.display]="pers.ve('orden', 'bloqueo') ? null : 'none'">
       <button
         type="button"
         class="seccion-header plegable"
@@ -226,7 +236,7 @@
         (click)="bloqueoAbierto.set(!bloqueoAbierto())"
       >
         <span>
-          <span class="h2"><span class="num">03</span> Estado de bloqueo</span>
+          <span class="h2"><span class="sec-icono ic-rojo"><app-icono n="lock" /></span>Estado de bloqueo</span>
           <span class="sub">Patrón táctil 3x3, PIN numérico o clave para desbloquear el dispositivo</span>
         </span>
         <span class="chevron" [class.abierto]="bloqueoAbierto()">⌄</span>
@@ -314,9 +324,9 @@
     </section>
 
     <!-- 04 Motivo de ingreso y falla -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-falla">
       <header class="seccion-header">
-        <h2><span class="num">04</span> Motivo de ingreso y falla</h2>
+        <h2><span class="sec-icono ic-naranja"><app-icono n="tool" /></span>Motivo de ingreso y falla</h2>
       </header>
       <div class="seccion-body">
         <div class="form-field">
@@ -370,9 +380,9 @@
 
     <!-- Campos propios del taller -->
     @if (pers.extras('orden').length) {
-      <section class="card seccion">
+      <section class="card seccion" id="sec-extras">
         <header class="seccion-header">
-          <h2>Datos adicionales</h2>
+          <h2><span class="sec-icono ic-gris"><app-icono n="list-details" /></span>Datos adicionales</h2>
         </header>
         <div class="seccion-body grid-2">
           @for (e of pers.extras('orden'); track e.clave) {
@@ -405,7 +415,7 @@
     }
 
     <!-- 05 Estado físico -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-fisico">
       <button
         type="button"
         class="seccion-header plegable"
@@ -413,7 +423,7 @@
         (click)="fisicoAbierto.set(!fisicoAbierto())"
       >
         <span>
-          <span class="h2"><span class="num">05</span> Estado físico</span>
+          <span class="h2"><span class="sec-icono ic-ambar"><app-icono n="eye" /></span>Estado físico</span>
           <span class="sub">Estado físico al momento de la recepción</span>
         </span>
         <span class="chevron" [class.abierto]="fisicoAbierto()">⌄</span>
@@ -458,9 +468,9 @@
     </section>
 
     <!-- 06 Notas -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-notas">
       <button type="button" class="seccion-header plegable" [attr.aria-expanded]="notasAbierto()" (click)="notasAbierto.set(!notasAbierto())">
-        <span class="h2"><span class="num">06</span> Notas</span>
+        <span class="h2"><span class="sec-icono ic-indigo"><app-icono n="pencil" /></span>Notas</span>
         <span class="chevron" [class.abierto]="notasAbierto()">⌄</span>
       </button>
       @if (notasAbierto()) {
@@ -478,10 +488,10 @@
     </section>
 
     <!-- 07 Fotografías del dispositivo -->
-    <section class="card seccion" [style.display]="pers.ve('orden', 'fotos') ? null : 'none'">
+    <section class="card seccion" id="sec-fotos" [style.display]="pers.ve('orden', 'fotos') ? null : 'none'">
       <button type="button" class="seccion-header plegable" [attr.aria-expanded]="fotosAbierto()" (click)="fotosAbierto.set(!fotosAbierto())">
         <span>
-          <span class="h2"><span class="num">07</span> Fotografías del dispositivo</span>
+          <span class="h2"><span class="sec-icono ic-morado"><app-icono n="camera" /></span>Fotografías del dispositivo</span>
           <span class="sub">Evidencia fotográfica del ingreso, proceso y egreso (Compresión automática activa)</span>
         </span>
         <span class="chevron" [class.abierto]="fotosAbierto()">⌄</span>
@@ -504,7 +514,7 @@
     </section>
 
     <!-- 08 Lo que ve el cliente en su consulta -->
-    <section class="card seccion">
+    <section class="card seccion" id="sec-visibilidad">
       <button
         type="button"
         class="seccion-header plegable"
@@ -512,7 +522,7 @@
         (click)="visibilidadAbierto.set(!visibilidadAbierto())"
       >
         <span>
-          <span class="h2"><span class="num">08</span> Lo que ve el cliente en su consulta</span>
+          <span class="h2"><span class="sec-icono ic-verde"><app-icono n="users" /></span>Lo que ve el cliente en su consulta</span>
           <span class="sub">
             Cuando el cliente consulta su folio en tu página. El estado y el folio se ven siempre; el resto, solo si
             confirma los últimos 4 dígitos de su teléfono.
@@ -556,7 +566,7 @@
   <aside class="columna-lateral">
     <!-- Control de la orden -->
     <section class="card seccion">
-      <header class="seccion-header"><h2 class="marcador">Control de la orden</h2></header>
+      <header class="seccion-header"><h2><span class="sec-icono ic-indigo"><app-icono n="list-details" /></span>Control de la orden</h2></header>
       <div class="seccion-body">
         <div class="form-field">
           <label for="numero_orden">Número de ticket <span class="req">*</span></label>
@@ -605,8 +615,8 @@
     </section>
 
     <!-- Presupuesto y anticipo -->
-    <section class="card seccion">
-      <header class="seccion-header"><h2 class="marcador">Presupuesto</h2></header>
+    <section class="card seccion" id="sec-cobro">
+      <header class="seccion-header"><h2><span class="sec-icono ic-verde"><app-icono n="cash" /></span>Presupuesto</h2></header>
       <div class="seccion-body">
         <div class="form-field" [style.display]="pers.ve('orden', 'costo_estimado') ? null : 'none'">
           <label for="costo_estimado">Costo estimado @if (pers.pide('orden', 'costo_estimado')) {<span class="req">*</span>}</label>
@@ -660,7 +670,7 @@
     @if (verCostos) {
       <section class="card seccion">
         <header class="seccion-header">
-          <h2 class="marcador">Costos y ganancia</h2>
+          <h2><span class="sec-icono ic-rosa"><app-icono n="lock" /></span>Costos y ganancia</h2>
           <span class="sub"><app-icono n="lock" /> Solo lo ve el dueño. No sale en el comprobante del cliente.</span>
         </header>
         <div class="seccion-body">

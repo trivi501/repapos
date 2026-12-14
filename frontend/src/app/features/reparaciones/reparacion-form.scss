@@ -15,9 +15,80 @@
   margin: 0.25rem 0 1.25rem;
 }
 
+/* en monitores muy anchos el formulario no se estira de más */
+:host {
+  display: block;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* índice de secciones: se queda arriba al bajar */
+.indice-secciones {
+  position: sticky;
+  top: 60px;
+  z-index: 5;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -0.25rem 1rem;
+  padding: 0.5rem 0.25rem;
+  background: var(--color-bg);
+}
+
+.indice-paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ic);
+  }
+
+  .sec-icono {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.95rem;
+    border-radius: 50%;
+  }
+}
+
+/* cuadrito de color con el ícono de cada sección (como en el menú) */
+.sec-icono {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-right: 0.6rem;
+  border-radius: 8px;
+  background: var(--ic-fondo);
+  color: var(--ic);
+  font-size: 1.05rem;
+  vertical-align: middle;
+
+  .indice-paso & {
+    margin-right: 0;
+  }
+}
+
+.seccion {
+  scroll-margin-top: 120px;
+}
+
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
   gap: 1rem;
   align-items: start;
   padding-bottom: 5rem;
@@ -48,7 +119,8 @@
 
   h2,
   .h2 {
-    display: block;
+    display: flex;
+    align-items: center;
     font-size: 0.95rem;
     font-weight: 600;
     margin: 0;
@@ -332,6 +404,28 @@
   gap: 0.2rem;
 }
 
+/* revisión al recibir: cada punto en un renglón "Batería  [Sí][No]", en varias columnas */
+.revision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 0.35rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.revision-punto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px dashed var(--color-border);
+  font-size: 0.85rem;
+
+  .niveles {
+    flex: 0 0 6.5rem;
+  }
+}
+
 .nivel {
   flex: 1 1 0;
   min-width: 0;
@@ -500,10 +594,6 @@
     grid-template-columns: 1fr;
   }
 
-  .revision-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .visibilidad-opciones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -562,4 +652,18 @@
   position: absolute;
   top: 0.4rem;
   right: 0.6rem;
+}
+
+/* sin menú lateral fijo (tablet y celular): la barra de botones ocupa todo lo ancho */
+@media (max-width: 900px) {
+  .barra-acciones {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    flex-wrap: wrap;
+
+    .btn {
+      flex: 1 1 auto;
+    }
+  }
 }
