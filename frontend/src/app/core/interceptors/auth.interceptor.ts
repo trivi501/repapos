@@ -21,7 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
       // suscripción vencida: solo se puede ver la pantalla de suscripción
       if (error.status === 402) {
-        router.navigate(['/suscripcion']);
+        router.navigate(['/ajustes/suscripcion']);
       }
       return throwError(() => error);
     }),

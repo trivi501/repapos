@@ -11,6 +11,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
 import { ESTADOS_ORDEN, OrdenReparacion, estadosPara } from '../../core/models/taller.model';
 import { DineroPipe, FechaPipe, dinero } from '../../shared/ui';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
+import { AppIcono } from '../../shared/icono';
 
 /** Estatus en que el equipo sigue en trabajo (entregarlo así se confirma). */
 const EN_TRABAJO = ['recibido', 'diagnostico', 'en_reparacion', 'esperando_repuesto', 'en_proceso'];
@@ -18,7 +19,7 @@ const EN_TRABAJO = ['recibido', 'diagnostico', 'en_reparacion', 'esperando_repue
 @Component({
   selector: 'app-ordenes',
   standalone: true,
-  imports: [TablaTarjetas, RouterLink, FormsModule, DineroPipe, FechaPipe],
+  imports: [AppIcono, TablaTarjetas, RouterLink, FormsModule, DineroPipe, FechaPipe],
   templateUrl: './ordenes.html',
   styleUrl: './ordenes.scss',
 })
@@ -96,8 +97,11 @@ export class Ordenes implements OnInit {
       case 'no_quedo':
       case 'rechazado':
         return 'badge-danger';
+      case 'recibido':
       case 'esperando_repuesto':
         return 'badge-warning';
+      case 'entregado':
+        return '';
       default:
         return 'badge-primary';
     }

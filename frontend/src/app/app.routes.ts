@@ -89,7 +89,7 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
       { path: 'perfil', loadComponent: () => import('./features/perfil/perfil').then((m) => m.Perfil) },
-      { path: 'suscripcion', loadComponent: () => import('./features/suscripcion/suscripcion').then((m) => m.Suscripcion) },
+      { path: 'suscripcion', redirectTo: 'ajustes/suscripcion' },
 
       // locatarios
       { path: 'telefonos', ...conPermiso('telefonos.ver'), loadComponent: () => import('./features/telefonos/telefonos').then((m) => m.Telefonos) },
@@ -128,15 +128,32 @@ export const routes: Routes = [
       { path: 'consolas', ...conPermiso('consolas.ver'), loadComponent: () => import('./features/consolas/consolas').then((m) => m.Consolas) },
       { path: 'salidas',...conPermiso('salidas.ver'), loadComponent: () => import('./features/salidas/salidas').then((m) => m.Salidas) },
 
-      // ajustes
-      { path: 'configuracion', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
-      { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
-      { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
-      { path: 'whatsapp/mensajes', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
-      { path: 'whatsapp/locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },
-      { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },
-      { path: 'sucursales', ...conPermiso('sucursales.ver'), loadComponent: () => import('./features/sucursales/sucursales').then((m) => m.Sucursales) },
-      { path: 'roles', ...conPermiso('roles.crear'), loadComponent: () => import('./features/roles/roles').then((m) => m.Roles) },
+      // ajustes: una sola pantalla con pestañas
+      {
+        path: 'ajustes',
+        loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.Ajustes),
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.AjustesInicio) },
+          { path: 'general', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
+          { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
+          { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
+          { path: 'whatsapp', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
+          { path: 'locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },
+          { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },
+          { path: 'sucursales', ...conPermiso('sucursales.ver'), loadComponent: () => import('./features/sucursales/sucursales').then((m) => m.Sucursales) },
+          { path: 'roles', ...conPermiso('roles.crear'), loadComponent: () => import('./features/roles/roles').then((m) => m.Roles) },
+          { path: 'suscripcion', loadComponent: () => import('./features/suscripcion/suscripcion').then((m) => m.Suscripcion) },
+        ],
+      },
+      // direcciones de antes
+      { path: 'configuracion', redirectTo: 'ajustes/general' },
+      { path: 'personalizar', redirectTo: 'ajustes/personalizar' },
+      { path: 'modulos', redirectTo: 'ajustes/modulos' },
+      { path: 'whatsapp/mensajes', redirectTo: 'ajustes/whatsapp' },
+      { path: 'whatsapp/locatarios', redirectTo: 'ajustes/locatarios' },
+      { path: 'usuarios', redirectTo: 'ajustes/usuarios' },
+      { path: 'sucursales', redirectTo: 'ajustes/sucursales' },
+      { path: 'roles', redirectTo: 'ajustes/roles' },
 
       // dueño del sistema
       { path: 'admin/talleres', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/talleres').then((m) => m.Talleres) },

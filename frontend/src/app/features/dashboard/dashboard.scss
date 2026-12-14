@@ -4,10 +4,11 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 
   h1 {
     margin: 0;
+    font-size: 1.9rem;
   }
 
   p {
@@ -15,82 +16,244 @@
     font-size: 0.85rem;
     color: var(--color-text-muted);
   }
-}
 
-.panel-periodo {
-  display: flex;
-  gap: 0.35rem;
+  .panel-fecha {
+    margin: 0 0 0.1rem;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
 
-  .btn {
-    padding: 0.4rem 0.75rem;
-    font-size: 0.85rem;
+  .panel-fecha::first-letter {
+    text-transform: uppercase;
   }
 }
 
-/* tarjetas con los números del periodo */
+/* selector de periodo: un control segmentado */
+.panel-periodo {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+
+  button {
+    border: 0;
+    background: none;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--color-text);
+  }
+
+  button.activo {
+    background: var(--banda);
+    color: var(--banda-texto);
+  }
+}
+
+.recargando {
+  opacity: 0.55;
+}
+
+/* el número principal: banda índigo con la tendencia de fondo */
+.panel-heroe {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--banda);
+  color: var(--banda-texto);
+  box-shadow: var(--shadow);
+  transition: opacity 0.15s ease;
+}
+
+.heroe-principal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1.4rem 1.6rem 0;
+  min-height: 190px;
+
+  app-tendencia {
+    margin: auto -1.6rem 0;
+  }
+}
+
+.heroe-etiqueta {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.heroe-cifra {
+  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.cambio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.85;
+
+  &.sube,
+  &.baja {
+    opacity: 1;
+  }
+}
+
+.panel-heroe .cambio.sube {
+  color: #8ff0b4;
+}
+
+.panel-heroe .cambio.baja {
+  color: #ffb3b3;
+}
+
+.heroe-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 1px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.12);
+
+  div {
+    padding: 1rem 1.25rem;
+    background: var(--banda);
+  }
+
+  /* si quedan en número impar, el último ocupa el renglón completo */
+  div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    font-size: 0.78rem;
+    opacity: 0.75;
+  }
+
+  dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    small {
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tenue {
+      opacity: 0.7;
+      font-weight: 500;
+    }
+  }
+}
+
+:host ::ng-deep .tendencia {
+  display: block;
+  height: 64px;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .tendencia-linea {
+    fill: none;
+    stroke: #c9cbff;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .tendencia-area {
+    fill: rgba(201, 203, 255, 0.16);
+  }
+}
+
+/* cómo está el taller ahorita: tarjetas que llevan a su pantalla */
 .panel-numeros {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
   transition: opacity 0.15s ease;
-
-  &.recargando {
-    opacity: 0.55;
-  }
 }
 
 .panel-numero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
   min-width: 0;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--tono, var(--color-border-strong));
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--tono);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  app-icono {
+    grid-row: 1 / 4;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: var(--tono-suave);
+    color: var(--tono-texto);
+    font-size: 1.25rem;
+  }
 
   span {
-    display: block;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: var(--color-text-muted);
   }
 
   strong {
-    display: block;
-    margin: 0.15rem 0 0.1rem;
-    font-size: 1.55rem;
-    font-weight: 600;
-    line-height: 1.2;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   small {
-    display: block;
     font-size: 0.75rem;
     color: var(--color-text-muted);
   }
 }
 
-/* celular: los números de dos en dos */
-@media (max-width: 640px) {
-  .panel-encabezado h1 {
-    font-size: 1.35rem;
-  }
-
-  .panel-numeros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .panel-numero {
-    padding: 0.65rem 0.75rem;
-
-    strong {
-      font-size: 1.2rem;
-    }
-
-    small {
-      font-size: 0.7rem;
-    }
-  }
-}
+.tono-amarillo { --tono: var(--tag-amarillo-t); --tono-suave: var(--tag-amarillo); --tono-texto: var(--tag-amarillo-t); }
+.tono-verde { --tono: var(--tag-verde-t); --tono-suave: var(--tag-verde); --tono-texto: var(--tag-verde-t); }
+.tono-azul { --tono: var(--tag-azul-t); --tono-suave: var(--tag-azul); --tono-texto: var(--tag-azul-t); }
+.tono-rojo { --tono: var(--tag-rojo-t); --tono-suave: var(--tag-rojo); --tono-texto: var(--tag-rojo-t); }
 
 /* dos gráficas por renglón (una en pantallas angostas) */
 .panel-rejilla {
@@ -99,10 +262,6 @@
   gap: 1rem;
   align-items: start;
   transition: opacity 0.15s ease;
-
-  &.recargando {
-    opacity: 0.55;
-  }
 }
 
 .panel-tarjeta {
@@ -111,7 +270,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 1.05rem;
   }
 
   h3 {
@@ -120,10 +279,25 @@
     font-weight: 600;
     color: var(--color-text-muted);
   }
+}
 
-  &.ancha {
-    grid-column: 1 / -1;
-  }
+.tarjeta-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.tarjeta-total {
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tarjeta-icono {
+  font-size: 1.4rem;
+  color: var(--color-text-muted);
 }
 
 .panel-subtitulo {
@@ -132,23 +306,64 @@
   color: var(--color-text-muted);
 }
 
-.panel-cifras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2rem;
-  margin-bottom: 0.9rem;
+/* listos para entregar */
+.lista-entregar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.25rem;
+    color: var(--color-text);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  a:hover {
+    background: var(--color-bg);
+  }
+
+  .badge {
+    justify-self: start;
+  }
 }
 
-.panel-cifra {
-  span {
+.entregar-textos {
+  min-width: 0;
+
+  strong,
+  small {
     display: block;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   strong {
-    font-size: 1.35rem;
-    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  small {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.entregar-saldo {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+
+  &.debe {
+    color: var(--color-danger);
   }
 }
 
@@ -167,5 +382,65 @@
 
   p {
     margin: 0.25rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-numero {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* celular */
+@media (max-width: 760px) {
+  .panel-encabezado h1 {
+    font-size: 1.45rem;
+  }
+
+  .panel-heroe {
+    grid-template-columns: 1fr;
+  }
+
+  .heroe-principal {
+    padding: 1.1rem 1.1rem 0;
+    min-height: 0;
+
+    app-tendencia {
+      margin: 0.5rem -1.1rem 0;
+    }
+  }
+
+  .heroe-datos div {
+    padding: 0.75rem 1rem;
+  }
+
+  .heroe-datos dd {
+    font-size: 1.05rem;
+  }
+
+  .panel-numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .panel-numero {
+    grid-template-columns: 1fr;
+    padding: 0.7rem 0.75rem;
+
+    app-icono {
+      display: none;
+    }
+
+    strong {
+      font-size: 1.25rem;
+    }
+
+    small {
+      font-size: 0.7rem;
+    }
   }
 }

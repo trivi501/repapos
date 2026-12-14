@@ -6,6 +6,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { WhatsAppApi } from './whatsapp-api';
+import { AppIcono } from '../../shared/icono';
 
 interface Datos {
   lada: string;
@@ -18,7 +19,7 @@ interface Datos {
 
 @Component({
   selector: 'app-configuracion',
-  imports: [FormsModule, RouterLink, WhatsAppApi],
+  imports: [AppIcono, FormsModule, RouterLink, WhatsAppApi],
   templateUrl: './configuracion.html',
 })
 export class Configuracion implements OnInit {

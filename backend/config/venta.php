@@ -8,7 +8,8 @@ return [
     'precio_anual' => (float) env('VENTA_PRECIO_ANUAL', 2990),
     'moneda' => env('VENTA_MONEDA', 'MXN'),
     // WhatsApp al que te escriben los talleres para contratar (10 dígitos o con lada)
-    'whatsapp' => env('VENTA_WHATSAPP', ''),
+    // contacto de ventas y soporte (con lada de país para wa.me); VENTA_WHATSAPP lo cambia
+    'whatsapp' => env('VENTA_WHATSAPP') ?: '524922642225',
     // Cómo te pagan (se muestra en la pantalla de suscripción). Usa \n para saltos de línea.
     'datos_pago' => str_replace('\n', "\n", env('VENTA_DATOS_PAGO', "Transferencia o depósito.\nEscríbenos por WhatsApp para darte los datos.")),
 ];

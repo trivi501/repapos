@@ -1,6 +1,7 @@
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -14,6 +15,7 @@ import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detect
 import { DialogoService } from '../../core/services/dialogo.service';
 import { textoPlan, type Elegido } from '../saldos/saldo-plan';
 import { AbonoLocatario } from './abono-locatario';
+import { AppIcono } from '../../shared/icono';
 
 export interface Telefono {
   id: number;
@@ -49,7 +51,7 @@ interface Respuesta {
   current_page: number;
   last_page: number;
   resumen: {
-    telefonos: number; en_taller: string; listos: string; no_quedaron: string; total: string; cobrado: string; por_cobrar: string;
+    telefonos: number; en_taller: string; listos: string; no_quedaron: string; total: string; cobrado: string; por_cobrar: string; deuda_total: string;
     gasto?: string; ganancia?: number;
   };
   locatarios: { id: number; nombre: string; whatsapp: string | null }[];
@@ -68,14 +70,14 @@ interface Cuenta {
 
 @Component({
   selector: 'app-telefonos',
-  imports: [TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario],
+  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario],
   templateUrl: './telefonos.html',
   // tabla compacta: caben más teléfonos en pantalla sin desplazarse a los lados
   styles: `
     .tabla-compacta { font-size: 0.8rem; }
     .tabla-compacta thead th { padding: 0.45rem 0.4rem; font-size: 0.68rem; }
     .tabla-compacta tbody td { padding: 0.35rem 0.4rem; }
-    .tabla-compacta ::ng-deep .badge { padding: 0.1rem 0.45rem; font-size: 0.68rem; }
+    .tabla-compacta ::ng-deep .badge { padding: 0.1rem 0.45rem 0.1rem 1.05rem; font-size: 0.68rem; }
     .tabla-compacta .icono-btn { width: 1.6rem; height: 1.6rem; font-size: 0.85rem; }
     /* las acciones en dos renglones: ocupan lo mismo de alto que los tres estatus apilados */
     .tabla-compacta .iconos { flex-wrap: wrap; width: 5rem; gap: 0.1rem; }
@@ -93,6 +95,7 @@ export class Telefonos implements OnInit {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destruir = inject(DestroyRef);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
@@ -158,14 +161,17 @@ export class Telefonos implements OnInit {
   }
 
   ngOnInit(): void {
-    const q = this.route.snapshot.queryParamMap;
-    this.filtros.locatario = q.get('locatario') ?? '';
-    // las direcciones viejas (/telefonos/nuevo y /telefonos/:id/editar) llegan aquí y abren la ventana
-    if (q.has('nuevo')) this.abrirFormulario(null);
-    else if (q.get('editar')) this.abrirFormulario(Number(q.get('editar')));
-    if (q.has('nuevo') || q.has('editar')) {
-      this.router.navigate([], { queryParams: { nuevo: null, editar: null }, queryParamsHandling: 'merge', replaceUrl: true });
-    }
+    this.filtros.locatario = this.route.snapshot.queryParamMap.get('locatario') ?? '';
+    // ?nuevo, ?editar=id y ?ver=id abren su ventana (las direcciones viejas, los botones rápidos y el buscador de arriba);
+    // se escucha el cambio porque pueden llegar estando ya en esta pantalla
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((q) => {
+      if (q.has('nuevo')) this.abrirFormulario(null);
+      else if (q.get('editar')) this.abrirFormulario(Number(q.get('editar')));
+      else if (q.get('ver')) this.verDetalle(Number(q.get('ver')));
+      if (q.has('nuevo') || q.has('editar') || q.has('ver')) {
+        this.router.navigate([], { queryParams: { nuevo: null, editar: null, ver: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    });
     this.cargar();
   }
 

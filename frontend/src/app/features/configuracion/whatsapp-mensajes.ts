@@ -7,6 +7,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { FechaPipe } from '../../shared/ui';
+import { AppIcono } from '../../shared/icono';
 
 interface Mensaje {
   id: number;
@@ -30,7 +31,7 @@ interface Respuesta {
 /** Historial de los mensajes de WhatsApp que mandó el sistema (envío directo). */
 @Component({
   selector: 'app-whatsapp-mensajes',
-  imports: [TablaTarjetas, FormsModule, RouterLink, FechaPipe],
+  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, FechaPipe],
   styles: `
     .texto-mensaje { white-space: pre-line; max-width: 46ch; }
     .texto-mensaje.corto { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -40,7 +41,7 @@ interface Respuesta {
     <div class="encabezado">
       <h1>Mensajes de WhatsApp</h1>
       @if (auth.tienePermiso('configuracion.editar')) {
-        <a class="btn btn-secondary" routerLink="/configuracion">⚙️ Configurar WhatsApp</a>
+        <a class="btn btn-secondary" routerLink="/ajustes/general"><app-icono n="settings" /> Configurar WhatsApp</a>
       }
     </div>
 

@@ -63,7 +63,7 @@
               <td><input class="input-corto" type="number" min="1" [attr.aria-label]="'Cantidad de ' + l.nombre" [(ngModel)]="l.cantidad" /></td>
               <td><input class="input-corto" type="number" min="0" step="0.01" [attr.aria-label]="'Precio de ' + l.nombre" [(ngModel)]="l.precio" /></td>
               <td class="der"><strong>{{ l.cantidad * l.precio | dinero }}</strong></td>
-              <td><button class="icono-btn" (click)="quitar(l)" title="Quitar" [attr.aria-label]="'Quitar ' + l.nombre">🗑️</button></td>
+              <td><button class="icono-btn" (click)="quitar(l)" title="Quitar" [attr.aria-label]="'Quitar ' + l.nombre"><app-icono n="trash" /></button></td>
             </tr>
           } @empty {
             <tr><td colspan="5"><div class="empty-state">Busca un producto para agregarlo.</div></td></tr>

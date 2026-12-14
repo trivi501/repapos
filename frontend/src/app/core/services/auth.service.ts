@@ -113,7 +113,7 @@ export class AuthService {
 
   /** Primera pantalla de trabajo según lo que el usuario puede ver. */
   rutaInicial(): string {
-    if (this.usuario()?.taller && !this.usuario()?.taller?.vigente && !this.usuario()?.es_superadmin) return '/suscripcion';
+    if (this.usuario()?.taller && !this.usuario()?.taller?.vigente && !this.usuario()?.es_superadmin) return '/ajustes/suscripcion';
     if (this.tienePermiso('telefonos.ver')) return '/telefonos';
     if (this.tienePermiso('ordenes.ver')) return '/reparaciones';
     return '/dashboard';

@@ -13,6 +13,7 @@ import { DineroPipe, Estatus, FechaPipe, PatronVista, dinero, fecha } from '../.
 import { metodoTexto } from '../ventas/ventas';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { AppIcono } from '../../shared/icono';
 
 type Ficha = OrdenReparacion & {
   enlaces: { publico: string; pdf_publico: string; whatsapp_ticket: string; whatsapp_estatus: string; firma: string; whatsapp_firma: string };
@@ -28,7 +29,7 @@ type Ficha = OrdenReparacion & {
 
 @Component({
   selector: 'app-reparacion-detalle',
-  imports: [FormsModule, RouterLink, DineroPipe, FechaPipe, Estatus, PatronVista],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, FechaPipe, Estatus, PatronVista],
   templateUrl: './reparacion-detalle.html',
 })
 export class ReparacionDetalle implements OnInit {

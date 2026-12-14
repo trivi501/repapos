@@ -1,4 +1,5 @@
 import { Component, input, output, signal } from '@angular/core';
+import { AppIcono } from '../icono';
 
 /** Programa "RepaPOS Conector" (carpeta conector/ del repositorio): lee el teléfono conectado por USB en esta PC. */
 export const CONECTOR_USB = 'http://127.0.0.1:8765';
@@ -165,20 +166,21 @@ async function pedirSerie(p: PuertoSerie, comando: string, completa: (s: string)
  */
 @Component({
   selector: 'app-detectar-usb',
+imports: [AppIcono],
   template: `
     <div class="detectar-usb">
       <button type="button" class="btn btn-secondary btn-sm" (click)="detectar()" [disabled]="detectando()">
-        🔌 {{ detectando() ? 'Buscando…' : texto() }}
+        <app-icono n="plug-connected" /> {{ detectando() ? 'Buscando…' : texto() }}
       </button>
       @if (aviso()) {
         <span class="ayuda">{{ aviso() }}</span>
       }
       @if (sinConector()) {
         <div class="aviso-conector">
-          ⚠ <strong>No respondió el conector</strong>{{ sinConector() === 'samsung' ? ': solo se pudo leer el Samsung por su puerto. Para los demás equipos (iPhone, Motorola, Xiaomi…) hace falta el conector.' : '.' }}
+          <app-icono n="alert-triangle" /> <strong>No respondió el conector</strong>{{ sinConector() === 'samsung' ? ': solo se pudo leer el Samsung por su puerto. Para los demás equipos (iPhone, Motorola, Xiaomi…) hace falta el conector.' : '.' }}
           <ul>
             <li>Revisa que <strong>RepaPOS-Conector.exe</strong> esté abierto (icono junto al reloj). ¿No lo tienes en esta PC?
-              <a [href]="descargaConector" download>⬇ Descargar el conector</a>, ábrelo y vuelve a intentar.</li>
+              <a [href]="descargaConector" download><app-icono n="download" /> Descargar el conector</a>, ábrelo y vuelve a intentar.</li>
             @if (desdeServidor) {
               <li>Como abriste RepaPOS desde el servidor, el navegador debe permitirle hablar con tu PC: da clic en el
                 candado o los ajustes junto a la dirección → <strong>Configuración del sitio</strong> →

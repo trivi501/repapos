@@ -82,6 +82,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('suscripcion')->group(function () {
         // sin middleware de permiso: entrega solo las gráficas que el usuario puede ver
         Route::get('panel', [PanelController::class, 'index']);
+        // buscador general de la barra de arriba (cada grupo revisa su propio permiso)
+        Route::get('buscar', \App\Http\Controllers\BuscarController::class)->middleware('throttle:120,1');
 
         Route::get('clientes',[ClienteController::class, 'index'])->middleware('permission:clientes.ver');
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->middleware('permission:clientes.ver');

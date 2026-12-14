@@ -5,6 +5,7 @@
     class="search-input"
     type="text"
     placeholder="Buscar por nombre, teléfono o correo…"
+    [value]="termino()"
     (input)="buscar($any($event.target).value)"
   />
   @if (authService.tienePermiso('clientes.crear')) {

@@ -6,6 +6,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe } from '../../shared/ui';
+import { AppIcono } from '../../shared/icono';
 
 interface Encontrada {
   id: number;
@@ -45,7 +46,7 @@ interface Ajustes {
  */
 @Component({
   selector: 'app-autocontestador',
-  imports: [FormsModule, RouterLink, DineroPipe],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe],
   templateUrl: './autocontestador.html',
   styles: `
     .burbuja { white-space: pre-line; background: var(--tint-neutral); color: var(--color-text); border-radius: 12px; padding: 0.9rem 1rem; margin: 0.75rem 0; line-height: 1.45; }

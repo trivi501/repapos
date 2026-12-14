@@ -4,9 +4,9 @@
     @if (auth.tienePermiso('cortes.guardar')) {
       <a class="btn btn-primary" routerLink="/caja">Abrir / cerrar caja</a>
     }
-    <button class="btn btn-secondary" (click)="mover(-1)" aria-label="Día anterior">◀</button>
+    <button class="btn btn-secondary" (click)="mover(-1)" aria-label="Día anterior"><app-icono n="chevron-left" /></button>
     <input type="date" aria-label="Día del corte" [ngModel]="dia()" (ngModelChange)="ir($event)" />
-    <button class="btn btn-secondary" (click)="mover(1)" aria-label="Día siguiente">▶</button>
+    <button class="btn btn-secondary" (click)="mover(1)" aria-label="Día siguiente"><app-icono n="chevron-right" /></button>
     <button class="btn btn-secondary" (click)="ir(hoy)">Hoy</button>
     <a class="btn btn-secondary" routerLink="/corte/historial">Historial y resumen</a>
   </div>
@@ -49,7 +49,7 @@
     @if (x.corte) {
       Turno {{ x.turno }} ({{ horario(x) }}) guardado el {{ x.corte.updated_at | fecha: true }}{{ x.corte.user ? ' por ' + x.corte.user.name : '' }}.
       @if (x.cambios_despues) {
-        ⚠ Hubo movimientos después del corte.
+        <app-icono n="alert-triangle" /> Hubo movimientos después del corte.
       }
     } @else if (x.apertura) {
       Turno {{ x.turno }} abierto: entra lo que se cobre desde {{ x.turnos.length ? hora(x.desde) : 'las 00:00' }} hasta que se cierre la caja.
@@ -117,7 +117,7 @@
   @if (x.ganancia; as g) {
     <div class="card contenido separado-abajo">
       <div class="titulo-tarjeta">
-        <h2>Ganancia del turno <small class="tenue">🔒 solo el dueño</small></h2>
+        <h2>Ganancia del turno <small class="tenue"><app-icono n="lock" /> solo el dueño</small></h2>
         <span class="ganancia-total" [class.a-favor]="g.total >= 0" [class.debe]="g.total < 0">{{ g.total | dinero }}</span>
       </div>
       <div class="rejilla-2">

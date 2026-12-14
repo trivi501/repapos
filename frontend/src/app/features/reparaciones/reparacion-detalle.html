@@ -7,7 +7,7 @@
       <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_ticket" target="_blank" rel="noopener">Ticket por WhatsApp</a>
       <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_estatus" target="_blank" rel="noopener">Avisar estatus</a>
       @if (!x.firmado_at) {
-        <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado">✍️ Pedir firma</a>
+        <a class="btn btn-whatsapp" [href]="x.enlaces.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado"><app-icono n="signature" /> Pedir firma</a>
         <a class="btn btn-secondary" [href]="x.enlaces.firma" target="_blank" rel="noopener" title="Abre la hoja para que el cliente firme aquí en el mostrador">Firmar aquí</a>
       }
       @if (auth.tieneAlgunPermiso(['ordenes.editar', 'ordenes.cambiar_estado'])) {
@@ -35,7 +35,7 @@
         <div>
           <span class="etiqueta-campo">Firma de enterado</span>
           @if (x.firmado_at) {
-            <div>✅ {{ x.firma_nombre }} · {{ x.firmado_at | fecha: true }}</div>
+            <div><app-icono n="circle-check" /> {{ x.firma_nombre }} · {{ x.firmado_at | fecha: true }}</div>
             @if (x.firma_imagen) {
               <img class="firma-cliente" [src]="x.firma_imagen" alt="Firma del cliente" />
             }
@@ -314,13 +314,13 @@
         <div class="card contenido">
           <h2>Entrega</h2>
           @if (x.entregado) {
-            <p>✅ Entregado el <b>{{ x.fecha_entrega_real | fecha: true }}</b>.</p>
+            <p><app-icono n="circle-check" /> Entregado el <b>{{ x.fecha_entrega_real | fecha: true }}</b>.</p>
           } @else {
             <p class="ayuda">El estatus (Listo, No quedó{{ x.es_liberacion ? ', Rechazado' : '' }}) se queda; esto solo marca que el cliente ya se lo llevó.</p>
-            <button class="btn btn-primary bloque" (click)="entregar(x)">📦 Entregar{{ x.grupo_ordenes?.length ? ' este teléfono' : '' }}</button>
+            <button class="btn btn-primary bloque" (click)="entregar(x)"><app-icono n="package" /> Entregar{{ x.grupo_ordenes?.length ? ' este teléfono' : '' }}</button>
           }
           @if (pendientesDeEntregar(x).length > 1) {
-            <button class="btn btn-secondary bloque separado" (click)="entregar(x, true)">📦 Entregar los {{ pendientesDeEntregar(x).length }} que faltan de la orden</button>
+            <button class="btn btn-secondary bloque separado" (click)="entregar(x, true)"><app-icono n="package" /> Entregar los {{ pendientesDeEntregar(x).length }} que faltan de la orden</button>
           }
           @if (x.entregado) {
             <button class="btn btn-secondary btn-sm separado" (click)="quitarEntrega(x)">Quitar entregado</button>
@@ -330,7 +330,7 @@
 
       @if (x.ganancia !== undefined) {
         <div class="card contenido">
-          <h2>Costos y ganancia <small class="tenue">🔒 solo el dueño</small></h2>
+          <h2>Costos y ganancia <small class="tenue"><app-icono n="lock" /> solo el dueño</small></h2>
           <div class="linea-monto"><span>Se le cobra al cliente</span><span>{{ ingreso(x) | dinero }}</span></div>
           <div class="linea-monto"><span>− {{ x.es_liberacion ? 'Servidor / créditos' : 'Refacción' }}</span><span>{{ x.costo_refaccion ?? 0 | dinero }}</span></div>
           <div class="linea-monto"><span>− Mano de obra</span><span>{{ x.costo_mano_obra ?? 0 | dinero }}</span></div>

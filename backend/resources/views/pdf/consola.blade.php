@@ -49,6 +49,7 @@
         .guion { width: 13px; height: 5px; border-radius: 3px; background: #7dd3fc; margin: 0 3px; }
         .diag { color: #fcd34d; font-size: 15px; font-weight: bold; line-height: 14px; }
         .punto { width: 8px; height: 8px; border-radius: 4px; background: #fff; margin-left: 3px; }
+        @include('pdf.partes.variante')
     </style>
 </head>
 <body>

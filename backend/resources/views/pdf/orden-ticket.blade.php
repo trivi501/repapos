@@ -32,6 +32,7 @@
         .resta td { padding: 3px 5px; font-weight: bold; font-size: {{ $f($angosto ? 10 : 12) }}; }
         .firma { border-top: 1px solid #000; text-align: center; margin-top: 26px; padding-top: 2px; font-size: {{ $f(7) }}; }
         .pie { border-top: 1.5px solid {{ $c }}; margin-top: 7px; padding-top: 4px; text-align: center; }
+        @include('pdf.partes.variante', ['pieza' => 'ticket'])
     </style>
 </head>
 <body>

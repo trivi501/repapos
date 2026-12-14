@@ -47,6 +47,7 @@
         .resta td { background: {{ $c }}; color: #fff; font-weight: bold; font-size: {{ $f($chica ? 9 : 11.5) }}; }
         .firma { border-top: 1px solid #374151; text-align: center; font-size: {{ $f($chica ? 6 : 7) }}; color: #374151; padding-top: 2px; margin-top: {{ $chica ? '20px' : '26px' }}; letter-spacing: 0.5px; }
         .pie { margin-top: 8px; border-top: 2px solid {{ $c }}; padding-top: 5px; text-align: center; font-size: {{ $f($chica ? 6.5 : 8) }}; color: #4b5563; }
+        @include('pdf.partes.variante')
     </style>
 </head>
 <body>

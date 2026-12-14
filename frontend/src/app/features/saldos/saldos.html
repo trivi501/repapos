@@ -58,7 +58,7 @@
         <div class="acciones-fila">
           @if (auth.tienePermiso('saldos.gestionar')) {
             @if (e.plan.length) {
-              <button class="btn btn-primary" (click)="aplicar(e)">💲 Pagar con saldo a favor ({{ sumaPlan(e) | dinero }})</button>
+              <button class="btn btn-primary" (click)="aplicar(e)"><app-icono n="coin" /> Pagar con saldo a favor ({{ sumaPlan(e) | dinero }})</button>
             }
             @if (e.a_favor > 0) {
               <span class="grupo-en-linea">

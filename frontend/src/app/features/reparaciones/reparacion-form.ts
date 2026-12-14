@@ -13,6 +13,7 @@ import { PatronDesbloqueo } from '../../shared/patron-desbloqueo/patron-desbloqu
 import { ZonaFotos } from '../../shared/zona-fotos/zona-fotos';
 import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detectar-usb/detectar-usb';
+import { AppIcono } from '../../shared/icono';
 
 const ZONAS_FOTOS: { categoria: CategoriaFoto; titulo: string; descripcion: string }[] = [
   { categoria: 'antes', titulo: 'Fotos antes', descripcion: 'Estado inicial al recibir el equipo' },
@@ -49,33 +50,33 @@ const BLOQUEOS_CUENTA = [
 ];
 
 const METODOS_DESBLOQUEO = [
-  { valor: 'patron', etiqueta: 'Patrón 3x3', icono: '⠿' },
-  { valor: 'pin', etiqueta: 'PIN numérico', icono: '#' },
-  { valor: 'clave', etiqueta: 'Contraseña', icono: '🔑' },
-  { valor: 'ninguno', etiqueta: 'Sin bloqueo', icono: '🛡️' },
+  { valor: 'patron', etiqueta: 'Patrón 3x3', icono: 'grid-dots' },
+  { valor: 'pin', etiqueta: 'PIN numérico', icono: 'hash' },
+  { valor: 'clave', etiqueta: 'Contraseña', icono: 'key' },
+  { valor: 'ninguno', etiqueta: 'Sin bloqueo', icono: 'shield-off' },
 ];
 
 const FALLAS_COMUNES = [
-  { icono: '📱', texto: 'Pantalla rota / Sin imagen' },
-  { icono: '🔋', texto: 'Batería degradada / Se apaga' },
-  { icono: '⚡', texto: 'Centro de carga / No enciende' },
-  { icono: '💧', texto: 'Mojado / En corto' },
-  { icono: '🔈', texto: 'Sin audio / Micrófono' },
-  { icono: '📷', texto: 'Cámaras dañadas' },
-  { icono: '🧩', texto: 'Tapa trasera estrellada' },
-  { icono: '🔒', texto: 'Bloqueo / cuenta / software' },
+  { icono: 'device-mobile', texto: 'Pantalla rota / Sin imagen' },
+  { icono: 'battery-2', texto: 'Batería degradada / Se apaga' },
+  { icono: 'bolt', texto: 'Centro de carga / No enciende' },
+  { icono: 'droplet', texto: 'Mojado / En corto' },
+  { icono: 'volume', texto: 'Sin audio / Micrófono' },
+  { icono: 'camera', texto: 'Cámaras dañadas' },
+  { icono: 'puzzle', texto: 'Tapa trasera estrellada' },
+  { icono: 'lock', texto: 'Bloqueo / cuenta / software' },
 ];
 
 /** Fallas rápidas de computadoras (las de arriba son de teléfonos y tablets). */
 const FALLAS_LAPTOP = [
-  { icono: '💻', texto: 'No enciende' },
-  { icono: '🖥️', texto: 'Pantalla rota / Sin imagen' },
-  { icono: '⌨️', texto: 'Teclado / touchpad no funciona' },
-  { icono: '🐢', texto: 'Lenta / Formateo' },
-  { icono: '🔋', texto: 'Batería / No carga' },
-  { icono: '🔩', texto: 'Bisagras rotas' },
-  { icono: '💧', texto: 'Derrame de líquido' },
-  { icono: '🌡️', texto: 'Se calienta / Ventilador' },
+  { icono: 'device-laptop', texto: 'No enciende' },
+  { icono: 'device-desktop', texto: 'Pantalla rota / Sin imagen' },
+  { icono: 'keyboard', texto: 'Teclado / touchpad no funciona' },
+  { icono: 'hourglass', texto: 'Lenta / Formateo' },
+  { icono: 'battery-2', texto: 'Batería / No carga' },
+  { icono: 'nut', texto: 'Bisagras rotas' },
+  { icono: 'droplet', texto: 'Derrame de líquido' },
+  { icono: 'temperature', texto: 'Se calienta / Ventilador' },
 ];
 
 const COMPONENTES_FISICOS = [
@@ -119,7 +120,7 @@ function estimadoPorDefecto(): string {
 @Component({
   selector: 'app-reparacion-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb],
+  imports: [AppIcono, ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb],
   templateUrl: './reparacion-form.html',
   styleUrl: './reparacion-form.scss',
 })

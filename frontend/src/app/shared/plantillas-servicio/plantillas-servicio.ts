@@ -4,6 +4,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DialogoService } from '../../core/services/dialogo.service';
 import { dinero } from '../ui';
+import { AppIcono } from '../icono';
 
 export interface PlantillaServicio {
   id: number;
@@ -42,20 +43,21 @@ export class PlantillasServicioService {
  */
 @Component({
   selector: 'app-plantillas-servicio',
+imports: [AppIcono],
   standalone: true,
   template: `
     <div class="plantillas">
       <select [attr.aria-label]="'Plantilla de servicio'" (change)="elegir($any($event.target))">
-        <option value="">📋 {{ plantillas.lista().length ? 'Usar plantilla de servicio…' : 'Aún no hay plantillas de servicio' }}</option>
+        <option value="">{{ plantillas.lista().length ? 'Usar plantilla de servicio…' : 'Aún no hay plantillas de servicio' }}</option>
         @for (p of plantillas.lista(); track p.id) {
           <option [value]="p.id">{{ p.nombre }} · {{ precio(p.precio) }}</option>
         }
       </select>
       <button type="button" class="btn btn-secondary btn-sm" (click)="guardar()" [disabled]="!nombre().trim()"
-              title="Guarda el trabajo y el precio escritos para elegirlos después de un clic">💾 Guardar como plantilla</button>
+              title="Guarda el trabajo y el precio escritos para elegirlos después de un clic"><app-icono n="device-floppy" /> Guardar como plantilla</button>
       @if (plantillas.lista().length) {
-        <button type="button" class="btn btn-secondary btn-sm" (click)="editando.set(!editando())" [attr.aria-expanded]="editando()">
-          {{ editando() ? 'Listo' : '⚙️' }}
+        <button type="button" class="btn btn-secondary btn-sm" (click)="editando.set(!editando())" [attr.aria-expanded]="editando()" [attr.aria-label]="editando() ? null : 'Editar plantillas'" [title]="editando() ? '' : 'Editar plantillas'">
+          @if (editando()) { Listo } @else { <app-icono n="settings" /> }
         </button>
       }
     </div>
@@ -65,7 +67,7 @@ export class PlantillasServicioService {
           <li>
             <span>{{ p.nombre }}</span>
             <strong>{{ precio(p.precio) }}</strong>
-            <button type="button" class="icono-btn" (click)="quitar(p)" [attr.aria-label]="'Quitar plantilla ' + p.nombre" title="Quitar plantilla">🗑️</button>
+            <button type="button" class="icono-btn" (click)="quitar(p)" [attr.aria-label]="'Quitar plantilla ' + p.nombre" title="Quitar plantilla"><app-icono n="trash" /></button>
           </li>
         }
       </ul>

@@ -4,7 +4,7 @@
 
 <p class="tenue">
   Ajusta cómo se ven tus notas y tickets, y qué se pide al recibir un equipo. Lo que no cambies se queda como está.
-  Los textos de las cláusulas y los mensajes de WhatsApp se cambian en <a routerLink="/configuracion">Configuración</a>.
+  Los textos de las cláusulas y los mensajes de WhatsApp se cambian en <a routerLink="/ajustes/general">Configuración</a>.
 </p>
 
 <div class="pestanas" role="tablist">
@@ -31,6 +31,17 @@
                   <option [value]="x.clave">{{ x.texto }}</option>
                 }
               </select>
+              @if (d.diseno === 'doble') {
+                <p class="ayuda">
+                  @if (d.papel === 'ticket80' || d.papel === 'ticket58') {
+                    El ticket sale dos veces, una debajo de la otra, con una línea para cortar.
+                  } @else {
+                    Sale en una hoja carta acostada: la copia del cliente y la del taller lado a lado. Imprímela en horizontal y córtala a la mitad.
+                  }
+                </p>
+              } @else if (d.diseno === 'tinta') {
+                <p class="ayuda">Todo en negro y sin fondos: gasta mucho menos tinta o tóner.</p>
+              }
             </div>
             <div class="form-field">
               <label for="color">Color principal</label>
@@ -158,7 +169,7 @@
         </fieldset>
         <div class="acciones-fila separado">
           <button class="btn btn-secondary" type="button" [disabled]="cargandoMuestra()" (click)="verMuestra(tab)">
-            {{ cargandoMuestra() ? 'Armando…' : '👁️ Ver cómo queda' }}
+            <app-icono n="eye" /> {{ cargandoMuestra() ? 'Armando…' : 'Ver cómo queda' }}
           </button>
         </div>
       </div>
@@ -228,7 +239,7 @@
                   <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i, 'revisiones')">✕</button>
                 </div>
               }
-              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('revisiones')">➕ Agregar punto</button>
+              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('revisiones')"><app-icono n="plus" /> Agregar punto</button>
 
               <h3>Estado físico</h3>
               <p class="tenue">Partes que se califican como Bueno, Regular, Dañado, Roto o Falta.</p>
@@ -240,7 +251,7 @@
                   <button class="btn btn-danger btn-sm" type="button" title="Quitar" (click)="quitarPunto(i, 'fisicos')">✕</button>
                 </div>
               }
-              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('fisicos')">➕ Agregar parte</button>
+              <button class="btn btn-secondary btn-sm" type="button" (click)="agregarPunto('fisicos')"><app-icono n="plus" /> Agregar parte</button>
             </div>
           } @else {
             <div class="card contenido">
@@ -290,7 +301,7 @@
                 </div>
               </div>
             }
-            <button class="btn btn-secondary btn-sm" type="button" (click)="agregarExtra(form)">➕ Agregar campo</button>
+            <button class="btn btn-secondary btn-sm" type="button" (click)="agregarExtra(form)"><app-icono n="plus" /> Agregar campo</button>
           </div>
         </div>
       </div>

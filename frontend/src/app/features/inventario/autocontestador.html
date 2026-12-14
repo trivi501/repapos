@@ -21,7 +21,7 @@
   @if (respuesta(); as r) {
     <h3 class="separado">Respuesta para el cliente</h3>
     <div class="burbuja">{{ r.texto }}</div>
-    <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(r.texto)">📋 Copiar respuesta</button>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(r.texto)"><app-icono n="copy" /> Copiar respuesta</button>
 
     @if (r.resultados.length) {
       <h3 class="separado">Piezas encontradas (de la más parecida a la menos)</h3>
@@ -32,7 +32,7 @@
             @for (p of r.resultados; track p.id) {
               <tr>
                 <td><strong>{{ p.nombre }}</strong>@if (p.calidad) { ({{ p.calidad }})} @if (p.codigo) {<small class="tenue">{{ p.codigo }}</small>}@if (p.modelos) {<br /><small class="tenue">Compatible con: {{ p.modelos }}</small>}</td>
-                <td>{{ p.nivel === 'exacto' ? '✅ Exacta' : p.puntos >= 0.85 ? '🟢 Variante' : '🟡 Parecida' }}</td>
+                <td>{{ p.nivel === 'exacto' ? 'Exacta' : p.puntos >= 0.85 ? 'Variante' : 'Parecida' }}</td>
                 <td class="der">{{ p.precio | dinero }}</td>
                 <td class="der" [class.debe]="p.hay === 0"><strong>{{ p.hay }}</strong></td>
                 <td class="tenue">
@@ -61,7 +61,7 @@
     @if (a.publico && a.token) {
       <p>Comparte este enlace en tu estado de WhatsApp, Facebook o en tu perfil de negocio:</p>
       <p class="enlace-publico"><a [href]="enlace(a.token)" target="_blank" rel="noopener">{{ enlace(a.token) }}</a></p>
-      <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(enlace(a.token))">📋 Copiar enlace</button>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="copiar(enlace(a.token))"><app-icono n="copy" /> Copiar enlace</button>
       @if (auth.tienePermiso('configuracion.editar')) {
         <button class="btn btn-secondary btn-sm" type="button" (click)="guardar({ nuevo_enlace: true })">Cambiar enlace (el anterior deja de servir)</button>
       }
@@ -73,7 +73,7 @@
       <p class="tenue">Contestar solo en WhatsApp: {{ a.whatsapp ? 'encendido' : 'apagado' }}.</p>
     }
     @if (!a.whatsapp_disponible) {
-      <p class="ayuda">Primero vincula el WhatsApp del taller con código QR en <a routerLink="/configuracion">Configuración → WhatsApp: envío directo → Evolution API</a> y actívalo.</p>
+      <p class="ayuda">Primero vincula el WhatsApp del taller con código QR en <a routerLink="/ajustes/general">Configuración → WhatsApp: envío directo → Evolution API</a> y actívalo.</p>
     } @else {
       <p class="ayuda">Solo contesta cuando el cliente pregunta por una pieza (por ejemplo "¿tienen pantalla de moto g54?"). Si no manda el modelo se lo pide, y con su siguiente mensaje le dice si hay. Lo demás lo sigues contestando tú. No contesta en grupos ni más de 20 veces por hora al mismo número.</p>
     }

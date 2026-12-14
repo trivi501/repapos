@@ -69,6 +69,8 @@ class PanelController extends Controller
             'cobrado' => $this->porDia($calendario, $cobrado),
             'salidas' => $this->porDia($calendario, $salidas),
             'total_cobrado' => round((float) $cobrado->sum(), 2),
+            // el mismo número de días justo antes, para comparar
+            'anterior_cobrado' => round((float) Pago::where('fecha', '>=', $desde->copy()->subDays($calendario->count()))->where('fecha', '<', $desde)->sum('monto'), 2),
             'total_salidas' => round((float) $salidas->sum(), 2),
             'metodos' => $metodos,
         ];
@@ -89,6 +91,8 @@ class PanelController extends Controller
             'importes' => $this->porDia($calendario, $porDia),
             'total' => round((float) $porDia->sum(), 2),
             'numero' => $ventas()->count(),
+            'anterior_total' => round((float) Venta::where('estatus', '!=', Venta::CANCELADA)
+                ->where('created_at', '>=', $desde->copy()->subDays($calendario->count()))->where('created_at', '<', $desde)->selectRaw('COALESCE(SUM(total - devuelto), 0) as t')->value('t'), 2),
             'productos' => $productos,
         ];
     }
@@ -106,6 +110,15 @@ class PanelController extends Controller
             'abiertas' => (int) $abiertas->sum(),
             'recibidas' => OrdenReparacion::where('fecha_recepcion', '>=', $desde)->where('fecha_recepcion', '<', $hasta)->count(),
             'entregadas' => OrdenReparacion::where('fecha_entrega_real', '>=', $desde)->where('fecha_entrega_real', '<', $hasta)->count(),
+            // listas y esperando al cliente: las más viejas primero
+            'por_entregar' => OrdenReparacion::abiertas()->where('estado', OrdenReparacion::LISTO)
+                ->with(['cliente:id,nombre,apellido', 'equipo:id,marca,modelo,tipo'])
+                ->orderBy('terminado_at')->orderBy('id')->limit(6)->get()
+                ->map(fn (OrdenReparacion $o) => [
+                    'id' => $o->id, 'folio' => $o->folio, 'cliente' => $o->cliente?->nombre_completo,
+                    'equipo' => $o->equipo?->nombre, 'saldo' => $o->saldo,
+                    'desde' => ($o->terminado_at ?? $o->updated_at)?->toDateString(),
+                ]),
         ];
     }
 
@@ -123,6 +136,13 @@ class PanelController extends Controller
             'en_taller' => (int) ($pendientes[Telefono::EN_TALLER] ?? 0),
             'listos' => (int) ($pendientes[Telefono::LISTO] ?? 0),
             'no_quedaron' => (int) ($pendientes[Telefono::NO_QUEDO] ?? 0),
+            // listos sin entregar: los más viejos primero
+            'por_entregar' => Telefono::where('entregado', false)->where('resultado', Telefono::LISTO)
+                ->with('locatario:id,nombre')->orderBy('fecha_recibido')->orderBy('id')->limit(6)->get()
+                ->map(fn (Telefono $t) => [
+                    'id' => $t->id, 'modelo' => $t->modelo, 'locatario' => $t->locatario?->nombre,
+                    'saldo' => $t->saldo, 'desde' => $t->fecha_recibido?->toDateString(),
+                ]),
         ];
     }
 

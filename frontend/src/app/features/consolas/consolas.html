@@ -1,7 +1,7 @@
 <div class="encabezado">
   <h1>Recepción de consolas</h1>
   @if (auth.tienePermiso('consolas.editar')) {
-    <button class="btn btn-secondary btn-sm" type="button" (click)="verPie = !verPie">⚙️ Pie de la nota</button>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="verPie = !verPie"><app-icono n="settings" /> Pie de la nota</button>
   }
 </div>
 
@@ -20,12 +20,12 @@
   <div class="card contenido separado-abajo recien">
     <span><strong>Folio {{ folio(r) }}</strong> · {{ r.cliente }} · {{ r.modelo_color }}</span>
     <span class="acciones-fila">
-      <button class="btn btn-primary" type="button" (click)="pdf(r)">🖨️ Ver / imprimir nota</button>
-      <a class="btn btn-whatsapp" [href]="r.whatsapp" target="_blank" rel="noopener">📲 Mandar nota por WhatsApp</a>
+      <button class="btn btn-primary" type="button" (click)="pdf(r)"><app-icono n="printer" /> Ver / imprimir nota</button>
+      <a class="btn btn-whatsapp" [href]="r.whatsapp" target="_blank" rel="noopener"><app-icono n="brand-whatsapp" /> Mandar nota por WhatsApp</a>
       @if (r.firmado_at) {
-        <span>✅ Firmó {{ r.firma_nombre }}</span>
+        <span><app-icono n="circle-check" /> Firmó {{ r.firma_nombre }}</span>
       } @else {
-        <a class="btn btn-secondary" [href]="r.firma" target="_blank" rel="noopener">✍️ Firmar aquí</a>
+        <a class="btn btn-secondary" [href]="r.firma" target="_blank" rel="noopener"><app-icono n="signature" /> Firmar aquí</a>
       }
       <button class="btn btn-secondary" type="button" (click)="recien.set(null)">Cerrar</button>
     </span>
@@ -147,7 +147,7 @@
           <td>
             {{ r.cliente }}@if (r.telefono) {<div class="tenue">{{ r.telefono }}</div>}
             @if (r.firmado_at) {
-              <div class="tenue" [title]="'Firmó ' + r.firma_nombre">✍️ Firmado</div>
+              <div class="tenue" [title]="'Firmó ' + r.firma_nombre"><app-icono n="signature" /> Firmado</div>
             }
           </td>
           <td>{{ r.modelo_color }}@if (r.serie) {<div class="tenue">Serie {{ r.serie }}</div>}</td>
@@ -155,16 +155,16 @@
           <td class="der">{{ r.monto | dinero }}@if (r.resta > 0 && +r.anticipo > 0) {<div class="tenue">Resta {{ r.resta | dinero }}</div>}</td>
           <td class="sin-salto">
             @if (r.entregado_at) {
-              ✅ {{ r.entregado_at | fecha }}
+              <app-icono n="circle-check" /> {{ r.entregado_at | fecha }}
             } @else if (r.fecha_entrega) {
               {{ r.fecha_entrega | fecha }}
             }
           </td>
           <td class="sin-salto">
-            <button class="btn btn-secondary btn-sm" (click)="pdf(r)" title="Ver o imprimir la nota">🖨️ Nota</button>
-            <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp" target="_blank" rel="noopener" title="Mandar la nota al WhatsApp del cliente">📲 WhatsApp</a>
+            <button class="btn btn-secondary btn-sm" (click)="pdf(r)" title="Ver o imprimir la nota"><app-icono n="printer" /> Nota</button>
+            <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp" target="_blank" rel="noopener" title="Mandar la nota al WhatsApp del cliente"><app-icono n="brand-whatsapp" /> WhatsApp</a>
             @if (!r.firmado_at) {
-              <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado">✍️ Pedir firma</a>
+              <a class="btn btn-whatsapp btn-sm" [href]="r.whatsapp_firma" target="_blank" rel="noopener" title="Le manda al cliente el enlace para firmar de enterado"><app-icono n="signature" /> Pedir firma</a>
               <a class="btn btn-secondary btn-sm" [href]="r.firma" target="_blank" rel="noopener" title="El cliente firma aquí en el mostrador">Firmar aquí</a>
             } @else if (auth.tienePermiso('consolas.editar')) {
               <button class="btn btn-secondary btn-sm" (click)="quitarFirma(r)">Quitar firma</button>

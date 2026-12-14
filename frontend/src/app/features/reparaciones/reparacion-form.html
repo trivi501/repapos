@@ -26,11 +26,11 @@
         } @else {
           <div class="segmentado">
             <button type="button" [class.activo]="modoCliente() === 'registrado'" (click)="cambiarModoCliente('registrado')">
-              👤 Cliente registrado
+              <app-icono n="user" /> Cliente registrado
             </button>
             @if (authService.tienePermiso('clientes.crear')) {
               <button type="button" [class.activo]="modoCliente() === 'nuevo'" (click)="cambiarModoCliente('nuevo')">
-                ➕ Registrar nuevo cliente
+                <app-icono n="plus" /> Registrar nuevo cliente
               </button>
             }
           </div>
@@ -89,11 +89,11 @@
               [disabled]="modoCliente() === 'nuevo'"
               (click)="cambiarModoEquipo('previo')"
             >
-              📱 Equipo previo del cliente
+              <app-icono n="device-mobile" /> Equipo previo del cliente
             </button>
             @if (authService.tienePermiso('equipos.crear')) {
               <button type="button" [class.activo]="modoEquipo() === 'nuevo'" (click)="cambiarModoEquipo('nuevo')">
-                ➕ Nuevo dispositivo / manual
+                <app-icono n="plus" /> Nuevo dispositivo / manual
               </button>
             }
           </div>
@@ -207,7 +207,7 @@
                   }
                 </fieldset>
               }
-              <button type="button" class="btn btn-secondary" (click)="agregarOtro()">➕ Agregar otro teléfono a esta orden</button>
+              <button type="button" class="btn btn-secondary" (click)="agregarOtro()"><app-icono n="plus" /> Agregar otro teléfono a esta orden</button>
               @if (otros.length) {
                 <p class="sub">Cada teléfono queda con su folio, su falla, su precio y su estatus, pero van en el mismo ticket y se cobran juntos.</p>
               }
@@ -252,7 +252,7 @@
           <div class="panel-desbloqueo">
             <div class="panel-desbloqueo-header">
               <div class="panel-desbloqueo-titulo">
-                <span class="icono-candado" aria-hidden="true">🔒</span>
+                <span class="icono-candado" aria-hidden="true"><app-icono n="lock" /></span>
                 <div>
                   <strong>Método de desbloqueo del dispositivo</strong>
                   <span class="sub">Trazar patrón, PIN o contraseña para pruebas técnicas</span>
@@ -267,7 +267,7 @@
                     [class.activo]="formulario.controls.bloqueo_tipo.value === metodo.valor"
                     (click)="cambiarMetodo(metodo.valor)"
                   >
-                    <span aria-hidden="true">{{ metodo.icono }}</span> {{ metodo.etiqueta }}
+                    <app-icono [n]="metodo.icono" /> {{ metodo.etiqueta }}
                   </button>
                 }
               </div>
@@ -333,7 +333,7 @@
         <div class="fallas">
           @for (falla of fallasComunes(); track falla.texto) {
             <button type="button" class="falla" (click)="agregarFalla(falla.texto)">
-              <span class="falla-icono">{{ falla.icono }}</span>
+              <app-icono class="falla-icono" [n]="falla.icono" />
               {{ falla.texto }}
             </button>
           }
@@ -661,7 +661,7 @@
       <section class="card seccion">
         <header class="seccion-header">
           <h2 class="marcador">Costos y ganancia</h2>
-          <span class="sub">🔒 Solo lo ve el dueño. No sale en el comprobante del cliente.</span>
+          <span class="sub"><app-icono n="lock" /> Solo lo ve el dueño. No sale en el comprobante del cliente.</span>
         </header>
         <div class="seccion-body">
           <div class="grid-2">

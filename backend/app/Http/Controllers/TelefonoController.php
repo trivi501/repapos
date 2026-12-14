@@ -83,9 +83,10 @@ class TelefonoController extends Controller
             SUM(CASE WHEN entregado = 0 AND resultado = ? THEN 1 ELSE 0 END) as no_quedaron,
             SUM(CASE WHEN resultado <> ? THEN total ELSE 0 END) as total,
             SUM(pagado) as cobrado,
-            SUM(CASE WHEN resultado <> ? AND total > pagado THEN total - pagado ELSE 0 END) as por_cobrar,
+            SUM(CASE WHEN resultado = 'LISTO' AND entregado = 1 AND total > pagado THEN total - pagado ELSE 0 END) as por_cobrar,
+            SUM(CASE WHEN resultado = 'LISTO' AND total > pagado THEN total - pagado ELSE 0 END) as deuda_total,
             COALESCE(SUM(costo), 0) as gasto
-        ", [$noQuedo, $noQuedo, $noQuedo])->first();
+        ", [$noQuedo, $noQuedo])->first();
         // gasto y ganancia solo para el dueño
         if ($r->user()->can('ordenes.ver_costos')) {
             $resumen->ganancia = round((float) $resumen->total - (float) $resumen->gasto, 2);

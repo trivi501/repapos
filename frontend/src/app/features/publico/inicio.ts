@@ -59,6 +59,12 @@ export class Inicio implements OnInit {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  /** El número como se lee en México: 492 264 2225 (sin la lada del país). */
+  numeroVisible(): string {
+    const n = (this.p()?.whatsapp ?? '').replace(/\D/g, '').slice(-10);
+    return n.length === 10 ? `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}` : n;
+  }
+
   contacto(): string {
     const p = this.p();
     return `https://wa.me/${(p?.whatsapp ?? '').replace(/\D/g, '')}?text=${encodeURIComponent('Hola, quiero información de ' + p?.producto)}`;

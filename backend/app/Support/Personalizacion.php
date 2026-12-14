@@ -111,8 +111,17 @@ class Personalizacion
     ];
 
     /** Letras que trae dompdf (con acentos y ñ). "auto": la que trae cada documento. */
-    /** Moderno: el diseño nuevo (franjas de color, tarjetas). Clásico: el de antes. */
-    public const DISENOS = ['moderno' => 'Moderno', 'clasico' => 'Clásico (el de antes)'];
+    /**
+     * Los 5 diseños de PDF. Moderno: franja de color y tarjetas. Clásico: el de antes.
+     * Etiqueta y Ahorro de tinta: variantes del moderno (pdf/partes/variante). Doble copia: el moderno dos veces en una hoja.
+     */
+    public const DISENOS = [
+        'moderno' => 'Moderno: franja de color y tarjetas',
+        'etiqueta' => 'Etiqueta: folio en etiqueta y líneas finas',
+        'tinta' => 'Ahorro de tinta: blanco y negro, sin fondos',
+        'doble' => 'Doble copia: cliente y taller en una hoja',
+        'clasico' => 'Clásico (el de antes)',
+    ];
 
     public const LETRAS = ['auto' => 'La de siempre', 'sans' => 'Moderna (sin remates)', 'serif' => 'Clásica (con remates)', 'mono' => 'Máquina de escribir'];
 
@@ -422,8 +431,9 @@ class Personalizacion
             'k' => $doc['tamano'] / 100,
             'margen' => ['angosto' => 0.6, 'normal' => 1, 'amplio' => 1.5][$doc['margen']],
             'logo' => ['chico' => 0.7, 'mediano' => 1, 'grande' => 1.5, 'muy_grande' => 2][$doc['logo_tam']],
-            'suave' => static::tinte($doc['color'], 0.9),
-            'medio' => static::tinte($doc['color'], 0.75),
+            // ahorro de tinta: sin fondos de color
+            'suave' => $doc['diseno'] === 'tinta' ? '#ffffff' : static::tinte($doc['color'], 0.9),
+            'medio' => $doc['diseno'] === 'tinta' ? '#6b7280' : static::tinte($doc['color'], 0.75),
         ];
     }
 

@@ -4,7 +4,7 @@
     <a class="btn btn-primary" routerLink="/inventario/nuevo">+ Producto</a>
   }
   @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
-    <a class="btn btn-secondary" routerLink="/autocontestador">🤖 ¿Hay pieza?</a>
+    <a class="btn btn-secondary" routerLink="/autocontestador"><app-icono n="robot" /> ¿Hay pieza?</a>
   }
 </div>
 
@@ -60,9 +60,9 @@
     <span>Productos: {{ d.productos.length }}</span>
     <span>Valor del inventario (a costo): {{ d.valor | dinero }}</span>
     @if (d.bajos) {
-      <span class="resaltado">⚠ {{ d.bajos }} con existencia baja</span>
-      <button class="btn btn-secondary btn-sm" type="button" (click)="exportarResurtir()">📊 Excel para resurtir</button>
-      <button class="btn btn-whatsapp btn-sm" type="button" (click)="abrirResurtir()">📲 Mandar lista por WhatsApp</button>
+      <span class="resaltado"><app-icono n="alert-triangle" /> {{ d.bajos }} con existencia baja</span>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="exportarResurtir()"><app-icono n="table-export" /> Excel para resurtir</button>
+      <button class="btn btn-whatsapp btn-sm" type="button" (click)="abrirResurtir()"><app-icono n="brand-whatsapp" /> Mandar lista por WhatsApp</button>
     }
   </div>
 
@@ -85,7 +85,7 @@
             <td class="sin-salto">
               <div class="iconos">
                 @if (auth.tienePermiso('inventario.editar')) {
-                  <a class="icono-btn" [routerLink]="['/inventario', p.id, 'editar']" title="Editar" aria-label="Editar">✏️</a>
+                  <a class="icono-btn" [routerLink]="['/inventario', p.id, 'editar']" title="Editar" aria-label="Editar"><app-icono n="pencil" /></a>
                 }
                 <button class="icono-btn" (click)="abrirMenu($event, p)" title="Movimientos" aria-label="Movimientos">⋮</button>
               </div>
@@ -140,7 +140,7 @@
   <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? resurtir.set(null) : null">
     <div class="modal modal-vista-wa" role="dialog" aria-modal="true" aria-labelledby="titulo-resurtir" (keydown.escape)="resurtir.set(null)">
       <div class="modal-header">
-        <h2 id="titulo-resurtir">📲 Lista para resurtir</h2>
+        <h2 id="titulo-resurtir"><app-icono n="brand-whatsapp" /> Lista para resurtir</h2>
         <button class="btn btn-secondary" type="button" (click)="resurtir.set(null)" aria-label="Cerrar">✕</button>
       </div>
       <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para tener el doble del mínimo; puedes cambiar el mensaje antes de mandarlo. Costo estimado: {{ r.costo | dinero }}.</p>
@@ -154,8 +154,8 @@
         <input id="numero-resurtir" type="tel" placeholder="Vacío = eliges el contacto al abrir WhatsApp" [(ngModel)]="r.numero" />
       </div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" type="button" (click)="exportarResurtir()">📊 Excel</button>
-        <a class="btn btn-whatsapp" [href]="enlaceResurtir(r)" target="_blank" rel="noopener" (click)="resurtir.set(null)">📲 Enviar por WhatsApp</a>
+        <button class="btn btn-secondary" type="button" (click)="exportarResurtir()"><app-icono n="table-export" /> Excel</button>
+        <a class="btn btn-whatsapp" [href]="enlaceResurtir(r)" target="_blank" rel="noopener" (click)="resurtir.set(null)"><app-icono n="brand-whatsapp" /> Enviar por WhatsApp</a>
       </div>
     </div>
   </div>

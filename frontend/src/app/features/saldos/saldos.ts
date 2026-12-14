@@ -9,6 +9,7 @@ import { DineroPipe, Estatus, FechaPipe, dinero } from '../../shared/ui';
 import { DialogoService } from '../../core/services/dialogo.service';
 
 import { Elegido, Movimiento, textoPlan } from './saldo-plan';
+import { AppIcono } from '../../shared/icono';
 
 interface Datos {
   lista: { id: number; nombre: string; a_favor: number }[];
@@ -19,7 +20,7 @@ interface Datos {
 
 @Component({
   selector: 'app-saldos',
-  imports: [TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus],
+  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus],
   templateUrl: './saldos.html',
 })
 export class Saldos implements OnInit {

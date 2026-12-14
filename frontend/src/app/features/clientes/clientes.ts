@@ -1,5 +1,7 @@
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ClienteService } from '../../core/services/cliente.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -38,8 +40,12 @@ export class Clientes implements OnInit {
     notas: [''],
   });
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly destruir = inject(DestroyRef);
+
   ngOnInit(): void {
-    this.cargar();
+    // ?q=texto llega del buscador de arriba
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((q) => this.buscar(q.get('q') ?? this.termino()));
   }
 
   cargar(): void {

@@ -7,6 +7,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { CampoExtra, Personalizacion, PersonalizacionService, TipoExtra } from '../../core/services/personalizacion.service';
+import { AppIcono } from '../../shared/icono';
 
 type Pestana = 'orden' | 'consola' | 'venta' | 'form_orden' | 'form_consola';
 
@@ -16,7 +17,7 @@ type Pestana = 'orden' | 'consola' | 'venta' | 'form_orden' | 'form_consola';
  */
 @Component({
   selector: 'app-personalizar',
-  imports: [FormsModule, RouterLink],
+  imports: [AppIcono, FormsModule, RouterLink],
   templateUrl: './personalizar.html',
   styles: `
     .pestanas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
@@ -54,11 +55,11 @@ export class Personalizar implements OnInit, OnDestroy {
   private urlMuestra: string | null = null;
 
   readonly pestanas: { clave: Pestana; texto: string }[] = [
-    { clave: 'orden', texto: '📄 Nota de reparación' },
-    { clave: 'consola', texto: '🎮 Nota de consolas' },
-    { clave: 'venta', texto: '🧾 Ticket de venta' },
-    { clave: 'form_orden', texto: '📝 Formulario de reparación' },
-    { clave: 'form_consola', texto: '📝 Formulario de consolas' },
+    { clave: 'orden', texto: 'Nota de reparación' },
+    { clave: 'consola', texto: 'Nota de consolas' },
+    { clave: 'venta', texto: 'Ticket de venta' },
+    { clave: 'form_orden', texto: 'Formulario de reparación' },
+    { clave: 'form_consola', texto: 'Formulario de consolas' },
   ];
 
   get puedeEditar(): boolean {

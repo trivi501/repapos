@@ -10,6 +10,7 @@ import { PlantillaServicio, PlantillasServicio } from '../../shared/plantillas-s
 import type { Telefono } from './telefonos';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { AppIcono } from '../../shared/icono';
 
 const ULTIMO_LOCATARIO = 'taller_ultimo_locatario';
 
@@ -23,7 +24,7 @@ function vacio(locatario = '') {
 /** Alta y edición de un teléfono de locatario, en una ventana sobre la lista. */
 @Component({
   selector: 'app-telefono-form',
-  imports: [FormsModule, DineroPipe, FechaPipe, DetectarUsb, PlantillasServicio],
+  imports: [AppIcono, FormsModule, DineroPipe, FechaPipe, DetectarUsb, PlantillasServicio],
   templateUrl: './telefono-form.html',
   host: { '(document:keydown.escape)': 'alEscape($event)' },
   styles: `

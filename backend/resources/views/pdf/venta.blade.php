@@ -29,6 +29,7 @@
         .cancelada { border: 2px solid #b91c1c; color: #b91c1c; border-radius: 5px; text-align: center; font-weight: bold; padding: 2px; margin: 4px 0; }
         .caja { border: 1px solid #000; border-radius: 5px; padding: 3px 5px; margin-top: 4px; }
         .pie { border-top: 1.5px solid {{ $c }}; margin-top: 7px; padding-top: 4px; text-align: center; }
+        @include('pdf.partes.variante', ['pieza' => 'ticket'])
     </style>
 </head>
 <body>

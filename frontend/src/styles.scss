@@ -1,75 +1,117 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap');
 
-/* Tema claro (por defecto) */
+/*
+ * Estilo "Etiqueta": papel blanco, tinta índigo y cada estado con el color de su etiqueta de reparación.
+ * Tema claro (por defecto)
+ */
 :root {
-  --color-bg: #f2f4f8;
+  --color-bg: #f1f2f6;
   --color-surface: #ffffff;
   --color-surface-2: #ffffff;
-  --color-surface-hover: #f6f7fb;
-  --color-border: #e2e6ee;
-  --color-text: #1c2333;
-  --color-text-muted: #6b7280;
-  --color-primary: #0f9d8a;
-  --color-primary-dark: #0c8272;
-  --color-accent: #0891b2;
-  --color-danger: #dc2626;
-  --color-success: #16a34a;
-  --color-warning: #d97706;
-  --color-focus-ring: rgba(15, 157, 138, 0.18);
-  --tint-primary: #e0f7f4;
-  --tint-danger: #fef2f2;
-  --tint-danger-strong: #fee2e2;
-  --tint-danger-border: #fecaca;
-  --tint-success: #f0fdf4;
-  --tint-success-strong: #dcfce7;
-  --tint-success-border: #bbf7d0;
-  --tint-warning: #fef3c7;
-  --tint-neutral: #eef1f8;
-  --overlay: rgba(15, 23, 42, 0.45);
-  --sidebar-bg: #111a3d;
-  --sidebar-border: transparent;
-  --sidebar-text: #c4cbe6;
-  --login-glow: #e0f7f4;
-  --sidebar-width: 250px;
+  --color-surface-hover: #f5f6fa;
+  --color-border: #dfe2ea;
+  --color-border-strong: #c5c9d6;
+  --color-text: #1a1d3b;
+  --color-text-muted: #5e6378;
+  --color-primary: #2b2f80;
+  --color-primary-dark: #20236a;
+  --color-accent: #3b44b8;
+  --color-danger: #b4322a;
+  --color-success: #1e7a45;
+  --color-warning: #a86400;
+  --color-focus-ring: rgba(59, 68, 184, 0.22);
+  --tint-primary: #e9eaf8;
+  --tint-danger: #fdf1ef;
+  --tint-danger-strong: #fbe1de;
+  --tint-danger-border: #f2c2bc;
+  --tint-success: #eef8f2;
+  --tint-success-strong: #dcf2e3;
+  --tint-success-border: #b5dfc4;
+  --tint-warning: #fff1cc;
+  --tint-neutral: #eceef3;
+  /* Etiquetas de estado: fondo / texto */
+  --tag-amarillo: #fff1cc;
+  --tag-amarillo-t: #7a4e00;
+  --tag-verde: #dcf2e3;
+  --tag-verde-t: #17603a;
+  --tag-rojo: #fbe1de;
+  --tag-rojo-t: #9b2c22;
+  --tag-azul: #e2ecfb;
+  --tag-azul-t: #1d4f8c;
+  --tag-indigo: #e9eaf8;
+  --tag-indigo-t: #2b2f80;
+  --tag-gris: #eceef3;
+  --tag-gris-t: #4a5060;
+  --overlay: rgba(26, 29, 59, 0.5);
+  --banda: #2b2f80;
+  --banda-texto: #ffffff;
+  --banda-suave: rgba(255, 255, 255, 0.14);
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #dfe2ea;
+  --sidebar-text: #3e4360;
+  --login-glow: #e9eaf8;
+  --sidebar-width: 248px;
   /* Gráficas: validadas contra la superficie de cada tema (daltonismo y contraste) */
   --serie-1: #2a78d6;
   --serie-2: #eb6834;
   --radius: 10px;
-  --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --radius-sm: 6px;
+  --shadow: 0 1px 0 rgba(26, 29, 59, 0.04);
+  --shadow-flotante: 0 12px 32px rgba(26, 29, 59, 0.16), 0 2px 6px rgba(26, 29, 59, 0.08);
+  --letra: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 
 /* Tema oscuro (opcional, se activa desde el selector de tema) */
 :root[data-theme='dark'] {
-  --color-bg: #080b12;
-  --color-surface: #11161f;
-  --color-surface-2: #0c111a;
-  --color-surface-hover: #161d29;
-  --color-border: #1f2937;
-  --color-text: #e8ecf3;
-  --color-text-muted: #8a94a7;
-  --color-accent: #22d3ee;
-  --color-danger: #f87171;
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
-  --color-focus-ring: rgba(34, 211, 238, 0.15);
-  --tint-primary: rgba(34, 211, 238, 0.12);
-  --tint-danger: rgba(248, 113, 113, 0.1);
-  --tint-danger-strong: rgba(248, 113, 113, 0.15);
-  --tint-danger-border: rgba(248, 113, 113, 0.35);
-  --tint-success: rgba(52, 211, 153, 0.1);
-  --tint-success-strong: rgba(52, 211, 153, 0.15);
-  --tint-success-border: rgba(52, 211, 153, 0.35);
-  --tint-warning: rgba(251, 191, 36, 0.15);
-  --tint-neutral: #1b2433;
+  --color-bg: #0e1024;
+  --color-surface: #161935;
+  --color-surface-2: #12142c;
+  --color-surface-hover: #1d2142;
+  --color-border: #2a2e52;
+  --color-border-strong: #3b4070;
+  --color-text: #e7e9f5;
+  --color-text-muted: #9a9fbd;
+  --color-primary: #5960d8;
+  --color-primary-dark: #4a51c4;
+  --color-accent: #a5aaf7;
+  --color-danger: #f28b82;
+  --color-success: #5fd08e;
+  --color-warning: #f2c15c;
+  --color-focus-ring: rgba(165, 170, 247, 0.25);
+  --tint-primary: rgba(165, 170, 247, 0.14);
+  --tint-danger: rgba(242, 139, 130, 0.1);
+  --tint-danger-strong: rgba(242, 139, 130, 0.16);
+  --tint-danger-border: rgba(242, 139, 130, 0.35);
+  --tint-success: rgba(95, 208, 142, 0.1);
+  --tint-success-strong: rgba(95, 208, 142, 0.16);
+  --tint-success-border: rgba(95, 208, 142, 0.35);
+  --tint-warning: rgba(242, 193, 92, 0.16);
+  --tint-neutral: #1f2345;
+  --tag-amarillo: rgba(242, 193, 92, 0.16);
+  --tag-amarillo-t: #f2c15c;
+  --tag-verde: rgba(95, 208, 142, 0.15);
+  --tag-verde-t: #6fd99b;
+  --tag-rojo: rgba(242, 139, 130, 0.16);
+  --tag-rojo-t: #f5a199;
+  --tag-azul: rgba(120, 170, 240, 0.16);
+  --tag-azul-t: #9cc2f5;
+  --tag-indigo: rgba(165, 170, 247, 0.16);
+  --tag-indigo-t: #bcc0fa;
+  --tag-gris: #22264a;
+  --tag-gris-t: #b3b7cf;
   --overlay: rgba(0, 0, 0, 0.65);
-  --sidebar-bg: #0a0e16;
-  --sidebar-border: var(--color-border);
-  --sidebar-text: #8a94a7;
-  --login-glow: #10303a;
+  --banda: #1b1e45;
+  --banda-texto: #e7e9f5;
+  --banda-suave: rgba(255, 255, 255, 0.08);
+  --sidebar-bg: #12142c;
+  --sidebar-border: #2a2e52;
+  --sidebar-text: #b3b7cf;
+  --login-glow: #1d2142;
   --serie-1: #3987e5;
   --serie-2: #d95926;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow: none;
+  --shadow-flotante: 0 12px 32px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 
@@ -84,21 +126,52 @@ body {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--letra);
+  font-size: 15px;
+  line-height: 1.45;
   background: var(--color-bg);
   color: var(--color-text);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Los títulos van un poco anchos, como el rótulo impreso de una etiqueta */
 h1,
 h2,
 h3 {
   margin: 0 0 0.5rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a.btn:hover,
+a.sidebar-link:hover,
+a.menu-item:hover,
+a.icono-btn:hover {
   text-decoration: none;
 }
 
@@ -106,15 +179,35 @@ button {
   font-family: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.icono {
+  display: inline-flex;
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.55rem 1rem;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -130,12 +223,13 @@ button {
 
 .btn-secondary {
   background: var(--color-surface);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
   color: var(--color-text);
 }
 
 .btn-secondary:hover {
   background: var(--color-surface-hover);
+  border-color: var(--color-text-muted);
 }
 
 .btn-danger {
@@ -149,7 +243,7 @@ button {
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -169,17 +263,17 @@ button {
 
 .form-field label {
   font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .form-field input,
 .form-field select,
 .form-field textarea {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   padding: 0.6rem 0.75rem;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-family: inherit;
   background: var(--color-surface-2);
   color: var(--color-text);
@@ -189,7 +283,7 @@ button {
 .form-field select:focus,
 .form-field textarea:focus {
   outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
@@ -206,58 +300,91 @@ table {
 
 thead th {
   text-align: left;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--color-text-muted);
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
+  background: var(--color-surface-hover);
   border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
 }
 
 tbody td {
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 tbody tr:hover {
   background: var(--color-surface-hover);
 }
 
+/*
+ * Etiqueta de estado: el rasgo propio del sistema. Esquina recortada y perforación,
+ * como la etiqueta que se le cuelga al equipo en el taller.
+ */
 .badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background: var(--tint-neutral);
-  color: var(--color-text-muted);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem 0.22rem 1.2rem;
+  border-radius: 3px 5px 5px 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--tag-gris);
+  color: var(--tag-gris-t);
+  clip-path: polygon(0.45rem 0, 100% 0, 100% 100%, 0.45rem 100%, 0 50%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0.55rem;
+    top: 50%;
+    width: 0.32rem;
+    height: 0.32rem;
+    margin-top: -0.16rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px currentColor;
+    opacity: 0.9;
+  }
 }
 
 .badge-primary {
-  background: var(--tint-primary);
-  color: var(--color-accent);
+  background: var(--tag-azul);
+  color: var(--tag-azul-t);
 }
 
 .badge-success {
-  background: var(--tint-success-strong);
-  color: var(--color-success);
+  background: var(--tag-verde);
+  color: var(--tag-verde-t);
 }
 
 .badge-warning {
-  background: var(--tint-warning);
-  color: var(--color-warning);
+  background: var(--tag-amarillo);
+  color: var(--tag-amarillo-t);
 }
 
 .badge-danger {
-  background: var(--tint-danger-strong);
-  color: var(--color-danger);
+  background: var(--tag-rojo);
+  color: var(--tag-rojo-t);
+}
+
+.badge-indigo {
+  background: var(--tag-indigo);
+  color: var(--tag-indigo-t);
 }
 
 .alert {
   padding: 0.7rem 1rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
   margin-bottom: 1rem;
 }
 
@@ -287,11 +414,12 @@ tbody tr:hover {
 
 .modal {
   background: var(--color-surface);
-  border-radius: 12px;
+  border-radius: var(--radius);
+  border-top: 4px solid var(--color-primary);
   width: 100%;
   max-width: 560px;
   padding: 1.5rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-flotante);
 }
 
 .modal-wide {
@@ -322,8 +450,8 @@ tbody tr:hover {
 }
 
 .search-input {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   padding: 0.55rem 0.9rem;
   font-size: 0.9rem;
   min-width: 240px;
@@ -497,14 +625,15 @@ tr.fila-actual td {
   gap: 0.25rem 1.5rem;
   padding: 0.5rem 1rem;
   margin-bottom: 0.75rem;
-  border-radius: 8px;
-  background: var(--sidebar-bg);
-  color: #fff;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
   font-size: 0.85rem;
   font-weight: 600;
 
   .resaltado {
-    color: #fca5a5;
+    color: var(--color-danger);
   }
 
   &.compacta {
@@ -1295,7 +1424,7 @@ input.input-corto,
 }
 
 .venta-hero {
-  background: var(--sidebar-bg);
+  background: var(--banda);
   color: #fff;
   padding-bottom: 3.5rem;
 }
@@ -1627,7 +1756,7 @@ app-grafica-barras {
   font-size: 0.9rem;
 
   a:not(.btn) {
-    color: var(--sidebar-text);
+    color: #c9cbe8;
   }
 
   a:not(.btn):hover {
@@ -1652,13 +1781,13 @@ app-grafica-barras {
 .venta-sub {
   margin: 1.1rem 0 1.75rem;
   font-size: 1.1rem;
-  color: var(--sidebar-text);
+  color: #c9cbe8;
 }
 
 .venta-nota {
   margin-top: 0.75rem;
   font-size: 0.85rem;
-  color: var(--sidebar-text);
+  color: #c9cbe8;
 }
 
 .venta-muestra {
@@ -1751,8 +1880,8 @@ app-grafica-barras {
 
 .venta-pie {
   padding: 1.25rem 0;
-  background: var(--sidebar-bg);
-  color: var(--sidebar-text);
+  background: var(--banda);
+  color: #c9cbe8;
   font-size: 0.85rem;
 
   a {
@@ -2115,3 +2244,49 @@ app-grafica-barras {
 
 /* firma de enterado del cliente (fondo blanco también en tema oscuro) */
 .firma-cliente { display: block; max-width: 220px; max-height: 80px; background: #fff; border-radius: var(--radius); padding: 0.2rem; margin: 0.25rem 0; }
+
+/* ---- Ajustes: pestañas de las secciones */
+.pestanas-ajustes {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.85rem;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--color-text);
+      text-decoration: none;
+    }
+
+    &.activa {
+      color: var(--tag-indigo-t);
+      border-bottom-color: var(--color-primary);
+    }
+  }
+}
+
+/* dentro de Ajustes el título lo pone la pestaña: el h1 de cada sección baja de tamaño */
+.ajustes-contenido > * > h1:first-child,
+.ajustes-contenido > * > .encabezado h1,
+.ajustes-contenido > * > .contenido > h1:first-child {
+  font-size: 1.2rem;
+}
+
+.venta-whatsapp {
+  color: #8ff0b4;
+  font-weight: 700;
+  white-space: nowrap;
+}

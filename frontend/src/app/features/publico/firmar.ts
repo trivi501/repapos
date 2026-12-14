@@ -3,6 +3,7 @@ import { AfterViewChecked, Component, ElementRef, OnInit, inject, signal, viewCh
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { AppIcono } from '../../shared/icono';
 
 interface Nota {
   tipo: 'orden' | 'consola';
@@ -23,7 +24,7 @@ interface Nota {
  */
 @Component({
   selector: 'app-firmar',
-  imports: [FormsModule],
+  imports: [AppIcono, FormsModule],
   template: `
     <main class="consulta-publica">
       @if (noExiste()) {
@@ -45,7 +46,7 @@ interface Nota {
               <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd>
             }
           </dl>
-          <p><a [href]="n.pdf" target="_blank" rel="noopener">📄 Ver la nota completa en PDF</a></p>
+          <p><a [href]="n.pdf" target="_blank" rel="noopener"><app-icono n="file-text" /> Ver la nota completa en PDF</a></p>
 
           @if (n.terminos) {
             <details class="terminos">
@@ -60,7 +61,7 @@ interface Nota {
 
           @if (n.firmado; as f) {
             <div class="firmado">
-              <strong>✅ Firmado de enterado</strong>
+              <strong><app-icono n="circle-check" /> Firmado de enterado</strong>
               <span class="tenue">{{ f.nombre }} · {{ f.fecha }}</span>
               @if (f.imagen) {
                 <img [src]="f.imagen" alt="Firma" />

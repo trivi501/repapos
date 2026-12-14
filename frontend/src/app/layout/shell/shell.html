@@ -1,81 +1,154 @@
 <div class="shell">
-  <aside class="sidebar" [class.abierta]="menuAbierto()">
-    <a class="sidebar-brand" [routerLink]="inicio()" [title]="taller()?.nombre">
+  <!-- banda de arriba: marca del taller, buscador, altas rápidas y el usuario -->
+  <header class="banda no-imprimir">
+    <button class="banda-boton boton-menu" type="button" (click)="menuAbierto.set(!menuAbierto())" [attr.aria-expanded]="menuAbierto()" aria-label="Abrir menú">
+      <app-icono n="menu-2" />
+    </button>
+
+    <a class="banda-marca" [routerLink]="inicio()" [title]="taller()?.nombre">
       @if (taller()?.logo_url; as logo) {
-        <img class="sidebar-logo-img" [src]="logo" alt="" />
+        <img class="banda-logo" [src]="logo" alt="" />
       } @else {
         <app-logo fondo="oscuro" tamano="sm" />
       }
-      <span class="sidebar-nombre">{{ taller()?.nombre }}</span>
+      <span class="banda-nombre">{{ taller()?.nombre }}</span>
     </a>
 
-    <nav class="sidebar-nav" (click)="menuAbierto.set(false)">
-      @for (grupo of menu(); track grupo.titulo) {
-        @if (grupo.titulo) {
-          <div class="sidebar-grupo">{{ grupo.titulo }}</div>
-        }
-        @for (item of grupo.items; track item.ruta) {
-          <a [routerLink]="item.ruta" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.ruta === '/ventas' }" class="sidebar-link">
-            <span class="sidebar-icon" aria-hidden="true">{{ item.icono }}</span>
-            {{ item.etiqueta }}
-          </a>
-        }
+    <div class="buscador-general" role="search">
+      <label class="sr-only" for="buscador-general">Buscar folio, cliente, IMEI o serie</label>
+      <app-icono n="search" class="buscador-lupa" />
+      <input
+        #campoBusqueda
+        id="buscador-general"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar folio, cliente, IMEI o serie"
+        role="combobox"
+        aria-controls="buscador-resultados"
+        [attr.aria-expanded]="opciones() !== null"
+        [attr.aria-activedescendant]="opciones()?.length ? 'hallazgo-' + elegida() : null"
+        (input)="escribir($any($event.target).value)"
+        (keydown)="teclaBusqueda($event)"
+        (focus)="escribir($any($event.target).value)"
+      />
+      <kbd class="buscador-atajo" aria-hidden="true">/</kbd>
+
+      @if (opciones(); as lista) {
+        <div class="buscador-resultados" id="buscador-resultados" role="listbox" aria-label="Resultados">
+          @for (o of lista; track o.grupo + o.id; let i = $index) {
+            @if (iniciaGrupo(i)) {
+              <div class="buscador-grupo" role="presentation">{{ o.grupo }}</div>
+            }
+            <button
+              type="button"
+              class="buscador-opcion"
+              role="option"
+              [id]="'hallazgo-' + i"
+              [attr.aria-selected]="i === elegida()"
+              [class.elegida]="i === elegida()"
+              (mouseenter)="elegida.set(i)"
+              (click)="ir(o)"
+            >
+              <span class="buscador-textos">
+                <strong>{{ o.titulo }}</strong>
+                @if (o.detalle) {
+                  <small>{{ o.detalle }}</small>
+                }
+              </span>
+              @if (o.estado) {
+                <span class="badge" [class]="claseEstado(o.estado)">{{ textoEstado(o.estado) }}</span>
+              }
+            </button>
+          } @empty {
+            <p class="buscador-vacio">
+              @if (buscando()) { Buscando… } @else { No encontré nada con «{{ texto() }}». Prueba con el folio, el teléfono del cliente o los últimos dígitos del IMEI. }
+            </p>
+          }
+        </div>
+      }
+    </div>
+
+    <nav class="rapidos" aria-label="Altas rápidas">
+      @for (r of rapidos(); track r.ruta) {
+        <a class="banda-boton rapido" [routerLink]="r.ruta" [queryParams]="r.query" [title]="r.titulo">
+          <app-icono n="plus" /><span class="texto-boton">{{ r.etiqueta }}</span>
+        </a>
       }
     </nav>
-  </aside>
 
-  <div class="shell-content">
-    <header class="topbar no-imprimir">
-      <button class="btn btn-secondary boton-menu" (click)="menuAbierto.set(!menuAbierto())" aria-label="Abrir menú">☰</button>
-      <div class="topbar-user">
-        @if (auth.sucursalesElegibles().length) {
-          <label class="selector-sucursal">
-            <span aria-hidden="true">📍</span>
-            <span class="sr-only">Sucursal en la que trabajas</span>
-            <select [value]="auth.sucursalActual()?.id" (change)="auth.cambiarSucursal(+$any($event.target).value)">
-              @for (s of auth.sucursalesElegibles(); track s.id) {
-                <option [value]="s.id" [selected]="s.id === auth.sucursalActual()?.id">{{ s.nombre }}</option>
-              }
-            </select>
-          </label>
-        } @else if (auth.sucursalActual(); as s) {
-          <span class="sucursal-fija">📍 {{ s.nombre }}</span>
-        }
-        <div class="topbar-user-info">
-          <a routerLink="/perfil" title="Mi perfil y contraseña"><strong>{{ usuario()?.name }}</strong></a>
-          <span>{{ usuario()?.roles?.join(', ') }}</span>
-        </div>
-        <!-- en celular solo el ícono: el texto se esconde para que la barra quepa en un renglón -->
-        @if (auth.tienePermiso('respaldo.descargar')) {
-          <button class="btn btn-secondary" (click)="respaldo()" title="Descargar respaldo de los datos de tu taller" aria-label="Respaldo">
-            💾<span class="texto-boton"> Respaldo</span>
+    <div class="usuario-menu">
+      <button class="banda-boton usuario-boton" type="button" (click)="menuUsuario.set(!menuUsuario())" [attr.aria-expanded]="menuUsuario()" aria-haspopup="menu">
+        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+        <span class="usuario-textos">
+          <strong>{{ usuario()?.name }}</strong>
+          <small>{{ auth.sucursalActual()?.nombre ?? usuario()?.roles?.join(', ') }}</small>
+        </span>
+        <app-icono n="chevron-down" class="usuario-flecha" />
+      </button>
+
+      @if (menuUsuario()) {
+        <div class="usuario-panel" role="menu">
+          <div class="usuario-cabeza">
+            <strong>{{ usuario()?.name }}</strong>
+            <small>{{ usuario()?.roles?.join(', ') }}</small>
+          </div>
+          @if (auth.sucursalesElegibles().length) {
+            <label class="usuario-sucursal">
+              <span><app-icono n="map-pin" /> Sucursal en la que trabajas</span>
+              <select [value]="auth.sucursalActual()?.id" (change)="auth.cambiarSucursal(+$any($event.target).value)">
+                @for (s of auth.sucursalesElegibles(); track s.id) {
+                  <option [value]="s.id" [selected]="s.id === auth.sucursalActual()?.id">{{ s.nombre }}</option>
+                }
+              </select>
+            </label>
+          }
+          <a class="menu-item" role="menuitem" routerLink="/perfil"><app-icono n="user" /> Mi perfil y contraseña</a>
+          @if (auth.tienePermiso('respaldo.descargar')) {
+            <button class="menu-item" role="menuitem" type="button" (click)="respaldo()"><app-icono n="database-export" /> Descargar respaldo</button>
+          }
+          <button class="menu-item" role="menuitem" type="button" (click)="temaService.alternar()">
+            <app-icono [n]="temaService.tema() === 'oscuro' ? 'sun' : 'moon'" /> {{ temaService.tema() === 'oscuro' ? 'Tema claro' : 'Tema oscuro' }}
           </button>
+          <div class="menu-linea" role="separator"></div>
+          <button class="menu-item" role="menuitem" type="button" (click)="cerrarSesion()"><app-icono n="logout" /> Cerrar sesión</button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="cuerpo">
+    @if (menuAbierto()) {
+      <div class="sidebar-fondo" (click)="menuAbierto.set(false)" aria-hidden="true"></div>
+    }
+    <aside class="sidebar no-imprimir" [class.abierta]="menuAbierto()">
+      <nav class="sidebar-nav" (click)="menuAbierto.set(false)" aria-label="Menú principal">
+        @for (grupo of menu(); track $index) {
+          <div class="sidebar-seccion">
+            @if (grupo.titulo) {
+              <div class="sidebar-grupo">{{ grupo.titulo }}</div>
+            }
+            @for (item of grupo.items; track item.ruta) {
+              <a [routerLink]="item.ruta" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: !!item.exacta }" class="sidebar-link">
+                <app-icono [n]="item.icono" class="sidebar-icon" />
+                {{ item.etiqueta }}
+              </a>
+            }
+          </div>
         }
-        <button
-          class="btn btn-secondary"
-          (click)="temaService.alternar()"
-          [attr.aria-label]="temaService.tema() === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
-          [title]="temaService.tema() === 'oscuro' ? 'Tema claro' : 'Tema oscuro'"
-        >
-          {{ temaService.tema() === 'oscuro' ? '☀️' : '🌙' }}<span class="texto-boton">{{ temaService.tema() === 'oscuro' ? ' Claro' : ' Oscuro' }}</span>
-        </button>
-        <button class="btn btn-secondary" (click)="cerrarSesion()" title="Cerrar sesión" aria-label="Salir">
-          🚪<span class="texto-boton"> Salir</span>
-        </button>
-      </div>
-    </header>
+      </nav>
+    </aside>
 
     <main class="page">
       @if (avisos.exito(); as msg) {
         <div class="alert alert-success aviso-cerrable no-imprimir" role="status">
           <span>{{ msg }}</span>
-          <button class="cerrar" (click)="avisos.limpiar()" aria-label="Cerrar aviso">✕</button>
+          <button class="cerrar" (click)="avisos.limpiar()" aria-label="Cerrar aviso"><app-icono n="x" /></button>
         </div>
       }
       @if (avisos.error(); as msg) {
         <div class="alert alert-error aviso-cerrable no-imprimir" role="alert">
           <span>{{ msg }}</span>
-          <button class="cerrar" (click)="avisos.limpiar()" aria-label="Cerrar aviso">✕</button>
+          <button class="cerrar" (click)="avisos.limpiar()" aria-label="Cerrar aviso"><app-icono n="x" /></button>
         </div>
       }
       <router-outlet />

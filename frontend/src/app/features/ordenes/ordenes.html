@@ -46,7 +46,7 @@
           <td>
             <strong>{{ orden.folio }}</strong>
             @if ((orden.grupo_total ?? 1) > 1) {
-              <div><small class="tenue" title="Teléfonos que el cliente dejó en la misma orden">📱×{{ orden.grupo_total }}</small></div>
+              <div><small class="tenue" title="Teléfonos que el cliente dejó en la misma orden"><app-icono n="device-mobile" />×{{ orden.grupo_total }}</small></div>
             }
           </td>
           <td class="sin-salto">{{ orden.fecha_recepcion | fecha: true }}</td>
@@ -90,17 +90,17 @@
   <div class="menu-fondo" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
   <div class="menu-flotante" role="menu" [style.top.px]="m.y" [style.left.px]="m.x" (keydown.escape)="menu.set(null)">
     <div class="menu-titulo">N° {{ m.o.folio }} · {{ m.o.cliente?.nombre }} · {{ m.o.equipo?.marca }} {{ m.o.equipo?.modelo }}</div>
-    <button class="menu-item" (click)="abrir(m.o)">👁️ Abrir</button>
+    <button class="menu-item" (click)="abrir(m.o)"><app-icono n="eye" /> Abrir</button>
     @if (authService.tieneAlgunPermiso(['ordenes.editar', 'ordenes.cambiar_estado'])) {
-      <button class="menu-item" (click)="editar(m.o)">✏️ Editar</button>
+      <button class="menu-item" (click)="editar(m.o)"><app-icono n="pencil" /> Editar</button>
     }
-    <button class="menu-item" (click)="imprimir(m.o)">🖨️ Imprimir comprobante</button>
+    <button class="menu-item" (click)="imprimir(m.o)"><app-icono n="printer" /> Imprimir comprobante</button>
     @if (authService.tieneAlgunPermiso(['ordenes.cambiar_estado', 'ordenes.editar'])) {
       <div class="menu-titulo">Cambiar estatus{{ m.o.es_liberacion ? ' (liberación)' : '' }}</div>
       @for (e of estadosDe(m.o); track e.valor) {
         <button class="menu-item" (click)="cambiarEstado(m.o, e.valor)">{{ e.etiqueta }}{{ e.valor === 'no_quedo' || e.valor === 'rechazado' ? '…' : '' }}</button>
       }
-      <button class="menu-item" (click)="entregar(m.o)">{{ m.o.entregado ? '↩️ Quitar entrega' : '📦 Entregar' }}</button>
+      <button class="menu-item" (click)="entregar(m.o)"><app-icono [n]="m.o.entregado ? 'arrow-back-up' : 'package'" /> {{ m.o.entregado ? 'Quitar entrega' : 'Entregar' }}</button>
     }
     @if (authService.tienePermiso('ordenes.cobrar')) {
       <div class="menu-linea">
@@ -113,7 +113,7 @@
         <button class="btn btn-secondary" (click)="abonar(m.o)">Abonar</button>
       </div>
       @if ((m.o.saldo ?? 0) > 0) {
-        <button class="menu-item" (click)="liquidar(m.o)">💲 Liquidar {{ m.o.saldo | dinero }}</button>
+        <button class="menu-item" (click)="liquidar(m.o)"><app-icono n="coin" /> Liquidar {{ m.o.saldo | dinero }}</button>
       }
     }
   </div>

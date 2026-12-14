@@ -9,10 +9,11 @@ import { WhatsAppService } from '../../core/services/whatsapp.service';
 import { DineroPipe, FechaPipe, fechaISO } from '../../shared/ui';
 import { metodoTexto } from '../ventas/ventas';
 import { CorteDatos, diaLargo, esperado, hora, horario, textoDiferencia, textoWhatsApp } from './corte-datos';
+import { AppIcono } from '../../shared/icono';
 
 @Component({
   selector: 'app-corte',
-  imports: [FormsModule, RouterLink, DineroPipe, FechaPipe],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, FechaPipe],
   templateUrl: './corte.html',
   styles: `
     .turnos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }

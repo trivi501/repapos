@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe, FechaPipe, dinero } from '../../shared/ui';
+import { AppIcono } from '../../shared/icono';
 
 interface FilaPlan {
   id: number;
@@ -54,12 +55,12 @@ const METODOS = [
 @Component({
   selector: 'app-abono-locatario',
   standalone: true,
-  imports: [FormsModule, DineroPipe, FechaPipe],
+  imports: [AppIcono, FormsModule, DineroPipe, FechaPipe],
   template: `
     <div class="modal-backdrop" (mousedown)="alPresionarFondo($event)" (click)="alSoltarFondo($event)">
       <div class="modal modal-abono" role="dialog" aria-modal="true" aria-labelledby="titulo-abono" (keydown.escape)="cerrar.emit()">
         <div class="modal-header">
-          <h2 id="titulo-abono">{{ nota() ? '🧾 Nota de abono' : '💵 Abonar a locatario' }}</h2>
+          <h2 id="titulo-abono">{{ nota() ? 'Nota de abono' : 'Abonar a locatario' }}</h2>
           <button class="btn btn-secondary" type="button" (click)="cerrar.emit()" aria-label="Cerrar">✕</button>
         </div>
 
@@ -97,8 +98,8 @@ const METODOS = [
             <div class="fila tenue"><span>Atendió</span><span>{{ n.atendio }}</span></div>
           </div>
           <div class="modal-actions">
-            <button class="btn btn-secondary" type="button" (click)="imprimir(n)">🖨️ Imprimir nota</button>
-            <a class="btn btn-whatsapp" [href]="n.whatsapp" target="_blank" rel="noopener">📲 Mandar nota por WhatsApp</a>
+            <button class="btn btn-secondary" type="button" (click)="imprimir(n)"><app-icono n="printer" /> Imprimir nota</button>
+            <a class="btn btn-whatsapp" [href]="n.whatsapp" target="_blank" rel="noopener"><app-icono n="brand-whatsapp" /> Mandar nota por WhatsApp</a>
             <button class="btn btn-primary" type="button" (click)="cerrar.emit()">Listo</button>
           </div>
           @if (!n.tiene_whatsapp) {

@@ -7,6 +7,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe } from '../../shared/ui';
+import { AppIcono } from '../../shared/icono';
 
 interface ProductoCatalogo {
   id: number;
@@ -30,7 +31,7 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 /** Punto de venta: el catálogo se trae una vez y se busca sin volver al servidor. */
 @Component({
   selector: 'app-venta-nueva',
-  imports: [TablaTarjetas, FormsModule, RouterLink, DineroPipe],
+  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe],
   templateUrl: './venta-nueva.html',
 })
 export class VentaNueva implements OnInit {

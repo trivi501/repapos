@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -8,6 +10,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
 import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { DineroPipe, FechaPipe } from '../../shared/ui';
+import { AppIcono } from '../../shared/icono';
 
 export interface Recepcion {
   id: number;
@@ -49,7 +52,7 @@ function vacia() {
 
 @Component({
   selector: 'app-consolas',
-  imports: [TablaTarjetas, FormsModule, DineroPipe, FechaPipe],
+  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe],
   templateUrl: './consolas.html',
   styles: `
     .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
@@ -80,12 +83,18 @@ export class Consolas implements OnInit {
 
   m = vacia();
   filtros = { q: '', estado: 'pendientes' };
+  private readonly route = inject(ActivatedRoute);
+  private readonly destruir = inject(DestroyRef);
   pie = '';
   verPie = false;
 
   ngOnInit(): void {
     this.pers.cargar().subscribe({ error: () => undefined });
-    this.cargar();
+    // ?q=folio llega del buscador de arriba: se busca entre todas, entregadas o no
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((q) => {
+      if (q.get('q')) this.filtros = { ...this.filtros, q: q.get('q')!, estado: '' };
+      this.cargar();
+    });
   }
 
   cargar(): void {

@@ -5,7 +5,7 @@
       <button class="btn btn-primary" type="button" (click)="abrirFormulario(null)">+ Alta de teléfono</button>
     }
     @if (auth.tienePermiso('telefonos.cobrar')) {
-      <button class="btn btn-secondary" type="button" (click)="abrirAbonoLocatario()">💵 Abonar a locatario</button>
+      <button class="btn btn-secondary" type="button" (click)="abrirAbonoLocatario()"><app-icono n="cash" /> Abonar a locatario</button>
     }
     <button class="btn btn-secondary" (click)="exportar()">Exportar a Excel</button>
   </div>
@@ -52,7 +52,7 @@
 @if (buscandoUsb(); as u) {
   <div class="aviso-garantia">
     <div class="titulo-tarjeta">
-      <strong>🔎 {{ nombreUsb(u) }} · {{ u.serial ? 'Serie ' + u.serial : '' }} {{ u.imei ? 'IMEI ' + u.imei : '' }}</strong>
+      <strong><app-icono n="search" /> {{ nombreUsb(u) }} · {{ u.serial ? 'Serie ' + u.serial : '' }} {{ u.imei ? 'IMEI ' + u.imei : '' }}</strong>
       <button class="btn btn-secondary btn-sm" (click)="quitarBusquedaUsb()">Quitar búsqueda</button>
     </div>
     @if (!cargando()) {
@@ -79,10 +79,11 @@
     <span>No quedaron: {{ +r.no_quedaron }}</span>
     <span>Total: {{ r.total | dinero }}</span>
     <span>Cobrado: {{ r.cobrado | dinero }}</span>
-    <span class="resaltado">Por cobrar: {{ r.por_cobrar | dinero }}</span>
+    <span class="resaltado" title="Saldo de los teléfonos listos que ya se entregaron">Por cobrar (entregados): {{ r.por_cobrar | dinero }}</span>
+    <span class="resaltado" title="Saldo de todos los teléfonos listos, entregados o no">Deuda total (listos): {{ r.deuda_total | dinero }}</span>
     @if (r.ganancia !== undefined) {
-      <span title="Solo lo ve el dueño">🔒 Gasto: {{ r.gasto | dinero }}</span>
-      <span title="Solo lo ve el dueño">🔒 Ganancia: {{ r.ganancia | dinero }}</span>
+      <span title="Solo lo ve el dueño"><app-icono n="lock" /> Gasto: {{ r.gasto | dinero }}</span>
+      <span title="Solo lo ve el dueño"><app-icono n="lock" /> Ganancia: {{ r.ganancia | dinero }}</span>
     }
   </div>
 }
@@ -93,7 +94,7 @@
     <span>
       <b>{{ c.nombre }}</b> debe <b>{{ c.debe | dinero }}</b> de {{ c.telefonos }} {{ c.telefonos === 1 ? 'teléfono entregado' : 'teléfonos entregados' }}{{ c.a_pagar < c.debe ? ' (' + (c.a_pagar | dinero) + ' quitando su saldo a favor)' : '' }}.
     </span>
-    <button class="btn btn-whatsapp btn-sm" type="button" (click)="previsualizarSaldo(c)">📲 Enviar saldo por WhatsApp</button>
+    <button class="btn btn-whatsapp btn-sm" type="button" (click)="previsualizarSaldo(c)"><app-icono n="brand-whatsapp" /> Enviar saldo por WhatsApp</button>
     @if (!c.tiene_whatsapp) {
       <small class="tenue">No tiene WhatsApp guardado: elegirás el contacto al abrir WhatsApp.</small>
     }
@@ -105,7 +106,7 @@
   <div class="alert alert-success acciones-fila">
     <span><b>{{ s.nombre }}</b> tiene <b>{{ s.a_favor | dinero }}</b> a favor{{ s.plan.length ? '' : ' y no debe nada' }}.</span>
     @if (s.plan.length && auth.tienePermiso('saldos.gestionar')) {
-      <button class="btn btn-primary btn-sm" (click)="pagarConSaldo(s)">💲 Pagar con saldo a favor ({{ sumaPlan(s) | dinero }})</button>
+      <button class="btn btn-primary btn-sm" (click)="pagarConSaldo(s)"><app-icono n="coin" /> Pagar con saldo a favor ({{ sumaPlan(s) | dinero }})</button>
       <small class="tenue">Primero lo entregado que debe: {{ resumenPlan(s) }}.</small>
     }
   </div>
@@ -115,7 +116,7 @@
   <table tablaTarjetas class="tabla-compacta">
     <thead>
       <tr>
-        <th>#</th><th>Prioridad</th><th>Recibido</th><th title="Locatario · modelo · trabajo">Locatario / equipo</th><th>Notas / IMEI / serie</th>
+        <th>#</th><th>Recibido</th><th title="Locatario · modelo · trabajo">Locatario / equipo</th><th>Notas / IMEI / serie</th>
         <th class="der">Total</th><th class="der">Pagado</th><th class="der">Saldo</th>
         @if (verCostos) {
           <th class="der" title="Solo lo ve el dueño">Gasto</th><th class="der" title="Solo lo ve el dueño">Ganancia</th>
@@ -127,7 +128,6 @@
       @for (t of telefonos(); track t.id) {
         <tr (contextmenu)="abrirMenu($event, t)" (dblclick)="verDetalle(t.id)" [class.fila-activa]="menu()?.t?.id === t.id">
           <td class="tenue">{{ t.id }}</td>
-          <td><app-estatus [valor]="t.prioridad" /></td>
           <td class="sin-salto">{{ t.fecha_recibido | fecha }}</td>
           <td class="celda-equipo">
             <strong>{{ t.locatario?.nombre }}</strong>
@@ -165,21 +165,21 @@
           <td class="sin-salto">
             <div class="iconos">
               @if (auth.tienePermiso('telefonos.editar')) {
-                <button class="icono-btn" type="button" (click)="abrirFormulario(t.id)" title="Editar" aria-label="Editar">✏️</button>
+                <button class="icono-btn" type="button" (click)="abrirFormulario(t.id)" title="Editar" aria-label="Editar"><app-icono n="pencil" /></button>
                 <button class="icono-btn" [class.encendido]="t.resultado === 'LISTO'" (click)="accion(t, 'listo')"
-                        [title]="t.resultado === 'LISTO' ? 'Está LISTO (clic = regresar a En taller)' : 'Marcar como LISTO'" aria-label="Listo">✅</button>
+                        [title]="t.resultado === 'LISTO' ? 'Está LISTO (clic = regresar a En taller)' : 'Marcar como LISTO'" aria-label="Listo"><app-icono n="circle-check" /></button>
                 <button class="icono-btn" [class.encendido]="t.entregado" (click)="entregar(t)"
-                        [title]="t.entregado ? 'Entregado (clic = quitar entrega)' : 'Marcar como entregado'" aria-label="Entregado">📦</button>
+                        [title]="t.entregado ? 'Entregado (clic = quitar entrega)' : 'Marcar como entregado'" aria-label="Entregado"><app-icono n="package" /></button>
               }
               @if (t.aviso_url) {
-                <a class="icono-btn" [href]="t.aviso_url" target="_blank" rel="noopener" [title]="t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp'" [attr.aria-label]="t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp'">💬</a>
+                <a class="icono-btn" [href]="t.aviso_url" target="_blank" rel="noopener" [title]="t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp'" [attr.aria-label]="t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp'"><app-icono n="brand-whatsapp" /></a>
               }
               <button class="icono-btn" (click)="abrirMenu($event, t)" title="Más acciones" aria-label="Más acciones">⋮</button>
             </div>
           </td>
         </tr>
       } @empty {
-        <tr><td [attr.colspan]="verCostos ? 12 : 10"><div class="empty-state">{{ cargando() ? 'Cargando…' : 'No hay teléfonos con estos filtros.' }}</div></td></tr>
+        <tr><td [attr.colspan]="verCostos ? 11 : 9"><div class="empty-state">{{ cargando() ? 'Cargando…' : 'No hay teléfonos con estos filtros.' }}</div></td></tr>
       }
     </tbody>
   </table>
@@ -195,12 +195,12 @@
   <div class="menu-fondo" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
   <div class="menu-flotante" role="menu" [style.top.px]="m.y" [style.left.px]="m.x" (keydown.escape)="menu.set(null)">
     <div class="menu-titulo">#{{ m.t.id }} · {{ m.t.locatario?.nombre }} · {{ m.t.modelo }}</div>
-    <button class="menu-item" (click)="verDetalle(m.t.id)">👁️ Ver detalles</button>
+    <button class="menu-item" (click)="verDetalle(m.t.id)"><app-icono n="eye" /> Ver detalles</button>
     @if (auth.tienePermiso('telefonos.editar')) {
-      <button class="menu-item" (click)="abrirFormulario(m.t.id)">✏️ Editar</button>
-      <button class="menu-item" (click)="accion(m.t, 'listo')">{{ m.t.resultado === 'LISTO' ? '↩️ Regresar a En taller' : '✅ Marcar como Listo' }}</button>
-      <button class="menu-item" (click)="marcarNoQuedo(m.t)">{{ m.t.resultado === 'NO QUEDÓ' ? '↩️ Regresar a En taller' : '❌ Marcar como No quedó…' }}</button>
-      <button class="menu-item" (click)="entregar(m.t)">{{ m.t.entregado ? '↩️ Quitar entrega' : '📦 Marcar como entregado' }}</button>
+      <button class="menu-item" (click)="abrirFormulario(m.t.id)"><app-icono n="pencil" /> Editar</button>
+      <button class="menu-item" (click)="accion(m.t, 'listo')"><app-icono [n]="m.t.resultado === 'LISTO' ? 'arrow-back-up' : 'circle-check'" /> {{ m.t.resultado === 'LISTO' ? 'Regresar a En taller' : 'Marcar como Listo' }}</button>
+      <button class="menu-item" (click)="marcarNoQuedo(m.t)"><app-icono [n]="m.t.resultado === 'NO QUEDÓ' ? 'arrow-back-up' : 'circle-x'" /> {{ m.t.resultado === 'NO QUEDÓ' ? 'Regresar a En taller' : 'Marcar como No quedó…' }}</button>
+      <button class="menu-item" (click)="entregar(m.t)"><app-icono [n]="m.t.entregado ? 'arrow-back-up' : 'package'" /> {{ m.t.entregado ? 'Quitar entrega' : 'Marcar como entregado' }}</button>
     }
     @if (auth.tienePermiso('telefonos.cobrar')) {
       <div class="menu-linea">
@@ -208,15 +208,15 @@
         <button class="btn btn-secondary" (click)="abonar(m.t)">Abonar</button>
       </div>
       @if (m.t.saldo > 0) {
-        <button class="menu-item" (click)="liquidar(m.t)">💲 Liquidar {{ m.t.saldo | dinero }}</button>
+        <button class="menu-item" (click)="liquidar(m.t)"><app-icono n="coin" /> Liquidar {{ m.t.saldo | dinero }}</button>
       }
-      <button class="menu-item" (click)="abrirAbonoLocatario(m.t.locatario_id)">💵 Abonar a {{ m.t.locatario?.nombre }} (a sus trabajos hechos)…</button>
+      <button class="menu-item" (click)="abrirAbonoLocatario(m.t.locatario_id)"><app-icono n="cash" /> Abonar a {{ m.t.locatario?.nombre }} (a sus trabajos hechos)…</button>
     }
     @if (m.t.aviso_url) {
-      <a class="menu-item" [href]="m.t.aviso_url" target="_blank" rel="noopener" (click)="menu.set(null)">💬 {{ m.t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp' }}</a>
+      <a class="menu-item" [href]="m.t.aviso_url" target="_blank" rel="noopener" (click)="menu.set(null)"><app-icono n="brand-whatsapp" /> {{ m.t.entregado ? 'Recordar pago por WhatsApp' : 'Avisar por WhatsApp' }}</a>
     }
     @if (auth.tienePermiso('telefonos.eliminar')) {
-      <button class="menu-item peligro" (click)="abrirFormulario(m.t.id, true)">🗑️ Eliminar…</button>
+      <button class="menu-item peligro" (click)="abrirFormulario(m.t.id, true)"><app-icono n="trash" /> Eliminar…</button>
     }
   </div>
 }
@@ -225,7 +225,7 @@
   <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? vistaSaldo.set(null) : null">
     <div class="modal modal-vista-wa" role="dialog" aria-modal="true" aria-labelledby="titulo-vista-wa" (keydown.escape)="vistaSaldo.set(null)">
       <div class="modal-header">
-        <h2 id="titulo-vista-wa">📲 Saldo de {{ v.nombre }}</h2>
+        <h2 id="titulo-vista-wa"><app-icono n="brand-whatsapp" /> Saldo de {{ v.nombre }}</h2>
         <button class="btn btn-secondary" type="button" (click)="vistaSaldo.set(null)" aria-label="Cerrar">✕</button>
       </div>
       <p class="tenue">Así le va a llegar el mensaje{{ v.numero ? ' al ' + v.numero : '' }}. Puedes cambiarlo antes de enviarlo.</p>
@@ -242,9 +242,9 @@
         <p class="ayuda">No tiene WhatsApp guardado: elegirás el contacto al abrir WhatsApp.</p>
       }
       <div class="modal-actions">
-        <button class="btn btn-secondary" type="button" (click)="editandoSaldo.set(!editandoSaldo())">{{ editandoSaldo() ? '👁️ Ver cómo queda' : '✏️ Editar mensaje' }}</button>
-        <button class="btn btn-secondary" type="button" (click)="copiarSaldo(v.texto)">📋 Copiar</button>
-        <a class="btn btn-whatsapp" [href]="enlaceWhatsapp(v)" target="_blank" rel="noopener" (click)="vistaSaldo.set(null)">📲 Enviar por WhatsApp</a>
+        <button class="btn btn-secondary" type="button" (click)="editandoSaldo.set(!editandoSaldo())"><app-icono [n]="editandoSaldo() ? 'eye' : 'pencil'" /> {{ editandoSaldo() ? 'Ver cómo queda' : 'Editar mensaje' }}</button>
+        <button class="btn btn-secondary" type="button" (click)="copiarSaldo(v.texto)"><app-icono n="copy" /> Copiar</button>
+        <a class="btn btn-whatsapp" [href]="enlaceWhatsapp(v)" target="_blank" rel="noopener" (click)="vistaSaldo.set(null)"><app-icono n="brand-whatsapp" /> Enviar por WhatsApp</a>
       </div>
     </div>
   </div>

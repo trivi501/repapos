@@ -8,6 +8,7 @@ import { DineroPipe, FechaPipe, fechaISO } from '../../shared/ui';
 import { metodoTexto } from '../ventas/ventas';
 import { CorteDatos, esperado, hora, textoDiferencia } from './corte-datos';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { AppIcono } from '../../shared/icono';
 
 /**
  * Abrir y cerrar la caja (permiso cortes.guardar).
@@ -16,7 +17,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
  */
 @Component({
   selector: 'app-caja',
-  imports: [FormsModule, RouterLink, DineroPipe, FechaPipe],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, FechaPipe],
   template: `
     <div class="encabezado">
       <h1>Abrir / cerrar caja</h1>
@@ -26,7 +27,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
     @if (d(); as x) {
       @if (cerrado(); as c) {
         <div class="card contenido separado-abajo aviso-cierre">
-          <h2>✔ Caja cerrada · turno {{ c.turno }}</h2>
+          <h2><app-icono n="check" /> Caja cerrada · turno {{ c.turno }}</h2>
           <p>Contado {{ c.contado | dinero }} · {{ textoDiferencia(c.diferencia) }} · se retiró {{ c.retiro | dinero }} · quedó de fondo {{ c.fondo_siguiente | dinero }}.</p>
           <a class="btn btn-secondary btn-sm" routerLink="/corte" [queryParams]="{ fecha: c.fecha, turno: c.turno }">Ver el corte completo</a>
         </div>

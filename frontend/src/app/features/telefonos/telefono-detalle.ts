@@ -6,13 +6,14 @@ import { AvisosService } from '../../core/services/avisos.service';
 import { DineroPipe, Estatus, FechaPipe } from '../../shared/ui';
 import { metodoTexto } from '../ventas/ventas';
 import type { Telefono } from './telefonos';
+import { AppIcono } from '../../shared/icono';
 
 type Detalle = Telefono & { pagos?: { id: number; fecha: string; concepto: string; metodo: string; monto: string }[] };
 
 /** Detalles de un teléfono de locatario, solo para ver (clic derecho → Ver detalles, o doble clic en la fila). */
 @Component({
   selector: 'app-telefono-detalle',
-  imports: [DineroPipe, FechaPipe, Estatus],
+  imports: [AppIcono, DineroPipe, FechaPipe, Estatus],
   host: { '(document:keydown.escape)': 'cerrar.emit()' },
   template: `
     <div class="modal-backdrop" (mousedown)="alPresionar($event)" (click)="alSoltar($event)">
@@ -62,8 +63,8 @@ type Detalle = Telefono & { pagos?: { id: number; fecha: string; concepto: strin
             <div class="linea-monto"><span>Pagado</span><b>{{ x.pagado | dinero }}</b></div>
             <div class="linea-monto total"><span>Saldo</span><b [class.debe]="x.saldo > 0" [class.a-favor]="x.saldo <= 0">{{ x.saldo | dinero }}</b></div>
             @if (x.ganancia !== undefined) {
-              <div class="linea-monto separador-superior"><span>🔒 Gasto (créditos / servidor / pieza)</span><span>{{ x.costo != null ? (x.costo | dinero) : '—' }}</span></div>
-              <div class="linea-monto"><span>🔒 Ganancia</span><b [class.a-favor]="x.ganancia >= 0" [class.debe]="x.ganancia < 0">{{ x.ganancia | dinero }}</b></div>
+              <div class="linea-monto separador-superior"><span><app-icono n="lock" /> Gasto (créditos / servidor / pieza)</span><span>{{ x.costo != null ? (x.costo | dinero) : '—' }}</span></div>
+              <div class="linea-monto"><span><app-icono n="lock" /> Ganancia</span><b [class.a-favor]="x.ganancia >= 0" [class.debe]="x.ganancia < 0">{{ x.ganancia | dinero }}</b></div>
             }
           </div>
 
@@ -88,10 +89,10 @@ type Detalle = Telefono & { pagos?: { id: number; fecha: string; concepto: strin
 
           <div class="modal-actions">
             @if (x.aviso_url) {
-              <a class="btn btn-whatsapp" [href]="x.aviso_url" target="_blank" rel="noopener">💬 Avisar por WhatsApp</a>
+              <a class="btn btn-whatsapp" [href]="x.aviso_url" target="_blank" rel="noopener"><app-icono n="brand-whatsapp" /> Avisar por WhatsApp</a>
             }
             @if (auth.tienePermiso('telefonos.editar')) {
-              <button class="btn btn-secondary" type="button" (click)="editar.emit(x.id)">✏️ Editar</button>
+              <button class="btn btn-secondary" type="button" (click)="editar.emit(x.id)"><app-icono n="pencil" /> Editar</button>
             }
             <button class="btn btn-primary" type="button" (click)="cerrar.emit()">Cerrar</button>
           </div>

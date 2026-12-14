@@ -5,6 +5,9 @@
       <nav class="venta-enlaces">
         <a href="#precio" (click)="irA($event, 'precio')">Precio</a>
         <a routerLink="/consulta">Consultar reparación</a>
+        @if (p()?.whatsapp) {
+          <a [href]="contacto()" target="_blank" rel="noopener">WhatsApp</a>
+        }
         <a routerLink="/login">Entrar</a>
         <a class="btn btn-primary" routerLink="/registro">Prueba gratis</a>
       </nav>
@@ -18,6 +21,12 @@
           <a class="btn btn-secondary btn-grande" href="#funciones" (click)="irA($event, 'funciones')">Ver qué incluye</a>
         </div>
         <p class="venta-nota">Sin tarjeta. Sin instalar nada. Desde la PC o el celular.</p>
+        @if (p()?.whatsapp) {
+          <p class="venta-nota">
+            ¿Dudas? Escríbenos por WhatsApp:
+            <a class="venta-whatsapp" [href]="contacto()" target="_blank" rel="noopener">{{ numeroVisible() }}</a>
+          </p>
+        }
       </div>
       <div class="card venta-muestra" aria-hidden="true">
         <div class="linea-monto"><b>Equipos de hoy</b><b class="debe">Por cobrar: $2,450.00</b></div>
@@ -87,7 +96,7 @@
     <div class="venta-ancho linea-monto">
       <span>© {{ anio }} {{ p()?.producto }}</span>
       @if (p()?.whatsapp) {
-        <a [href]="contacto()" target="_blank" rel="noopener">Contacto por WhatsApp</a>
+        <a [href]="contacto()" target="_blank" rel="noopener">WhatsApp {{ numeroVisible() }}</a>
       }
     </div>
   </footer>
