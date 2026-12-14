@@ -1389,7 +1389,7 @@ class RepaposTest extends TestCase
         // sin permisos: el periodo, y ninguna gráfica
         $this->comoTaller($tecnico);
         $r = $this->getJson('/api/panel')->assertOk();
-        foreach (['ingresos', 'ventas', 'reparaciones', 'telefonos', 'cobranza'] as $grafica) {
+        foreach (['ingresos', 'ventas', 'reparaciones', 'telefonos', 'cobranza', 'usuarios'] as $grafica) {
             $r->assertJsonMissingPath($grafica);
         }
 
@@ -1399,12 +1399,18 @@ class RepaposTest extends TestCase
         $this->getJson('/api/panel')->assertOk()
             ->assertJsonPath('telefonos.en_taller', 1)
             ->assertJsonMissingPath('ingresos')
-            ->assertJsonMissingPath('cobranza');
+            ->assertJsonMissingPath('cobranza')
+            ->assertJsonMissingPath('usuarios');
+
+        // ver la gráfica de reparaciones no deja ver cuántas dio de alta cada compañero
+        $tecnico->givePermissionTo('panel.reparaciones');
+        $this->comoTaller($tecnico);
+        $this->getJson('/api/panel')->assertOk()->assertJsonPath('reparaciones.abiertas', 0)->assertJsonMissingPath('usuarios');
 
         // el administrador las ve todas por su rol
         $this->comoTaller($this->adminA);
         $this->getJson('/api/panel')->assertOk()
-            ->assertJsonStructure(['ingresos', 'ventas', 'reparaciones', 'telefonos', 'cobranza']);
+            ->assertJsonStructure(['ingresos', 'ventas', 'reparaciones', 'telefonos', 'cobranza', 'usuarios']);
 
         $this->getJson('/api/panel?dias=12')->assertStatus(422);
     }
@@ -1427,6 +1433,26 @@ class RepaposTest extends TestCase
         $this->assertEquals(400, $r->json('cobranza.total'));
         $this->assertSame('DON PEPE', mb_strtoupper($r->json('cobranza.locatarios.0.nombre')));
         $this->assertCount(1, $r->json('cobranza.locatarios'));
+    }
+
+    public function test_el_panel_grafica_reparaciones_por_usuario_y_cliente_con_entregadas(): void
+    {
+        $a = $this->ordenNueva();
+        $this->ordenNueva();
+        $this->postJson("/api/ordenes/{$a['id']}/accion", ['accion' => 'entregar'])->assertOk();
+
+        $r = $this->getJson('/api/panel?dias=7')->assertOk();
+        $this->assertEquals(2, $r->json('reparaciones.recibidas_dias.6'));
+        $this->assertEquals(1, $r->json('reparaciones.entregadas_dias.6'));
+        $this->assertSame($this->adminA->name, $r->json('usuarios.por_usuario.0.nombre'));
+        $this->assertEquals(2, $r->json('usuarios.por_usuario.0.valor'));
+        $this->assertEquals(1, $r->json('usuarios.por_usuario.0.parte'));
+        $this->assertCount(1, $r->json('usuarios.por_usuario'));
+        $this->assertNotEmpty($r->json('usuarios.por_cliente'));
+
+        // otro taller no ve nada de esto
+        $this->comoTaller($this->adminB);
+        $this->getJson('/api/panel?dias=7')->assertOk()->assertJsonCount(0, 'usuarios.por_usuario');
     }
 
     public function test_las_ventas_del_panel_no_cuentan_canceladas_ni_otro_taller(): void

@@ -219,6 +219,52 @@
         <section class="card panel-tarjeta">
           <header class="tarjeta-cabeza">
             <div>
+              <h2>Reparaciones de clientes</h2>
+              <p class="panel-subtitulo">Recibidas y entregadas {{ d.dias > 31 ? 'por semana' : 'por día' }}.</p>
+            </div>
+            <strong class="tarjeta-total">{{ r.recibidas }}</strong>
+          </header>
+          @if (hayValores(r.recibidas_dias) || hayValores(r.entregadas_dias)) {
+            <app-grafica-columnas
+              [fechas]="d.fechas"
+              [series]="[
+                { nombre: 'Recibidas', color: 1, valores: r.recibidas_dias },
+                { nombre: 'Entregadas', color: 2, valores: r.entregadas_dias }
+              ]"
+              [descripcion]="'Reparaciones de clientes: ' + r.recibidas + ' recibidas y ' + r.entregadas + ' entregadas en ' + d.dias + ' días.'"
+            />
+          } @else {
+            <p class="panel-vacio">No se recibieron ni entregaron reparaciones en este periodo.</p>
+          }
+        </section>
+      }
+
+      @if (d.usuarios; as u) {
+        <section class="card panel-tarjeta">
+          <header class="tarjeta-cabeza">
+            <div>
+              <h2>Reparaciones por usuario</h2>
+              <p class="panel-subtitulo">Quién dio de alta más en {{ d.dias }} días, y cuántas de ésas ya se entregaron.</p>
+            </div>
+            <app-icono n="users" class="tarjeta-icono" />
+          </header>
+          @if (u.por_usuario.length) {
+            <p class="grafica-leyenda"><span>Dadas de alta</span><span class="parte">Ya entregadas</span></p>
+            <app-grafica-barras [filas]="u.por_usuario" etiquetaParte="entregadas" />
+            @if (u.por_cliente.length) {
+              <h3>Clientes con más reparaciones</h3>
+              <app-grafica-barras [filas]="u.por_cliente" etiquetaParte="entregadas" />
+            }
+          } @else {
+            <p class="panel-vacio">Nadie dio de alta reparaciones en este periodo.</p>
+          }
+        </section>
+      }
+
+      @if (d.reparaciones; as r) {
+        <section class="card panel-tarjeta">
+          <header class="tarjeta-cabeza">
+            <div>
               <h2>Reparaciones abiertas por estado</h2>
               <p class="panel-subtitulo">Cómo están hoy.</p>
             </div>

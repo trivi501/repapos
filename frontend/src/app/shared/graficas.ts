@@ -11,6 +11,8 @@ export interface SerieGrafica {
 export interface FilaGrafica {
   nombre: string;
   valor: number;
+  /** Parte del valor que se pinta encima, con el otro color (p. ej. cuántas de las recibidas ya se entregaron). */
+  parte?: number;
 }
 
 const ALTO = 220;
@@ -448,10 +450,18 @@ export class GraficaColumnas implements OnDestroy {
         <li>
           <div class="grafica-barras-texto">
             <span class="nombre" [title]="f.nombre">{{ f.nombre }}</span>
-            <strong>{{ texto(f.valor) }}</strong>
+            <strong>
+              {{ texto(f.valor) }}
+              @if (f.parte !== undefined && etiquetaParte()) {
+                <small class="grafica-barras-parte">· {{ texto(f.parte) }} {{ etiquetaParte() }}</small>
+              }
+            </strong>
           </div>
-          <div class="grafica-barras-pista">
+          <div class="grafica-barras-pista" [class.con-parte]="f.parte !== undefined">
             <div class="grafica-barra" [style.width.%]="ancho(f.valor)"></div>
+            @if (f.parte !== undefined) {
+              <div class="grafica-barra grafica-barra-parte" [style.width.%]="ancho(f.parte)"></div>
+            }
           </div>
         </li>
       }
@@ -461,6 +471,8 @@ export class GraficaColumnas implements OnDestroy {
 export class GraficaBarras {
   readonly filas = input.required<FilaGrafica[]>();
   readonly moneda = input(false);
+  /** Nombre de la parte de cada valor que se pinta encima (p. ej. "entregadas" de las recibidas). */
+  readonly etiquetaParte = input('');
 
   private readonly maximo = computed(() => Math.max(1, ...this.filas().map((f) => f.valor)));
 

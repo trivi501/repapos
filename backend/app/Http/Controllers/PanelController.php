@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cliente;
 use App\Models\Locatario;
 use App\Models\OrdenReparacion;
 use App\Models\Pago;
 use App\Models\Salida;
 use App\Models\Telefono;
+use App\Models\User;
 use App\Models\Venta;
 use App\Models\VentaDetalle;
 use Carbon\CarbonInterface;
@@ -20,7 +22,7 @@ use Illuminate\Validation\Rule;
  */
 class PanelController extends Controller
 {
-    public const GRAFICAS = ['panel.ingresos', 'panel.ventas', 'panel.reparaciones', 'panel.telefonos', 'panel.cobranza'];
+    public const GRAFICAS = ['panel.ingresos', 'panel.ventas', 'panel.reparaciones', 'panel.telefonos', 'panel.cobranza', 'panel.usuarios'];
 
     private const MAXIMO_FILAS = 8;
 
@@ -41,13 +43,16 @@ class PanelController extends Controller
             $respuesta['ventas'] = $this->ventas($desde, $hasta, $calendario);
         }
         if ($usuario->can('panel.reparaciones')) {
-            $respuesta['reparaciones'] = $this->reparaciones($desde, $hasta);
+            $respuesta['reparaciones'] = $this->reparaciones($desde, $hasta, $calendario);
         }
         if ($usuario->can('panel.telefonos')) {
             $respuesta['telefonos'] = $this->telefonos($desde, $hasta, $calendario);
         }
         if ($usuario->can('panel.cobranza')) {
             $respuesta['cobranza'] = $this->cobranza();
+        }
+        if ($usuario->can('panel.usuarios')) {
+            $respuesta['usuarios'] = $this->usuarios($desde, $hasta);
         }
 
         return response()->json($respuesta);
@@ -97,19 +102,26 @@ class PanelController extends Controller
         ];
     }
 
-    private function reparaciones(CarbonInterface $desde, CarbonInterface $hasta): array
+    private function reparaciones(CarbonInterface $desde, CarbonInterface $hasta, Collection $calendario): array
     {
         $abiertas = OrdenReparacion::abiertas()
             ->selectRaw('estado, COUNT(*) as n')->groupBy('estado')->pluck('n', 'estado');
+        $recibidas = fn () => OrdenReparacion::where('fecha_recepcion', '>=', $desde)->where('fecha_recepcion', '<', $hasta);
+
+        $porDiaRecibidas = $recibidas()->selectRaw('DATE(fecha_recepcion) as dia, COUNT(*) as n')->groupBy('dia')->pluck('n', 'dia');
+        $porDiaEntregadas = OrdenReparacion::where('fecha_entrega_real', '>=', $desde)->where('fecha_entrega_real', '<', $hasta)
+            ->selectRaw('DATE(fecha_entrega_real) as dia, COUNT(*) as n')->groupBy('dia')->pluck('n', 'dia');
 
         return [
+            'recibidas_dias' => $this->porDia($calendario, $porDiaRecibidas),
+            'entregadas_dias' => $this->porDia($calendario, $porDiaEntregadas),
             'estados' => collect(OrdenReparacion::ESTADOS)
                 ->filter(fn ($e) => $abiertas->has($e))
                 ->map(fn ($e) => ['estado' => $e, 'valor' => (int) $abiertas[$e]])
                 ->values(),
             'abiertas' => (int) $abiertas->sum(),
-            'recibidas' => OrdenReparacion::where('fecha_recepcion', '>=', $desde)->where('fecha_recepcion', '<', $hasta)->count(),
-            'entregadas' => OrdenReparacion::where('fecha_entrega_real', '>=', $desde)->where('fecha_entrega_real', '<', $hasta)->count(),
+            'recibidas' => (int) $porDiaRecibidas->sum(),
+            'entregadas' => (int) $porDiaEntregadas->sum(),
             // listas y esperando al cliente: las más viejas primero
             'por_entregar' => OrdenReparacion::abiertas()->where('estado', OrdenReparacion::LISTO)
                 ->with(['cliente:id,nombre,apellido', 'equipo:id,marca,modelo,tipo'])
@@ -119,6 +131,35 @@ class PanelController extends Controller
                     'equipo' => $o->equipo?->nombre, 'saldo' => $o->saldo,
                     'desde' => ($o->terminado_at ?? $o->updated_at)?->toDateString(),
                 ]),
+        ];
+    }
+
+    /** Permiso aparte: deja ver cuántas dio de alta cada compañero y quiénes son los clientes que más traen. */
+    private function usuarios(CarbonInterface $desde, CarbonInterface $hasta): array
+    {
+        $recibidas = fn () => OrdenReparacion::where('fecha_recepcion', '>=', $desde)->where('fecha_recepcion', '<', $hasta);
+
+        // quién dio de alta más reparaciones en el periodo, y cuántas de ésas ya se entregaron
+        $porUsuario = $recibidas()
+            ->selectRaw('user_id, COUNT(*) as n, SUM(CASE WHEN fecha_entrega_real IS NULL THEN 0 ELSE 1 END) as hechas')
+            ->groupBy('user_id')->orderByDesc('n')->get();
+        $nombres = User::whereIn('id', $porUsuario->pluck('user_id')->filter())->pluck('name', 'id');
+
+        // clientes que más reparaciones trajeron en el periodo
+        $porCliente = $recibidas()->whereNotNull('cliente_id')
+            ->selectRaw('cliente_id, COUNT(*) as n, SUM(CASE WHEN fecha_entrega_real IS NULL THEN 0 ELSE 1 END) as hechas')
+            ->groupBy('cliente_id')->orderByDesc('n')->limit(self::MAXIMO_FILAS)->get();
+        $clientes = Cliente::whereIn('id', $porCliente->pluck('cliente_id'))->get()->keyBy('id');
+
+        return [
+            'por_usuario' => $porUsuario->map(fn ($u) => [
+                'nombre' => $u->user_id ? ($nombres[$u->user_id] ?? 'Usuario borrado') : 'Sin usuario',
+                'valor' => (int) $u->n, 'parte' => (int) $u->hechas,
+            ])->values(),
+            'por_cliente' => $porCliente->map(fn ($c) => [
+                'nombre' => $clientes->get($c->cliente_id)?->nombre_completo ?? 'Cliente borrado',
+                'valor' => (int) $c->n, 'parte' => (int) $c->hechas,
+            ])->values(),
         ];
     }
 

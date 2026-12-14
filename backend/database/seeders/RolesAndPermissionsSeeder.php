@@ -23,7 +23,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'taller.editar',
         'respaldo.descargar',
         'talleres.administrar',
-        'panel.ingresos', 'panel.ventas', 'panel.reparaciones', 'panel.telefonos', 'panel.cobranza',
+        'panel.ingresos', 'panel.ventas', 'panel.reparaciones', 'panel.telefonos', 'panel.cobranza', 'panel.usuarios',
     ];
 
     /**

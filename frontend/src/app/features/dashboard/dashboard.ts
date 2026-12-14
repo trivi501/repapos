@@ -70,6 +70,8 @@ interface DatosPanel {
     abiertas: number;
     recibidas: number;
     entregadas: number;
+    recibidas_dias: number[];
+    entregadas_dias: number[];
     por_entregar: { id: number; folio: number; cliente: string | null; equipo: string | null; saldo: number; desde: string | null }[];
   };
   telefonos?: {
@@ -81,6 +83,8 @@ interface DatosPanel {
     por_entregar: { id: number; modelo: string | null; locatario: string | null; saldo: number; desde: string | null }[];
   };
   cobranza?: { total: number; deudores: number; locatarios: FilaGrafica[] };
+  /** valor = reparaciones que dio de alta en el periodo; parte = cuántas de ésas ya se entregaron. */
+  usuarios?: { por_usuario: FilaGrafica[]; por_cliente: FilaGrafica[] };
 }
 
 @Component({
@@ -103,7 +107,7 @@ export class Dashboard implements OnInit {
   readonly cargando = signal(true);
   readonly hayGraficas = computed(() => {
     const d = this.datos();
-    return !!d && !!(d.ingresos || d.ventas || d.reparaciones || d.telefonos || d.cobranza);
+    return !!d && !!(d.ingresos || d.ventas || d.reparaciones || d.telefonos || d.cobranza || d.usuarios);
   });
 
   private peticion?: Subscription;

@@ -187,6 +187,7 @@ export const GRAFICAS_PANEL: { permiso: string; nombre: string }[] = [
   { permiso: 'panel.telefonos', nombre: 'Teléfonos de locatarios' },
   { permiso: 'panel.reparaciones', nombre: 'Reparaciones' },
   { permiso: 'panel.cobranza', nombre: 'Por cobrar a locatarios' },
+  { permiso: 'panel.usuarios', nombre: 'Reparaciones por usuario y clientes' },
 ];
 
 /** Las que se marcan de inicio en un usuario nuevo: no muestran dinero. */

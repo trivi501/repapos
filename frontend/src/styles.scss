@@ -1684,6 +1684,53 @@ app-grafica-barras {
   background: var(--serie-1);
 }
 
+/* barra con una parte encima (recibidas y, sobre ellas, las entregadas) */
+.grafica-barras-pista.con-parte {
+  position: relative;
+
+  .grafica-barra:not(.grafica-barra-parte) {
+    opacity: 0.35;
+  }
+}
+
+.grafica-barra-parte {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--serie-2);
+}
+
+.grafica-barras-parte {
+  margin-left: 0.2rem;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.grafica-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+
+  span::before {
+    content: '';
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.3rem;
+    border-radius: 2px;
+    vertical-align: -1px;
+    background: var(--serie-1);
+    opacity: 0.35;
+  }
+
+  .parte::before {
+    background: var(--serie-2);
+    opacity: 1;
+  }
+}
+
 /* Logo de RepaPOS (componente app-logo) */
 .app-logo {
   --logo-tinta: #111827;
