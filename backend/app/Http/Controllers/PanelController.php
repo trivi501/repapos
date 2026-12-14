@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Cliente;
 use App\Models\Locatario;
 use App\Models\OrdenReparacion;
 use App\Models\Pago;
@@ -134,7 +133,7 @@ class PanelController extends Controller
         ];
     }
 
-    /** Permiso aparte: deja ver cuántas dio de alta cada compañero y quiénes son los clientes que más traen. */
+    /** Permiso aparte: deja ver cuántas dio de alta cada compañero. */
     private function usuarios(CarbonInterface $desde, CarbonInterface $hasta): array
     {
         $recibidas = fn () => OrdenReparacion::where('fecha_recepcion', '>=', $desde)->where('fecha_recepcion', '<', $hasta);
@@ -145,20 +144,10 @@ class PanelController extends Controller
             ->groupBy('user_id')->orderByDesc('n')->get();
         $nombres = User::whereIn('id', $porUsuario->pluck('user_id')->filter())->pluck('name', 'id');
 
-        // clientes que más reparaciones trajeron en el periodo
-        $porCliente = $recibidas()->whereNotNull('cliente_id')
-            ->selectRaw('cliente_id, COUNT(*) as n, SUM(CASE WHEN fecha_entrega_real IS NULL THEN 0 ELSE 1 END) as hechas')
-            ->groupBy('cliente_id')->orderByDesc('n')->limit(self::MAXIMO_FILAS)->get();
-        $clientes = Cliente::whereIn('id', $porCliente->pluck('cliente_id'))->get()->keyBy('id');
-
         return [
             'por_usuario' => $porUsuario->map(fn ($u) => [
                 'nombre' => $u->user_id ? ($nombres[$u->user_id] ?? 'Usuario borrado') : 'Sin usuario',
                 'valor' => (int) $u->n, 'parte' => (int) $u->hechas,
-            ])->values(),
-            'por_cliente' => $porCliente->map(fn ($c) => [
-                'nombre' => $clientes->get($c->cliente_id)?->nombre_completo ?? 'Cliente borrado',
-                'valor' => (int) $c->n, 'parte' => (int) $c->hechas,
             ])->values(),
         ];
     }

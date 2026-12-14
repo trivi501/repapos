@@ -84,7 +84,7 @@ interface DatosPanel {
   };
   cobranza?: { total: number; deudores: number; locatarios: FilaGrafica[] };
   /** valor = reparaciones que dio de alta en el periodo; parte = cuántas de ésas ya se entregaron. */
-  usuarios?: { por_usuario: FilaGrafica[]; por_cliente: FilaGrafica[] };
+  usuarios?: { por_usuario: FilaGrafica[] };
 }
 
 @Component({

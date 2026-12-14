@@ -1448,7 +1448,6 @@ class RepaposTest extends TestCase
         $this->assertEquals(2, $r->json('usuarios.por_usuario.0.valor'));
         $this->assertEquals(1, $r->json('usuarios.por_usuario.0.parte'));
         $this->assertCount(1, $r->json('usuarios.por_usuario'));
-        $this->assertNotEmpty($r->json('usuarios.por_cliente'));
 
         // otro taller no ve nada de esto
         $this->comoTaller($this->adminB);

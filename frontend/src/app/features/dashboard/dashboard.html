@@ -251,10 +251,6 @@
           @if (u.por_usuario.length) {
             <p class="grafica-leyenda"><span>Dadas de alta</span><span class="parte">Ya entregadas</span></p>
             <app-grafica-barras [filas]="u.por_usuario" etiquetaParte="entregadas" />
-            @if (u.por_cliente.length) {
-              <h3>Clientes con más reparaciones</h3>
-              <app-grafica-barras [filas]="u.por_cliente" etiquetaParte="entregadas" />
-            }
           } @else {
             <p class="panel-vacio">Nadie dio de alta reparaciones en este periodo.</p>
           }

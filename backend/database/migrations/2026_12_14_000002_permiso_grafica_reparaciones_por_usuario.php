@@ -6,7 +6,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Gráfica "Reparaciones por usuario y clientes" con su propio permiso: muestra cuántas dio de alta cada
+ * Gráfica "Reparaciones por usuario" con su propio permiso: muestra cuántas dio de alta cada
  * compañero. Los administradores la ven por su rol; a los demás se les marca en Usuarios si el dueño quiere.
  */
 return new class extends Migration
