@@ -43,10 +43,33 @@ export interface Formulario {
   accesorios?: string[];
 }
 
+/** Colores de la aplicación que el taller cambió (clave => #rrggbb); lo que no viene queda de fábrica. */
+export type Colores = Record<string, string>;
+
+/** Qué variables de styles.scss pinta cada color que el taller puede cambiar. */
+export const VARIABLES_COLOR: Record<string, string[]> = {
+  banda: ['--banda'],
+  primario: ['--color-primary', '--color-primary-dark', '--color-accent', '--tag-indigo-t'],
+  fondo: ['--color-bg'],
+  tarjetas: ['--color-surface', '--color-surface-2'],
+  menu: ['--sidebar-bg'],
+  texto: ['--color-text', '--sidebar-text'],
+  texto_suave: ['--color-text-muted'],
+  borde: ['--color-border', '--sidebar-border'],
+  tabla_cabeza: ['--tabla-cabeza'],
+  tabla_cabeza_texto: ['--tabla-cabeza-texto'],
+  tabla_alterna: ['--tabla-alterna'],
+  tabla_linea: ['--tabla-linea'],
+  peligro: ['--color-danger'],
+  exito: ['--color-success'],
+};
+
 export interface Personalizacion {
   documentos: Record<'orden' | 'consola' | 'venta', Documento>;
   formularios: { orden: Formulario; consola: Formulario };
+  colores: Colores;
   opciones: {
+    colores: Record<string, { nombre: string; fabrica: string }>;
     documentos: Record<string, { nombre: string; secciones: Record<string, string>; papeles: Record<string, string> }>;
     campos: Record<string, Record<string, { nombre: string; obligable: boolean }>>;
     tipos_extra: Record<TipoExtra, string>;
@@ -77,21 +100,46 @@ export class PersonalizacionService {
     if (ya && !forzar) return of(ya);
     if (!this.pedido || forzar) {
       this.pedido = this.api.get<Personalizacion>('personalizacion').pipe(
-        tap((p) => this.datos.set(p)),
+        tap((p) => {
+          this.datos.set(p);
+          this.aplicarColores(p.colores);
+        }),
         shareReplay(1),
       );
     }
     return this.pedido;
   }
 
-  guardar(p: Pick<Personalizacion, 'documentos' | 'formularios'>): Observable<string> {
+  guardar(p: Partial<Pick<Personalizacion, 'documentos' | 'formularios' | 'colores'>>): Observable<string> {
     return this.api.put<Personalizacion & { message: string }>('personalizacion', p).pipe(
       tap((r) => {
         this.datos.set(r);
         this.pedido = null;
+        this.aplicarColores(r.colores);
       }),
       map((r) => r.message),
     );
+  }
+
+  /**
+   * Pinta los colores del taller encima del tema claro (el oscuro se queda como está).
+   * También sirve para la vista previa mientras se eligen.
+   */
+  aplicarColores(c: Colores | null | undefined): void {
+    let estilo = document.getElementById('colores-taller');
+    const reglas = Object.entries(c ?? {})
+      .filter(([k, v]) => VARIABLES_COLOR[k] && /^#[0-9a-fA-F]{6}$/.test(v))
+      .flatMap(([k, v]) => VARIABLES_COLOR[k].map((nombre) => `${nombre}: ${v};`));
+    if (!reglas.length) {
+      estilo?.remove();
+      return;
+    }
+    if (!estilo) {
+      estilo = document.createElement('style');
+      estilo.id = 'colores-taller';
+      document.head.appendChild(estilo);
+    }
+    estilo.textContent = `:root:not([data-theme='dark']) { ${reglas.join(' ')} }`;
   }
 
   /** Estado de un campo de un formulario (visible si todavía no carga). */

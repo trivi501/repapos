@@ -13,7 +13,8 @@ interface Pestana {
 /** Todas las pestañas de Ajustes, en el orden en que se muestran. */
 export const PESTANAS_AJUSTES: Pestana[] = [
   { ruta: 'general', etiqueta: 'Configuración', icono: 'settings', permisos: ['configuracion.ver'] },
-  { ruta: 'personalizar', etiqueta: 'Notas y formularios', icono: 'palette', permisos: ['configuracion.ver'] },
+  { ruta: 'personalizar', etiqueta: 'Notas y formularios', icono: 'file-text', permisos: ['configuracion.ver'] },
+  { ruta: 'colores', etiqueta: 'Colores', icono: 'palette', permisos: ['configuracion.ver'] },
   { ruta: 'whatsapp', etiqueta: 'Mensajes de WhatsApp', icono: 'message-circle', permisos: ['configuracion.ver'] },
   { ruta: 'locatarios', etiqueta: 'WhatsApp de locatarios', icono: 'address-book', permisos: ['configuracion.ver'] },
   { ruta: 'usuarios', etiqueta: 'Usuarios', icono: 'users', permisos: ['usuarios.ver'] },

@@ -20,8 +20,8 @@ class PersonalizacionController extends Controller
 
     public function update(Request $r)
     {
-        $r->validate(['documentos' => ['nullable', 'array'], 'formularios' => ['nullable', 'array']]);
-        Personalizacion::guardar($r->only(['documentos', 'formularios']));
+        $r->validate(['documentos' => ['nullable', 'array'], 'formularios' => ['nullable', 'array'], 'colores' => ['nullable', 'array']]);
+        Personalizacion::guardar($r->only(['documentos', 'formularios', 'colores']));
 
         return response()->json(['message' => 'Personalización guardada.'] + Personalizacion::todo());
     }

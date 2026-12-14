@@ -9,6 +9,7 @@ import { TemaService } from '../../core/services/tema.service';
 import { AppLogo } from '../../shared/ui';
 import { AppIcono } from '../../shared/icono';
 import { ESTADOS_ORDEN } from '../../core/models/taller.model';
+import { PersonalizacionService } from '../../core/services/personalizacion.service';
 
 interface ItemMenu {
   ruta: string;
@@ -113,6 +114,7 @@ export class Shell implements OnInit {
   readonly temaService = inject(TemaService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly pers = inject(PersonalizacionService);
 
   readonly menuAbierto = signal(false);
   readonly menuUsuario = signal(false);
@@ -140,6 +142,8 @@ export class Shell implements OnInit {
   readonly elegida = signal(0);
 
   ngOnInit(): void {
+    // los colores del taller (Ajustes → Colores) se pintan en cuanto entra
+    this.pers.cargar().subscribe({ error: () => undefined });
     // los avisos y menús no deben quedarse abiertos al cambiar de pantalla
     this.router.events.subscribe((e) => {
       if (e instanceof NavigationStart) {
@@ -258,6 +262,8 @@ export class Shell implements OnInit {
   }
 
   cerrarSesion() {
+    // la pantalla de entrada vuelve a los colores de fábrica
+    this.pers.aplicarColores(null);
     this.auth.logout();
   }
 }

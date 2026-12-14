@@ -136,6 +136,7 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.AjustesInicio) },
           { path: 'general', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
           { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
+          { path: 'colores', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/colores').then((m) => m.ColoresApp) },
           { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
           { path: 'whatsapp', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
           { path: 'locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },

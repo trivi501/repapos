@@ -161,6 +161,46 @@ class Personalizacion
         'otro' => ['carcasa' => 'Carcasa', 'botones' => 'Botones', 'conectores' => 'Conectores', 'cables' => 'Cables / accesorios'],
     ];
 
+    /**
+     * Colores de la aplicación (tema claro) que el taller puede cambiar: clave => [nombre, color de fábrica].
+     * Los de fábrica son los de styles.scss; solo se guardan los que el taller cambió.
+     */
+    public const COLORES = [
+        'banda' => ['Barra de arriba', '#363a7c'],
+        'primario' => ['Botones y enlaces', '#2b2f80'],
+        'fondo' => ['Fondo de la página', '#eceef3'],
+        'tarjetas' => ['Tarjetas y cuadros', '#f9fafb'],
+        'menu' => ['Menú de la izquierda', '#e6e9f0'],
+        'texto' => ['Texto', '#2a2e47'],
+        'texto_suave' => ['Texto secundario', '#61667b'],
+        'borde' => ['Bordes', '#d9dce5'],
+        'tabla_cabeza' => ['Encabezado de tablas', '#363a7c'],
+        'tabla_cabeza_texto' => ['Letra del encabezado de tablas', '#ffffff'],
+        'tabla_alterna' => ['Renglones alternos de tablas', '#eef0f6'],
+        'tabla_linea' => ['Líneas de tablas', '#d3d7e2'],
+        'peligro' => ['Deudas y errores', '#b4322a'],
+        'exito' => ['Pagado y correcto', '#1e7a45'],
+    ];
+
+    /** Solo los colores que el taller cambió (válidos); lo demás queda de fábrica. */
+    public static function colores(?int $tallerId = null): array
+    {
+        return static::limpiarColores(static::leer('colores_app', $tallerId));
+    }
+
+    private static function limpiarColores(array $c): array
+    {
+        $limpio = [];
+        foreach (self::COLORES as $clave => [, $fabrica]) {
+            $v = strtolower(trim((string) ($c[$clave] ?? '')));
+            if (preg_match('/^#[0-9a-f]{6}$/', $v) && $v !== $fabrica) {
+                $limpio[$clave] = $v;
+            }
+        }
+
+        return $limpio;
+    }
+
     public const ACCESORIOS = ['Control', 'Cable de corriente', 'Cable HDMI', 'Cargador', 'Caja', 'Base', 'Disco / memoria', 'Juego'];
 
     private static function leer(string $clave, ?int $tallerId): array
@@ -363,6 +403,9 @@ class Personalizacion
             }
         }
         static::guardarFormularios($d);
+        if (isset($d['colores']) && is_array($d['colores'])) {
+            Ajuste::poner('colores_app', json_encode(static::limpiarColores($d['colores'])));
+        }
     }
 
     /** Lo que llega de la pantalla, limpio (colores válidos, textos cortos, papel permitido). */
@@ -526,7 +569,9 @@ class Personalizacion
         return [
             'documentos' => $docs,
             'formularios' => ['orden' => static::formulario('orden', $tallerId), 'consola' => static::formulario('consola', $tallerId)],
+            'colores' => (object) static::colores($tallerId),
             'opciones' => [
+                'colores' => collect(self::COLORES)->map(fn ($c) => ['nombre' => $c[0], 'fabrica' => $c[1]])->all(),
                 'documentos' => collect(self::DOCUMENTOS)->map(fn ($d) => ['nombre' => $d['nombre'], 'secciones' => $d['secciones'],
                     'papeles' => collect($d['papeles'])->mapWithKeys(fn ($p) => [$p => self::PAPELES[$p][0]])])->all(),
                 'campos' => collect(self::CAMPOS)->map(fn ($c) => collect($c)->map(fn ($x) => ['nombre' => $x[0], 'obligable' => $x[1]]))->all(),

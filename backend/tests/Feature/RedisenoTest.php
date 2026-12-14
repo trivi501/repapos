@@ -63,6 +63,33 @@ class RedisenoTest extends TestCase
         $this->getJson('/api/buscar?q=carlos')->assertOk()->assertJsonCount(0, 'reparaciones')->assertJsonCount(0, 'clientes');
     }
 
+    public function test_los_colores_de_la_aplicacion_se_guardan_por_taller(): void
+    {
+        $this->usuario();
+        $this->getJson('/api/personalizacion')->assertOk()
+            ->assertJsonPath('opciones.colores.tabla_cabeza.fabrica', '#363a7c')
+            ->assertJsonPath('colores', []);
+
+        // solo se guardan colores válidos y distintos a los de fábrica
+        $this->putJson('/api/personalizacion', ['colores' => [
+            'banda' => '#1F5A46', 'tabla_cabeza' => '#363a7c', 'fondo' => 'rojo', 'inventado' => '#000000',
+        ]])->assertOk()->assertJsonPath('colores', ['banda' => '#1f5a46']);
+        $this->getJson('/api/personalizacion')->assertJsonPath('colores.banda', '#1f5a46');
+
+        // guardar notas no borra los colores; mandar vacío regresa todo a fábrica
+        $this->putJson('/api/personalizacion', ['documentos' => ['orden' => ['diseno' => 'etiqueta']]])->assertOk()
+            ->assertJsonPath('colores.banda', '#1f5a46');
+        $this->putJson('/api/personalizacion', ['colores' => []])->assertOk()->assertJsonPath('colores', []);
+
+        // otro taller no los ve
+        $this->putJson('/api/personalizacion', ['colores' => ['banda' => '#123456']])->assertOk();
+        $otro = Taller::create(['nombre' => 'Otro', 'estado' => Taller::CORTESIA]);
+        $u = User::factory()->create(['taller_id' => $otro->id]);
+        $u->assignRole('Administrador');
+        Sanctum::actingAs($u);
+        $this->getJson('/api/personalizacion')->assertJsonPath('colores', []);
+    }
+
     public function test_los_cinco_disenos_de_pdf_salen(): void
     {
         $this->usuario();

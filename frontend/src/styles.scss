@@ -50,6 +50,11 @@
   --sidebar-border: #d9dce5;
   --sidebar-text: #40455f;
   --sidebar-hover: rgba(42, 46, 71, 0.07);
+  --tabla-cabeza: #363a7c;
+  --tabla-cabeza-texto: #ffffff;
+  --tabla-alterna: #eef0f6;
+  --tabla-linea: #d3d7e2;
+  --tabla-encima: #e1e5f3;
   --login-glow: #e9eaf8;
   --sidebar-width: 248px;
   /* Gráficas: validadas contra la superficie de cada tema (daltonismo y contraste) */
@@ -109,6 +114,11 @@
   --sidebar-border: #2a2e52;
   --sidebar-text: #b3b7cf;
   --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --tabla-cabeza: #262a5c;
+  --tabla-cabeza-texto: #e7e9f5;
+  --tabla-alterna: rgba(255, 255, 255, 0.03);
+  --tabla-linea: #2f3460;
+  --tabla-encima: rgba(165, 170, 247, 0.1);
   --login-glow: #1d2142;
   --serie-1: #3987e5;
   --serie-2: #d95926;
@@ -300,21 +310,27 @@ table {
   font-size: 0.9rem;
 }
 
+/* tablas con contraste: encabezado oscuro, renglones alternados y líneas marcadas (colores en Ajustes → Colores) */
 thead th {
   text-align: left;
   font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
+  font-weight: 700;
+  color: var(--tabla-cabeza-texto);
   padding: 0.7rem 1rem;
-  background: var(--color-surface-hover);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--tabla-cabeza);
+  border-bottom: 0;
   white-space: nowrap;
 }
 
 tbody td {
   padding: 0.7rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--tabla-linea);
   vertical-align: middle;
+  color: var(--color-text);
+}
+
+tbody tr:nth-child(even) {
+  background: var(--tabla-alterna);
 }
 
 tbody tr:last-child td {
@@ -322,7 +338,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-  background: var(--color-surface-hover);
+  background: var(--tabla-encima);
 }
 
 /*
