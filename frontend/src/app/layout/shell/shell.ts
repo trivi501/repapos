@@ -14,6 +14,8 @@ interface ItemMenu {
   ruta: string;
   etiqueta: string;
   icono: string;
+  /** Color del ícono (clase .ic-<color> en styles.scss). */
+  color: string;
   permisos: string[];
   /** Solo si el taller tiene encendido este módulo. */
   modulo?: string;
@@ -27,55 +29,55 @@ interface GrupoMenu {
 }
 
 const MENU: GrupoMenu[] = [
-  { titulo: '', items: [{ ruta: '/dashboard', etiqueta: 'Panel', icono: 'home', permisos: [] }] },
+  { titulo: '', items: [{ ruta: '/dashboard', etiqueta: 'Panel', icono: 'home', color: 'indigo', permisos: [] }] },
   {
     titulo: 'Locatarios',
     items: [
-      { ruta: '/telefonos', etiqueta: 'Teléfonos', icono: 'device-mobile', permisos: ['telefonos.ver'] },
-      { ruta: '/resumen', etiqueta: 'Resumen por locatario', icono: 'chart-bar', permisos: ['resumen.ver'] },
-      { ruta: '/saldos', etiqueta: 'Saldos a favor', icono: 'pig-money', permisos: ['saldos.ver'] },
+      { ruta: '/telefonos', etiqueta: 'Teléfonos', icono: 'device-mobile', color: 'azul', permisos: ['telefonos.ver'] },
+      { ruta: '/resumen', etiqueta: 'Resumen por locatario', icono: 'chart-bar', color: 'morado', permisos: ['resumen.ver'] },
+      { ruta: '/saldos', etiqueta: 'Saldos a favor', icono: 'pig-money', color: 'rosa', permisos: ['saldos.ver'] },
     ],
   },
   {
     titulo: 'Clientes',
     items: [
-      { ruta: '/reparaciones', etiqueta: 'Reparaciones', icono: 'tool', permisos: ['ordenes.ver'] },
-      { ruta: '/consolas', etiqueta: 'Recepción de consolas', icono: 'device-gamepad-2', permisos: ['consolas.ver'] },
-      { ruta: '/clientes', etiqueta: 'Clientes', icono: 'user', permisos: ['clientes.ver'] },
-      { ruta: '/equipos', etiqueta: 'Equipos', icono: 'device-laptop', permisos: ['equipos.ver'] },
+      { ruta: '/reparaciones', etiqueta: 'Reparaciones', icono: 'tool', color: 'naranja', permisos: ['ordenes.ver'] },
+      { ruta: '/consolas', etiqueta: 'Recepción de consolas', icono: 'device-gamepad-2', color: 'morado', permisos: ['consolas.ver'] },
+      { ruta: '/clientes', etiqueta: 'Clientes', icono: 'user', color: 'turquesa', permisos: ['clientes.ver'] },
+      { ruta: '/equipos', etiqueta: 'Equipos', icono: 'device-laptop', color: 'azul', permisos: ['equipos.ver'] },
     ],
   },
   {
     titulo: 'Ventas',
     items: [
-      { ruta: '/ventas', etiqueta: 'Ventas del día', icono: 'receipt', permisos: ['ventas.ver'], exacta: true },
-      { ruta: '/inventario', etiqueta: 'Inventario', icono: 'package', permisos: ['inventario.ver'] },
-      { ruta: '/autocontestador', etiqueta: 'Autocontestador de piezas', icono: 'robot', permisos: ['inventario.ver'], modulo: 'autocontestador' },
+      { ruta: '/ventas', etiqueta: 'Ventas del día', icono: 'receipt', color: 'verde', permisos: ['ventas.ver'], exacta: true },
+      { ruta: '/inventario', etiqueta: 'Inventario', icono: 'package', color: 'ambar', permisos: ['inventario.ver'] },
+      { ruta: '/autocontestador', etiqueta: 'Autocontestador de piezas', icono: 'robot', color: 'turquesa', permisos: ['inventario.ver'], modulo: 'autocontestador' },
     ],
   },
   {
     titulo: 'Caja',
     items: [
-      { ruta: '/corte', etiqueta: 'Ver caja', icono: 'cash', permisos: ['cortes.ver'], exacta: true },
-      { ruta: '/caja', etiqueta: 'Abrir / cerrar caja', icono: 'cash-register', permisos: ['cortes.guardar'] },
-      { ruta: '/corte/historial', etiqueta: 'Cortes anteriores', icono: 'history', permisos: ['cortes.ver'] },
-      { ruta: '/salidas', etiqueta: 'Salidas de dinero', icono: 'cash-banknote-move', permisos: ['salidas.ver'] },
+      { ruta: '/corte', etiqueta: 'Ver caja', icono: 'cash', color: 'verde', permisos: ['cortes.ver'], exacta: true },
+      { ruta: '/caja', etiqueta: 'Abrir / cerrar caja', icono: 'cash-register', color: 'ambar', permisos: ['cortes.guardar'] },
+      { ruta: '/corte/historial', etiqueta: 'Cortes anteriores', icono: 'history', color: 'indigo', permisos: ['cortes.ver'] },
+      { ruta: '/salidas', etiqueta: 'Salidas de dinero', icono: 'cash-banknote-move', color: 'rojo', permisos: ['salidas.ver'] },
     ],
   },
   {
     titulo: '',
     items: [
-      { ruta: '/ajustes', etiqueta: 'Ajustes', icono: 'settings', permisos: [] },
-      { ruta: '/admin/talleres', etiqueta: 'Talleres', icono: 'building-community', permisos: ['talleres.administrar'] },
+      { ruta: '/ajustes', etiqueta: 'Ajustes', icono: 'settings', color: 'gris', permisos: [] },
+      { ruta: '/admin/talleres', etiqueta: 'Talleres', icono: 'building-community', color: 'indigo', permisos: ['talleres.administrar'] },
     ],
   },
 ];
 
 /** Botones de la barra de arriba para lo que más se da de alta. */
 const RAPIDOS = [
-  { ruta: '/telefonos', query: { nuevo: 1 }, etiqueta: 'Teléfono', titulo: 'Dar de alta un teléfono de locatario', permiso: 'telefonos.crear' },
-  { ruta: '/reparaciones/crear', query: {}, etiqueta: 'Reparación', titulo: 'Nueva orden de reparación', permiso: 'ordenes.crear' },
-  { ruta: '/ventas/nueva', query: {}, etiqueta: 'Venta', titulo: 'Nueva venta de mostrador', permiso: 'ventas.crear' },
+  { ruta: '/telefonos', query: { nuevo: 1 }, etiqueta: 'Teléfono', icono: 'device-mobile', titulo: 'Dar de alta un teléfono de locatario', permiso: 'telefonos.crear' },
+  { ruta: '/reparaciones/crear', query: {}, etiqueta: 'Reparación', icono: 'tool', titulo: 'Nueva orden de reparación', permiso: 'ordenes.crear' },
+  { ruta: '/ventas/nueva', query: {}, etiqueta: 'Venta', icono: 'shopping-cart', titulo: 'Nueva venta de mostrador', permiso: 'ventas.crear' },
 ];
 
 interface Hallazgo {

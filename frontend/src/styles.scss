@@ -1931,7 +1931,7 @@ app-grafica-barras {
       min-width: 0;
     }
 
-    input,
+    input:not([type='checkbox']):not([type='radio']),
     select {
       width: 100%;
       min-width: 0;
@@ -1958,8 +1958,22 @@ app-grafica-barras {
   }
 
   .filtros .check-linea {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     justify-self: start;
+    align-self: center;
     text-align: left;
+  }
+
+  /* botones extra de los filtros (como buscar el teléfono conectado) a lo ancho */
+  .filtros > :not(.form-field):not(.btn):not(.check-linea) {
+    grid-column: 1 / -1;
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
   }
 
   /* tablas marcadas con tablaTarjetas: cada renglón es una tarjeta "etiqueta: valor" */
@@ -2291,4 +2305,29 @@ app-grafica-barras {
   color: #8ff0b4;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* Colores de los íconos (menú y donde se quiera dar color): trazo fuerte y fondo tenue */
+.ic-indigo { --ic: #4a4fc4; --ic-fondo: #e7e8fa; }
+.ic-azul { --ic: #2470c9; --ic-fondo: #e0ecfb; }
+.ic-turquesa { --ic: #0e8a8a; --ic-fondo: #daf3f1; }
+.ic-verde { --ic: #23874d; --ic-fondo: #dcf2e3; }
+.ic-ambar { --ic: #b26a00; --ic-fondo: #fdefd0; }
+.ic-naranja { --ic: #d0571f; --ic-fondo: #fde5d8; }
+.ic-rojo { --ic: #c23a30; --ic-fondo: #fbe1de; }
+.ic-rosa { --ic: #c13b7e; --ic-fondo: #fbe2ef; }
+.ic-morado { --ic: #7c47c9; --ic-fondo: #eee5fb; }
+.ic-gris { --ic: #5b6178; --ic-fondo: #e3e6ee; }
+
+:root[data-theme='dark'] {
+  .ic-indigo { --ic: #a5aaf7; --ic-fondo: rgba(165, 170, 247, 0.16); }
+  .ic-azul { --ic: #8cbcf5; --ic-fondo: rgba(140, 188, 245, 0.15); }
+  .ic-turquesa { --ic: #5fd3cc; --ic-fondo: rgba(95, 211, 204, 0.14); }
+  .ic-verde { --ic: #6fd99b; --ic-fondo: rgba(111, 217, 155, 0.14); }
+  .ic-ambar { --ic: #f2c15c; --ic-fondo: rgba(242, 193, 92, 0.15); }
+  .ic-naranja { --ic: #f59b6b; --ic-fondo: rgba(245, 155, 107, 0.15); }
+  .ic-rojo { --ic: #f5a199; --ic-fondo: rgba(245, 161, 153, 0.15); }
+  .ic-rosa { --ic: #f19ac6; --ic-fondo: rgba(241, 154, 198, 0.15); }
+  .ic-morado { --ic: #c3a3f5; --ic-fondo: rgba(195, 163, 245, 0.15); }
+  .ic-gris { --ic: #b3b7cf; --ic-fondo: rgba(179, 183, 207, 0.12); }
 }

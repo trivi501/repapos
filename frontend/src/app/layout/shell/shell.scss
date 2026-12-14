@@ -87,6 +87,7 @@
 .buscador-general {
   position: relative;
   flex: 1;
+  min-width: 9rem;
   max-width: 520px;
 
   input {
@@ -224,8 +225,14 @@
 /* ---- altas rápidas: blancas sobre la banda para que se vean primero */
 .rapidos {
   display: flex;
+  flex-shrink: 0;
   gap: 0.4rem;
   margin-left: auto;
+}
+
+/* en pantallas angostas cada botón rápido muestra su propio ícono en lugar de "+ Texto" */
+.rapido-icono {
+  display: none;
 }
 
 .rapido {
@@ -389,7 +396,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.3rem 0.6rem;
   border-radius: var(--radius-sm);
   color: var(--sidebar-text);
   font-size: 0.9rem;
@@ -420,15 +427,23 @@
     }
 
     .sidebar-icon {
-      color: inherit;
+      background: var(--ic);
+      color: var(--color-surface);
     }
   }
 }
 
+/* cada sección con su color: cuadrito tenue y el trazo del ícono en el tono fuerte */
 .sidebar-icon {
-  width: 1.2em;
-  height: 1.2em;
-  color: var(--color-text-muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 8px;
+  background: var(--ic-fondo, var(--tag-gris));
+  color: var(--ic, var(--color-text-muted));
+  font-size: 1.05rem;
 }
 
 .sidebar-fondo {
@@ -488,6 +503,20 @@
   .page {
     padding: 1rem;
   }
+
+  .texto-boton,
+  .rapido-mas {
+    display: none;
+  }
+
+  .rapido-icono {
+    display: inline-block;
+    font-size: 1.15rem;
+  }
+
+  .rapido {
+    padding: 0 0.6rem;
+  }
 }
 
 @media (max-width: 640px) {
@@ -500,7 +529,6 @@
     display: none;
   }
 
-  .texto-boton,
   .buscador-atajo,
   .usuario-flecha {
     display: none;

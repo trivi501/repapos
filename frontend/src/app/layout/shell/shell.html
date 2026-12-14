@@ -70,8 +70,8 @@
 
     <nav class="rapidos" aria-label="Altas rápidas">
       @for (r of rapidos(); track r.ruta) {
-        <a class="banda-boton rapido" [routerLink]="r.ruta" [queryParams]="r.query" [title]="r.titulo">
-          <app-icono n="plus" /><span class="texto-boton">{{ r.etiqueta }}</span>
+        <a class="banda-boton rapido" [routerLink]="r.ruta" [queryParams]="r.query" [title]="r.titulo" [attr.aria-label]="r.titulo">
+          <app-icono n="plus" class="rapido-mas" /><app-icono [n]="r.icono" class="rapido-icono" /><span class="texto-boton">{{ r.etiqueta }}</span>
         </a>
       }
     </nav>
@@ -129,7 +129,7 @@
             }
             @for (item of grupo.items; track item.ruta) {
               <a [routerLink]="item.ruta" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: !!item.exacta }" class="sidebar-link">
-                <app-icono [n]="item.icono" class="sidebar-icon" />
+                <span class="sidebar-icon" [class]="'ic-' + item.color"><app-icono [n]="item.icono" /></span>
                 {{ item.etiqueta }}
               </a>
             }
