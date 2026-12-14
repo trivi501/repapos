@@ -25,6 +25,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
+    path: 'olvide-contrasena',
+    loadComponent: () => import('./features/publico/olvide-contrasena').then((m) => m.OlvideContrasena),
+  },
+  {
+    // enlace del correo para poner contraseña nueva
+    path: 'restablecer/:token',
+    loadComponent: () => import('./features/publico/restablecer-contrasena').then((m) => m.RestablecerContrasena),
+  },
+  {
     path: 'registro',
     canActivate: [soloVisitantes],
     loadComponent: () => import('./features/publico/registro').then((m) => m.Registro),

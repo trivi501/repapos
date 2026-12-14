@@ -47,6 +47,12 @@ class User extends Authenticatable
         return $this->belongsTo(Sucursal::class)->withoutGlobalScopes();
     }
 
+    /** Correo en español con el enlace a la pantalla de Angular para poner contraseña nueva. */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new \App\Notifications\RestablecerContrasena($token));
+    }
+
     /** Dueño del sistema: ve todos los talleres y no le aplica el vencimiento de la suscripción. */
     public function esSuperadmin(): bool
     {
