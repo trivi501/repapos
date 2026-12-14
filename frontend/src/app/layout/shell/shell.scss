@@ -356,6 +356,8 @@
   background: var(--sidebar-bg);
   border-right: 1px solid var(--sidebar-border);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
   padding: 0.85rem 0.7rem 1.5rem;
 }
 
@@ -394,13 +396,15 @@
   font-weight: 500;
 
   &:hover {
-    background: var(--color-surface-hover);
+    background: var(--sidebar-hover);
     color: var(--color-text);
   }
 
   /* la sección abierta lleva la muesca índigo, como la pestaña de un fólder */
+  /* la abierta toma el color de las tarjetas: se ve como la pestaña de un fólder */
   &.active {
-    background: var(--tint-primary);
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgba(26, 29, 59, 0.06);
     color: var(--tag-indigo-t);
     font-weight: 700;
 

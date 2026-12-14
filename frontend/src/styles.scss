@@ -5,14 +5,14 @@
  * Tema claro (por defecto)
  */
 :root {
-  --color-bg: #f1f2f6;
-  --color-surface: #ffffff;
-  --color-surface-2: #ffffff;
-  --color-surface-hover: #f5f6fa;
-  --color-border: #dfe2ea;
+  --color-bg: #eceef3;
+  --color-surface: #f9fafb;
+  --color-surface-2: #f9fafb;
+  --color-surface-hover: #e4e7ee;
+  --color-border: #d9dce5;
   --color-border-strong: #c5c9d6;
-  --color-text: #1a1d3b;
-  --color-text-muted: #5e6378;
+  --color-text: #2a2e47;
+  --color-text-muted: #61667b;
   --color-primary: #2b2f80;
   --color-primary-dark: #20236a;
   --color-accent: #3b44b8;
@@ -43,12 +43,13 @@
   --tag-gris: #eceef3;
   --tag-gris-t: #4a5060;
   --overlay: rgba(26, 29, 59, 0.5);
-  --banda: #2b2f80;
+  --banda: #363a7c;
   --banda-texto: #ffffff;
   --banda-suave: rgba(255, 255, 255, 0.14);
-  --sidebar-bg: #ffffff;
-  --sidebar-border: #dfe2ea;
-  --sidebar-text: #3e4360;
+  --sidebar-bg: #e6e9f0;
+  --sidebar-border: #d9dce5;
+  --sidebar-text: #40455f;
+  --sidebar-hover: rgba(42, 46, 71, 0.07);
   --login-glow: #e9eaf8;
   --sidebar-width: 248px;
   /* Gráficas: validadas contra la superficie de cada tema (daltonismo y contraste) */
@@ -107,6 +108,7 @@
   --sidebar-bg: #12142c;
   --sidebar-border: #2a2e52;
   --sidebar-text: #b3b7cf;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
   --login-glow: #1d2142;
   --serie-1: #3987e5;
   --serie-2: #d95926;
