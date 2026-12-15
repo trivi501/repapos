@@ -202,52 +202,7 @@ class PNuevaReparacion extends Pantalla {
     }
 
     private void buscarCliente() {
-        LinearLayout caja = Ui.vertical(app);
-        int p = Ui.dp(app, 16);
-        caja.setPadding(p, Ui.dp(app, 8), p, 0);
-        EditText q = Ui.campo(app, "Nombre o teléfono", InputType.TYPE_CLASS_TEXT);
-        caja.addView(q);
-        LinearLayout res = Ui.vertical(app);
-        ScrollView sv = new ScrollView(app);
-        sv.addView(res);
-        caja.addView(sv, Ui.lp(Ui.MW, Ui.dp(app, 320)));
-        AlertDialog d = new AlertDialog.Builder(app).setTitle("Buscar cliente").setView(caja).setNegativeButton("Cerrar", null).create();
-        Handler espera = new Handler(Looper.getMainLooper());
-        Runnable buscar = () -> Api.get(app, Api.ruta("clientes", "buscar", q.getText().toString().trim(), "por_pagina", 30), r -> {
-            res.removeAllViews();
-            JSONArray datos = ((JSONObject) r).optJSONArray("data");
-            if (datos == null || datos.length() == 0) {
-                res.addView(Ui.texto(app, "Sin resultados.", 14, Ui.SUAVE, false));
-                return;
-            }
-            for (int i = 0; i < datos.length(); i++) {
-                JSONObject cl = datos.getJSONObject(i);
-                LinearLayout f = Ui.vertical(app);
-                f.setPadding(Ui.dp(app, 6), Ui.dp(app, 10), Ui.dp(app, 6), Ui.dp(app, 10));
-                f.setBackground(Ui.tocable(app, Ui.BLANCO, 6, 0));
-                f.addView(Ui.texto(app, Ui.nombreCliente(cl), 16, Ui.TEXTO, true));
-                f.addView(Ui.texto(app, Ui.s(cl, "telefono"), 14, Ui.SUAVE, false));
-                f.setOnClickListener(v -> {
-                    d.dismiss();
-                    elegirCliente(cl);
-                });
-                res.addView(f);
-            }
-        });
-        q.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void afterTextChanged(Editable s) {
-                espera.removeCallbacksAndMessages(null);
-                espera.postDelayed(buscar, 400);
-            }
-        });
-        d.show();
-        buscar.run();
+        Dialogos.buscarCliente(app, this::elegirCliente);
     }
 
     void elegirCliente(JSONObject cl) {

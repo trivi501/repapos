@@ -16,7 +16,9 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 | 1 | Inicio: accesos rápidos y resumen de 7 días | ✅ nativo |
 | 1 | Reparaciones: lista, buscar, filtrar, ficha, nueva orden | ✅ nativo |
 | 1 | Clientes: lista, buscar, ficha, alta, editar, eliminar | ✅ nativo |
-| 2 | Ventas, Inventario, Equipos | vista web (pendiente) |
+| 2 | Ventas: punto de venta, lista, ficha (abono, devolución, cancelar) | ✅ nativo |
+| 2 | Inventario: lista, ficha con movimientos, alta y edición | ✅ nativo |
+| 2 | Equipos: lista, ficha, alta y edición | ✅ nativo |
 | 3 | Corte y caja, Saldos, Resumen, Salidas, Consolas, Teléfonos | vista web (pendiente) |
 | 4 | Ajustes, Perfil, Suscripción | vista web (pendiente) |
 
@@ -46,6 +48,30 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Al guardar abre la ficha.
 - **Clientes**: búsqueda, ficha con llamar, WhatsApp y correo, sus reparaciones y equipos. Desde la ficha se puede
   crear una nueva reparación para ese cliente, editarlo o eliminarlo.
+- **Nueva venta** (punto de venta):
+  - El catálogo se trae una vez y se busca en el teléfono: "bat g54" encuentra "Batería Moto G54".
+  - Con un lector de códigos de barras (Bluetooth o USB), el código + Enter agrega el producto.
+  - Cliente final o locatario, con el precio de cada uno. A crédito solo a locatarios.
+  - Cantidad con − / +, precio editable (toca el precio), descuento.
+  - En efectivo calcula el cambio. Avisa si no alcanza la existencia.
+  - Al cobrar abre la ficha de la venta.
+- **Ventas**: Hoy, Ayer, 7 días, Este mes, rango de fechas, y las de crédito que deben. Resumen: vendido,
+  ganancia, por cobrar y por forma de pago. "Hoy" usa el día del servidor.
+- **Ficha de la venta**:
+  - Ticket PDF para imprimir o compartir, y ticket por WhatsApp.
+  - Abonos a ventas a crédito.
+  - Devolución por pieza (efectivo o saldo a favor del locatario).
+  - Cancelar la venta completa.
+- **Inventario**:
+  - Búsqueda aproximada del servidor ("moto g54"), filtro por categoría y "En su mínimo".
+  - Resumen: productos, en su mínimo y valor al costo.
+  - Lista para resurtir, editable y para mandar por WhatsApp.
+- **Ficha del producto**:
+  - Existencia, precios, ganancia por pieza y kardex de la sucursal.
+  - Vender rápido, dar entrada (con o sin salida de caja), ajustar a lo contado y traspasar a otra sucursal.
+  - Editar y eliminar.
+- **Equipos**: búsqueda por marca, modelo o IMEI. Ficha con el dueño y sus reparaciones, editar y eliminar.
+  Para dar de alta un equipo nuevo se elige primero el cliente.
 - **Menú ☰**: módulos nativos, cambio de sucursal (si hay varias), los módulos de la web y Cerrar sesión.
 
 Funciona en vertical y horizontal sin perder la pantalla. En tablets y en horizontal el contenido queda centrado
@@ -90,7 +116,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.0 (código 2)**.
+   **2.1 (código 3)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -139,6 +165,10 @@ app-android/
 │   ├── PReparaciones / PReparacion    lista y ficha de reparaciones
 │   ├── PNuevaReparacion               nueva orden
 │   ├── PClientes / PCliente / PClienteForm   clientes
+│   ├── PNuevaVenta / PVentas / PVenta  punto de venta, lista y ficha de ventas
+│   ├── PInventario / PProducto / PProductoForm   inventario
+│   ├── PEquipos / PEquipo / PEquipoForm   equipos
+│   ├── Dialogos.java                  diálogos compartidos: buscar cliente, pedir número, forma de pago, filas
 │   ├── Api.java                       conexión con la API (token, errores, subir fotos, PDF)
 │   ├── Sesion.java                    token, usuario, permisos y sucursal guardados
 │   ├── Ui.java                        colores, botones, tarjetas, formatos de dinero y fecha
@@ -171,5 +201,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 1.0 a la 2.0), instala la APK nueva encima, sin desinstalar. La 2.0 pide
+Para **actualizar** (por ejemplo, de la 2.0 a la 2.1), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

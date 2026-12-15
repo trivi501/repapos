@@ -61,10 +61,6 @@ public class App extends Activity {
 
     /** Módulos que siguen en la web: nombre, ruta y permiso (null = todos). */
     private static final String[][] WEB = {
-            {"🛒  Ventas", "/ventas", "ventas.ver"},
-            {"➕  Nueva venta", "/ventas/nueva", "ventas.crear"},
-            {"📦  Inventario", "/inventario", "inventario.ver"},
-            {"📱  Equipos", "/equipos", "equipos.ver"},
             {"💵  Corte del día", "/corte", "cortes.ver"},
             {"🏧  Caja", "/caja", "cortes.guardar"},
             {"📒  Saldos", "/saldos", "saldos.ver"},
@@ -273,6 +269,26 @@ public class App extends Activity {
             cerrarMenu();
             inicio();
             abrir(new PClientes());
+        }));
+        if (Sesion.puede(this, "ventas.crear")) lista.addView(itemMenu("🛒  Nueva venta", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PNuevaVenta());
+        }));
+        if (Sesion.puede(this, "ventas.ver")) lista.addView(itemMenu("🧾  Ventas", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PVentas());
+        }));
+        if (Sesion.puede(this, "inventario.ver")) lista.addView(itemMenu("📦  Inventario", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PInventario());
+        }));
+        if (Sesion.puede(this, "equipos.ver")) lista.addView(itemMenu("📱  Equipos", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PEquipos());
         }));
 
         JSONArray sucursales = u.optJSONArray("sucursales");
