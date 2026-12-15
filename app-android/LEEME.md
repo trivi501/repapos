@@ -20,7 +20,7 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 | 2 | Inventario: lista, ficha con movimientos, alta y edición | ✅ nativo |
 | 2 | Equipos: lista, ficha, alta y edición | ✅ nativo |
 | 3 | Corte y caja, Salidas, Teléfonos, Resumen, Saldos, Consolas | ✅ nativo |
-| 4 | Ajustes, Perfil, Suscripción | vista web (pendiente) |
+| 4 | Ajustes, Perfil, Suscripción | ✅ nativo (lo de diseño sigue en la web) |
 
 ### Qué hace cada pantalla nativa
 
@@ -82,6 +82,10 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   (se reparte entre sus trabajos hechos; lo que sobra queda a favor).
 - **Saldos a favor**: depósito, usar el saldo en sus teléfonos, devolver en efectivo y borrar movimientos.
 - **Consolas**: recibir y editar, nota en PDF, WhatsApp, firma del cliente (pedirla o firmar ahí) y entrega.
+- **Ajustes**: mensajes y datos del taller (nombre, lada, avisos a locatarios y textos para clientes), WhatsApp de
+  cada locatario, usuarios (alta, edición con roles y sucursal, baja), sucursales y suscripción. Notas y
+  formularios, colores, roles y permisos, módulos y la configuración completa siguen en la vista web.
+- **Mi perfil**: nombre, correo y cambio de contraseña.
 - **Menú ☰**: módulos nativos, cambio de sucursal (si hay varias), los módulos de la web y Cerrar sesión.
 
 Funciona en vertical y horizontal sin perder la pantalla. En tablets y en horizontal el contenido queda centrado
@@ -126,7 +130,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.2 (código 4)**.
+   **2.3 (código 5)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -182,6 +186,9 @@ app-android/
 │   ├── PTelefonos / PTelefono / PTelefonoForm   teléfonos de locatarios
 │   ├── PResumen / PSaldos              resumen, abono a cuenta y saldos a favor
 │   ├── PConsolas / PConsola / PConsolaForm   recepción de consolas
+│   ├── PAjustes / PConfiguracion / PWhatsLocatarios   ajustes, mensajes y WhatsApp de locatarios
+│   ├── PUsuarios / PSucursales         usuarios y sucursales
+│   ├── PPerfil / PSuscripcion          mi perfil y suscripción
 │   ├── Dialogos.java                  diálogos compartidos: buscar cliente, pedir número, forma de pago, filas
 │   ├── Api.java                       conexión con la API (token, errores, subir fotos, PDF)
 │   ├── Sesion.java                    token, usuario, permisos y sucursal guardados
@@ -216,5 +223,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.1 a la 2.2), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.2 a la 2.3), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

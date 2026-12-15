@@ -179,6 +179,13 @@ final class Ui {
         } else {
             e.setSingleLine(true);
         }
+        // setSingleLine quita el ocultado de las contraseñas: se vuelve a poner (con la letra normal, no monoespaciada)
+        int variacion = tipo & InputType.TYPE_MASK_VARIATION;
+        if ((tipo & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                && (variacion == InputType.TYPE_TEXT_VARIATION_PASSWORD || variacion == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
+            e.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+            e.setTypeface(android.graphics.Typeface.DEFAULT);
+        }
         return e;
     }
 

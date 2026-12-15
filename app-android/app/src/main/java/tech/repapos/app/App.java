@@ -62,8 +62,6 @@ public class App extends Activity {
     /** Módulos que siguen en la web: nombre, ruta y permiso (null = todos). */
     private static final String[][] WEB = {
             {"🤖  Autocontestador", "/autocontestador", "inventario.ver"},
-            {"⚙  Ajustes", "/ajustes", null},
-            {"👤  Mi perfil", "/perfil", null},
     };
 
     // ------------------------------------------------------------------ ciclo de vida
@@ -290,6 +288,17 @@ public class App extends Activity {
         menuNativo(lista, "📊  Resumen de locatarios", "resumen.ver", PResumen::new);
         menuNativo(lista, "📒  Saldos a favor", "saldos.ver", PSaldos::new);
         menuNativo(lista, "🎮  Consolas", "consolas.ver", PConsolas::new);
+        // fase 4: ajustes y perfil (cualquiera los abre; adentro cada sección pide su permiso)
+        lista.addView(itemMenu("⚙  Ajustes", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PAjustes());
+        }));
+        lista.addView(itemMenu("👤  Mi perfil", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PPerfil());
+        }));
 
         JSONArray sucursales = u.optJSONArray("sucursales");
         if (sucursales != null && sucursales.length() > 1) {
