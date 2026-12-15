@@ -35,10 +35,22 @@ class FotoOrdenController extends Controller
         $datos = $request->validate([
             'archivo' => self::REGLA_ARCHIVO,
             'categoria' => ['required', Rule::in(FotoOrden::CATEGORIAS)],
-            'lote' => ['required', 'uuid'],
+            'lote' => ['required_without:orden_id', 'nullable', 'uuid'],
+            // la app de Android sube fotos directo a una orden ya guardada
+            'orden_id' => ['required_without:lote', 'nullable', 'integer'],
         ]);
 
-        $foto = $this->guardar($request->file('archivo'), $datos['categoria'], $datos['lote'], $request->user()->taller_id, $request->user()->id);
+        $orden = null;
+        if (! empty($datos['orden_id'])) {
+            abort_unless($request->user()->can('ordenes.editar'), 403, 'No tienes permiso para agregar fotos a una orden guardada.');
+            // el filtro por taller lo pone el modelo: solo órdenes del taller del usuario
+            $orden = OrdenReparacion::findOrFail($datos['orden_id']);
+        }
+
+        $foto = $this->guardar($request->file('archivo'), $datos['categoria'], $datos['lote'] ?? null, $request->user()->taller_id, $request->user()->id);
+        if ($orden) {
+            $foto->update(['orden_reparacion_id' => $orden->id]);
+        }
 
         return response()->json($foto, 201);
     }
@@ -101,7 +113,7 @@ class FotoOrdenController extends Controller
         return response()->json($foto, 201);
     }
 
-    private function guardar(UploadedFile $archivo, string $categoria, string $lote, int $tallerId, ?int $userId): FotoOrden
+    private function guardar(UploadedFile $archivo, string $categoria, ?string $lote, int $tallerId, ?int $userId): FotoOrden
     {
         return FotoOrden::create([
             'taller_id' => $tallerId,

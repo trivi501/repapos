@@ -12,13 +12,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.CancellationSignal;
 import android.os.Message;
-import android.os.ParcelFileDescriptor;
-import android.print.PageRange;
 import android.print.PrintAttributes;
-import android.print.PrintDocumentAdapter;
-import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.text.TextUtils;
@@ -45,9 +40,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -56,7 +49,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * RepaPOS para Android: la web de producción (https://repapos.tech) dentro de una app.
+ * Vista web de RepaPOS (https://repapos.tech) para los módulos que aún no son nativos: App la abre con la ruta
+ * del módulo y la misma sesión.
  * Agrega lo que un WebView no trae solo: cámara y galería para subir fotos, enlaces de WhatsApp a la app,
  * imprimir (window.print), abrir/compartir/imprimir los PDF y archivos que arma la web, ventanas nuevas
  * (tickets, recibos) y el botón Atrás.
@@ -167,7 +161,45 @@ public class MainActivity extends Activity {
         raiz.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(raiz);
 
-        if (guardado == null || web.restoreState(guardado) == null) web.loadUrl(INICIO);
+        if (guardado == null || web.restoreState(guardado) == null) cargarInicio();
+    }
+
+    /** Ruta de la web que pidió la app nativa (módulos que aún no son nativos): /ventas, /inventario… */
+    static final String RUTA = "ruta";
+
+    /**
+     * Abre la ruta con la misma sesión de la app nativa: se guarda el token en el localStorage de repapos.tech
+     * (igual que lo hace la web al entrar) y luego se va a la ruta.
+     */
+    private void cargarInicio() {
+        String ruta = getIntent().getStringExtra(RUTA);
+        String token = Sesion.token(this);
+        if (ruta == null || token == null) {
+            web.loadUrl(INICIO);
+            return;
+        }
+        String destino = INICIO + (ruta.startsWith("/") ? ruta.substring(1) : ruta);
+        int sucursal = Sesion.sucursal(this);
+        String js = "try{localStorage.setItem('taller_token'," + JSONObject.quote(token) + ");"
+                + "localStorage.setItem('taller_user'," + JSONObject.quote(Sesion.usuario(this).toString()) + ");"
+                + (sucursal > 0 ? "localStorage.setItem('taller_sucursal','" + sucursal + "');" : "")
+                + "}catch(e){}location.replace(" + JSONObject.quote(destino) + ");";
+        String html = "<!DOCTYPE html><html><head><meta charset='utf-8'></head>"
+                + "<body style='background:#111827'><script>" + js.replace("</", "<\\/") + "</script></body></html>";
+        web.loadDataWithBaseURL(INICIO, html, "text/html", "utf-8", null);
+    }
+
+    /**
+     * La página anterior es la que solo guarda la sesión y redirige (cargarInicio): volver a ella repetiría la carga,
+     * por ejemplo si la ruta no abrió por falta de internet. En ese caso Atrás regresa a la app nativa.
+     */
+    private boolean atrasEsArranque() {
+        if (!getIntent().hasExtra(RUTA)) return false;
+        android.webkit.WebBackForwardList lista = web.copyBackForwardList();
+        int anterior = lista.getCurrentIndex() - 1;
+        if (anterior < 0) return true;
+        String url = lista.getItemAtIndex(anterior).getUrl();
+        return url == null || url.isEmpty() || url.equals("about:blank") || url.startsWith("data:");
     }
 
     @Override
@@ -189,10 +221,12 @@ public class MainActivity extends Activity {
             Ventana v = ventanas.get(ventanas.size() - 1);
             if (v.web.canGoBack()) v.web.goBack();
             else cerrarVentana(v);
-        } else if (web.canGoBack()) {
+        } else if (web.canGoBack() && !atrasEsArranque()) {
             web.goBack();
         } else {
-            moveTaskToBack(true);   // no cierra la app: al volver sigue donde estaba
+            // abierta desde la app nativa: regresa a ella; si no, no se cierra (al volver sigue donde estaba)
+            if (getIntent().hasExtra(RUTA)) finish();
+            else moveTaskToBack(true);
         }
     }
 
@@ -344,69 +378,8 @@ public class MainActivity extends Activity {
         return host.equals(DOMINIO) || host.endsWith("." + DOMINIO);
     }
 
-    /** WhatsApp, teléfono, correo, mapas y cualquier otra página se abren en su app. */
     void abrirFuera(Uri u) {
-        String esquema = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
-        String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
-
-        if (host.equals("localhost") || host.equals("127.0.0.1")) {
-            aviso("El conector USB solo funciona en la computadora.");
-            return;
-        }
-        if (esquema.equals("intent")) {
-            try {
-                Intent i = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME);
-                i.addCategory(Intent.CATEGORY_BROWSABLE);
-                i.setComponent(null);
-                i.setSelector(null);
-                try {
-                    startActivity(i);
-                } catch (ActivityNotFoundException e) {
-                    String respaldo = i.getStringExtra("browser_fallback_url");
-                    if (respaldo != null) abrirFuera(Uri.parse(respaldo));
-                }
-            } catch (Exception e) {
-                aviso("No se pudo abrir el enlace.");
-            }
-            return;
-        }
-        if (host.equals("wa.me") || host.equals("api.whatsapp.com") || host.equals("web.whatsapp.com") || host.equals("whatsapp.com") || host.equals("www.whatsapp.com")) {
-            Uri wa = aWhatsApp(u, host);
-            if (wa != null) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    return;
-                } catch (ActivityNotFoundException e) {
-                    // sin WhatsApp instalado: se abre en el navegador
-                }
-            }
-        }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (ActivityNotFoundException e) {
-            aviso("No hay una app para abrir este enlace.");
-        }
-    }
-
-    /** https://wa.me/52155...?text=Hola  →  whatsapp://send?phone=52155...&text=Hola (abre la app directo). */
-    static Uri aWhatsApp(Uri u, String host) {
-        String telefono = null;
-        if (host.equals("wa.me")) {
-            List<String> partes = u.getPathSegments();
-            if (!partes.isEmpty()) telefono = partes.get(0);
-        } else if (u.getPath() != null && u.getPath().startsWith("/send")) {
-            telefono = u.getQueryParameter("phone");
-        } else {
-            return null;
-        }
-        Uri.Builder b = new Uri.Builder().scheme("whatsapp").authority("send");
-        if (telefono != null) {
-            telefono = telefono.replaceAll("\\D", "");
-            if (!telefono.isEmpty()) b.appendQueryParameter("phone", telefono);
-        }
-        String texto = u.getQueryParameter("text");
-        if (texto != null) b.appendQueryParameter("text", texto);
-        return b.build();
+        Sistema.abrirFuera(this, u);
     }
 
     // ------------------------------------------------------------------ fotos y archivos para subir
@@ -603,69 +576,11 @@ public class MainActivity extends Activity {
     }
 
     private void opcionesArchivo(File f, String tipo) {
-        Uri u = Archivos.uri(this, Archivos.ARCHIVOS, f.getName());
-        boolean pdf = tipo.contains("pdf") || f.getName().toLowerCase(Locale.ROOT).endsWith(".pdf");
-        String[] opciones = pdf ? new String[]{"🖨  Imprimir", "📤  Compartir (WhatsApp, correo…)", "📄  Abrir"}
-                : new String[]{"📤  Compartir o guardar", "📄  Abrir"};
-        new AlertDialog.Builder(this)
-                .setTitle(f.getName())
-                .setItems(opciones, (d, i) -> {
-                    int opcion = pdf ? i : i + 1;
-                    if (opcion == 0) {
-                        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
-                        pm.print(f.getName(), new AdaptadorPdf(f), null);
-                    } else if (opcion == 1) {
-                        Intent s = new Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, u);
-                        s.setClipData(ClipData.newRawUri("", u));
-                        s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(Intent.createChooser(s, "Compartir " + f.getName()));
-                    } else {
-                        Intent v = new Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        try {
-                            startActivity(v);
-                        } catch (ActivityNotFoundException e) {
-                            aviso("No hay una app para abrir este archivo. Usa Compartir.");
-                        }
-                    }
-                })
-                .show();
+        Sistema.opcionesArchivo(this, f, tipo);
     }
 
     void compartirTexto(String titulo, String texto, String url) {
-        String todo = TextUtils.isEmpty(texto) ? (url == null ? "" : url) : (TextUtils.isEmpty(url) ? texto : texto + "\n" + url);
-        Intent s = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, todo);
-        if (!TextUtils.isEmpty(titulo)) s.putExtra(Intent.EXTRA_SUBJECT, titulo);
-        startActivity(Intent.createChooser(s, "Compartir"));
-    }
-
-    /** Manda un PDF ya hecho a la impresora tal cual. */
-    private static class AdaptadorPdf extends PrintDocumentAdapter {
-        private final File f;
-
-        AdaptadorPdf(File f) {
-            this.f = f;
-        }
-
-        @Override
-        public void onLayout(PrintAttributes antes, PrintAttributes nuevos, CancellationSignal cancelar, LayoutResultCallback cb, Bundle extras) {
-            if (cancelar.isCanceled()) {
-                cb.onLayoutCancelled();
-                return;
-            }
-            cb.onLayoutFinished(new PrintDocumentInfo.Builder(f.getName()).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), true);
-        }
-
-        @Override
-        public void onWrite(PageRange[] paginas, ParcelFileDescriptor destino, CancellationSignal cancelar, WriteResultCallback cb) {
-            try (InputStream in = new FileInputStream(f); OutputStream out = new FileOutputStream(destino.getFileDescriptor())) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                cb.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
-            } catch (Exception e) {
-                cb.onWriteFailed(e.getMessage());
-            }
-        }
+        Sistema.compartirTexto(this, titulo, texto, url);
     }
 
     // ------------------------------------------------------------------ utilidades

@@ -1545,4 +1545,34 @@ class RepaposTest extends TestCase
         $this->assertStringNotContainsString('DE-OTRO-TALLER', $contenido);
         $this->assertArrayNotHasKey('password', $datos['tablas']['users'][0]);
     }
+
+    // ---------------------------------------------------------------- app de Android
+
+    public function test_la_app_sube_fotos_directo_a_una_orden_guardada_solo_del_mismo_taller(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->comoTaller($this->adminA);
+        $orden = $this->postJson('/api/ordenes', [
+            'cliente_nuevo' => ['nombre' => 'Ana', 'telefono' => '5512345678'],
+            'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13'],
+            'falla_reportada' => 'Pantalla',
+        ])->assertCreated();
+        $id = $orden->json('id');
+
+        $foto = \Illuminate\Http\UploadedFile::fake()->image('foto.jpg', 800, 600);
+        $this->post('/api/fotos', ['archivo' => $foto, 'categoria' => 'proceso', 'orden_id' => $id], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('orden_reparacion_id', $id);
+        $this->getJson("/api/ordenes/{$id}")->assertOk()->assertJsonCount(1, 'fotos');
+
+        // otro taller no puede colgarle fotos a esa orden
+        $this->comoTaller($this->adminB);
+        $this->post('/api/fotos', ['archivo' => \Illuminate\Http\UploadedFile::fake()->image('x.jpg'), 'categoria' => 'antes', 'orden_id' => $id], ['Accept' => 'application/json'])
+            ->assertNotFound();
+
+        // sin lote ni orden no se acepta
+        $this->comoTaller($this->adminA);
+        $this->post('/api/fotos', ['archivo' => \Illuminate\Http\UploadedFile::fake()->image('y.jpg'), 'categoria' => 'antes'], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+    }
 }

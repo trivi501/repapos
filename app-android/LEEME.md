@@ -1,74 +1,129 @@
 # RepaPOS para Android
 
-App de Android (teléfonos y tablets) que abre **https://repapos.tech** dentro de una ventana propia, sin barra
-del navegador. Es una app nativa sencilla (Java + WebView, sin librerías extra): todo lo que se cambia en la web
-se ve en la app sin volver a compilarla.
+App de Android para teléfonos y tablets, **hecha módulo por módulo en Android nativo** (Java, sin librerías extra).
+Las pantallas nativas usan la **misma API** que la web (`https://repapos.tech/api`, con token), así que los datos
+son los mismos. Los módulos que todavía no son nativos se abren en una **vista web dentro de la app**, con la
+misma sesión: nunca falta una función.
 
-La APK ya compilada está en `frontend/public/descargas/RepaPOS.apk` (y en `frontend/dist/.../descargas/`),
-así que en producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
+La APK ya compilada está en `frontend/public/descargas/RepaPOS.apk` (y en `frontend/dist/.../descargas/`).
+En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 
-## Qué hace además de mostrar la web
+## Módulos
 
-| Función | Cómo |
-|---|---|
-| Guardar la sesión | `localStorage` y cookies se quedan guardados; al cerrar y abrir sigue con la sesión iniciada. El botón Atrás en la primera pantalla manda la app al fondo en vez de cerrarla. |
-| Fotos (`zona-fotos`) | Al tocar "agregar fotos" pregunta **Tomar foto con la cámara** o **Elegir de la galería** (varias a la vez). Usa la app de cámara del teléfono, por eso no pide el permiso de cámara. |
-| WhatsApp | Los enlaces `wa.me` y `api.whatsapp.com` se abren directo en la app de WhatsApp (o WhatsApp Business) con el número y el texto. Si no está instalado, se abren en el navegador. |
-| Imprimir | `window.print()` (tickets, recibos, notas, corte) abre el diálogo de impresión de Android: impresora Wi‑Fi/Bluetooth instalada o **Guardar como PDF**. |
-| PDF y descargas | Los PDF que arma la web (y CSV/respaldos) muestran un menú: **Imprimir**, **Compartir** (WhatsApp, correo, Drive…) o **Abrir**. |
-| Ventanas nuevas | Lo que la web abre "en otra pestaña" (recibo, ticket del corte) se muestra encima con una barra **Cerrar / Imprimir / Compartir**. |
-| Compartir | `navigator.share()` funciona (abre el menú de compartir de Android). |
-| Vertical y horizontal | Gira con el teléfono sin recargar la página. |
-| Otros enlaces | Teléfono, correo, mapas y páginas de otros dominios se abren en su app. El conector USB (`localhost`) no aplica en el teléfono. |
+| Fase | Módulo | Estado |
+|---|---|---|
+| 1 | Entrar (login) y Cerrar sesión | ✅ nativo |
+| 1 | Inicio: accesos rápidos y resumen de 7 días | ✅ nativo |
+| 1 | Reparaciones: lista, buscar, filtrar, ficha, nueva orden | ✅ nativo |
+| 1 | Clientes: lista, buscar, ficha, alta, editar, eliminar | ✅ nativo |
+| 2 | Ventas, Inventario, Equipos | vista web (pendiente) |
+| 3 | Corte y caja, Saldos, Resumen, Salidas, Consolas, Teléfonos | vista web (pendiente) |
+| 4 | Ajustes, Perfil, Suscripción | vista web (pendiente) |
 
-La web puede saber que está dentro de la app: el *user agent* termina en `RepaPOSAndroid/<versión>` y existe
-`window.RepaPOSAndroid`.
+### Qué hace cada pantalla nativa
+
+- **Entrar**: correo y contraseña (`POST /api/login`). El token queda guardado: al cerrar y abrir la app sigue
+  con la sesión. "¿Olvidaste tu contraseña?" abre la página de la web.
+- **Inicio**: botones para Nueva reparación, Reparaciones, Clientes y Más módulos. Resumen de los últimos 7 días
+  (`GET /api/panel`): en el taller, recibidas, entregadas, cobrado y ventas, las abiertas por estatus y las listas
+  para entregar. Solo muestra lo que el usuario tiene permiso de ver.
+- **Reparaciones**: búsqueda por folio, cliente, teléfono, modelo o IMEI. Filtros por estatus (Abiertas, Listas,
+  Entregadas…). Botón "Cargar más".
+- **Ficha de la reparación**:
+  - Cambiar estatus, con motivo si "No quedó" o "Rechazado". Respeta los estatus de liberación.
+  - Al quedar lista, ofrece avisar al cliente por WhatsApp.
+  - Entregar o quitar la entrega, para uno o todos los teléfonos de la orden.
+  - Abonar o liquidar en efectivo, tarjeta o transferencia. Para quitar un cobro mal capturado, mantenerlo presionado.
+  - Fotos con la cámara o de la galería. Para borrar una, mantenerla presionada.
+  - Recibo PDF: imprimir, compartir o abrir.
+  - Mandar el ticket o el estatus por WhatsApp, pedir la firma y compartir el enlace de consulta.
+  - Llamar o mandar WhatsApp al cliente.
+  - "Editar" abre el formulario completo de la web.
+- **Nueva reparación**:
+  - Cliente registrado (buscador) o nuevo.
+  - Equipo que ya trajo o uno nuevo.
+  - Falla, observaciones, costo, técnico, fecha estimada, bloqueo (PIN, patrón o contraseña) y fotos de cómo llegó.
+  - Al guardar abre la ficha.
+- **Clientes**: búsqueda, ficha con llamar, WhatsApp y correo, sus reparaciones y equipos. Desde la ficha se puede
+  crear una nueva reparación para ese cliente, editarlo o eliminarlo.
+- **Menú ☰**: módulos nativos, cambio de sucursal (si hay varias), los módulos de la web y Cerrar sesión.
+
+Funciona en vertical y horizontal sin perder la pantalla. En tablets y en horizontal el contenido queda centrado
+(máximo 820 dp de ancho). Los botones y pantallas respetan los permisos del usuario, igual que la web.
+
+### Vista web (módulos que aún no son nativos)
+
+`MainActivity` abre la ruta pedida (por ejemplo `/ventas`) en un WebView. Antes guarda el token en el
+`localStorage` de repapos.tech, igual que la web al entrar, así que no se pide la sesión otra vez. Atrás regresa a
+la app nativa. La vista web conserva lo que ya tenía la versión 1:
+- cámara y galería para subir fotos;
+- WhatsApp directo;
+- `window.print()` con el diálogo de Android;
+- los PDF y CSV que arma la web, con un menú para imprimir, compartir o abrir;
+- las ventanas nuevas con una barra para cerrar, imprimir o compartir;
+- `navigator.share()`.
+
+### Cambio en la API para la app
+
+`POST /api/fotos` ahora acepta `orden_id` en lugar de `lote`, para subir fotos directo a una orden ya guardada.
+Pide el permiso `ordenes.editar` y solo funciona con órdenes del mismo taller. La prueba es
+`test_la_app_sube_fotos_directo_a_una_orden_guardada_solo_del_mismo_taller`.
 
 ## Firma
 
-La APK es **release firmada con la llave propia de RepaPOS** (`firma/repapos.jks`, alias `repapos`; la clave está
-en `firma/firma.properties`). Esa carpeta **no se sube al repo** (está en `.gitignore`).
+La APK es **release, firmada con la llave propia de RepaPOS** (`firma/repapos.jks`, alias `repapos`). La clave
+está en `firma/firma.properties`. Esa carpeta **no se sube al repo**, porque está en `.gitignore`.
 
-> **Respalda la carpeta `app-android/firma/`** (USB, Drive). Android solo instala una actualización encima de la
-> app si viene firmada con la **misma llave**. Si se pierde, habrá que desinstalar la app en cada teléfono e
-> instalar la nueva (y se cierra la sesión).
+> **Respalda la carpeta `app-android/firma/`** en una USB o en Drive. Android solo instala una actualización
+> encima de la app si viene firmada con la **misma llave**. Si se pierde, habrá que desinstalar la app en cada
+> teléfono e instalar la nueva, y se cierra la sesión.
 
 Si `firma/firma.properties` no existe, el script firma con la llave de **depuración** de Android y lo avisa.
 
 ## Volver a compilar
 
-### Opción 1 — Script (sin Gradle y sin internet) ✅ la que se usó
+### Opción 1: el script, sin Gradle y sin internet (✅ la que se usó)
 
 Necesita **JDK 17** y el **SDK de Android** con `platforms/android-35` y `build-tools/34.0.0`.
-En esta computadora ya están en `C:\androidtools\jdk17` y `C:\androidtools\sdk` (son los valores por omisión;
-en otra máquina define `JAVA_HOME` y `ANDROID_HOME`).
+En esta computadora ya están en `C:\androidtools\jdk17` y `C:\androidtools\sdk`, que son los valores por omisión.
+En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
-1. Si cambias algo, sube la versión en `app/build.gradle` (`versionCode` +1 y `versionName`). Android no instala
-   una APK con el mismo `versionCode` o menor encima de la que ya tiene.
+1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
+   no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
+   **2.0 (código 2)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File app-android\compilar.ps1
    ```
 
-3. Queda en `app-android\build\RepaPOS.apk` y se copia sola a `frontend\public\descargas\RepaPOS.apk` y a
+3. La APK queda en `app-android\build\RepaPOS.apk` y se copia sola a `frontend\public\descargas\RepaPOS.apk` y a
    `frontend\dist\frontend\browser\descargas\RepaPOS.apk`. Haz commit y despliega como siempre.
 
-### Opción 2 — Android Studio / Gradle
+### Opción 2: Android Studio o Gradle
 
 `app-android` también es un proyecto Gradle normal (AGP 8.7.3, compileSdk 35). Ábrelo en Android Studio y usa
-**Build ▸ Generate Signed Bundle / APK** o `gradle assembleRelease`. La primera vez Gradle **descarga** sus
-dependencias de internet. Usa la misma llave (`firma/firma.properties` se lee solo). La APK sale en
+**Build ▸ Generate Signed Bundle / APK**, o corre `gradle assembleRelease`. La primera vez, Gradle **descarga**
+sus dependencias de internet. Usa la misma llave, porque lee `firma/firma.properties` solo. La APK sale en
 `app/build/outputs/apk/release/app-release.apk`.
 
-> En esta PC Gradle falla con `Unable to establish loopback connection` porque la carpeta temporal del usuario
+> En esta PC, Gradle falla con `Unable to establish loopback connection` porque la carpeta temporal del usuario
 > tiene un espacio en el nombre. Se arregla poniendo `TEMP` y `TMP` en `C:\androidtools\tmp` antes de compilar.
 
 ## Probar en el emulador de esta PC
 
 El antivirus **Avast** de esta computadora revisa las conexiones HTTPS y pone su propio certificado, que el
-emulador de Android no acepta: ahí la app muestra **"Conexión no segura"**. En un teléfono real (que no pasa
-por Avast) abre normal. Para probar en el emulador, desactiva un momento *Escudo web ▸ Análisis HTTPS* de Avast.
+emulador de Android no acepta. Por eso ahí la app no conecta con repapos.tech. En un teléfono real abre normal,
+porque no pasa por Avast.
+
+Para probar las pantallas nativas contra el backend local:
+1. Copia `app-android` a otra carpeta.
+2. Cambia `SERVIDOR` en `Api.java` a `http://10.0.2.2:8000` y `usesCleartextTraffic` a `true` en el manifiesto.
+3. Compila esa copia.
+4. Arranca `php artisan serve --host=127.0.0.1 --port=8000`. Desde el emulador, `10.0.2.2` es esta PC.
+
+El conector USB de RepaPOS usa otra versión de `adb` y reinicia el servidor de adb cada rato, así que los comandos
+de adb hacia el emulador a veces fallan con "device offline". Basta con repetirlos.
 
 ## Archivos
 
@@ -76,25 +131,45 @@ por Avast) abre normal. Para probar en el emulador, desactiva un momento *Escudo
 app-android/
 ├── compilar.bat / compilar.ps1        compilar la APK sin Gradle
 ├── app/build.gradle                   versión, paquete (tech.repapos.app), SDK mínimo 24 (Android 7)
-├── app/src/main/AndroidManifest.xml
+├── app/src/main/AndroidManifest.xml   App = pantalla de inicio; MainActivity = vista web
 ├── app/src/main/java/tech/repapos/app/
-│   ├── MainActivity.java              la app: WebView, cámara, WhatsApp, imprimir, PDF, ventanas
+│   ├── App.java                       actividad principal: barra, menú, pila de pantallas, fotos
+│   ├── Pantalla.java                  base de cada pantalla nativa
+│   ├── PLogin / PInicio               entrar e inicio
+│   ├── PReparaciones / PReparacion    lista y ficha de reparaciones
+│   ├── PNuevaReparacion               nueva orden
+│   ├── PClientes / PCliente / PClienteForm   clientes
+│   ├── Api.java                       conexión con la API (token, errores, subir fotos, PDF)
+│   ├── Sesion.java                    token, usuario, permisos y sucursal guardados
+│   ├── Ui.java                        colores, botones, tarjetas, formatos de dinero y fecha
+│   ├── Imagenes.java                  miniaturas de las fotos
+│   ├── Sistema.java                   WhatsApp, enlaces, imprimir/compartir/abrir archivos
+│   ├── MainActivity.java              vista web para los módulos que aún no son nativos
 │   └── Archivos.java                  comparte fotos y PDF con otras apps sin permisos de almacenamiento
 ├── app/src/main/res/                  íconos (el mismo dibujo de favicon.svg), colores y tema
 └── firma/                             llave de firma (NO se sube; respáldala)
 ```
 
-Para cambiar la dirección que abre (por ejemplo, un servidor de pruebas) edita `INICIO` y `DOMINIO` en
-`MainActivity.java`.
+Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `INICIO` y `DOMINIO` en
+`MainActivity.java` (vista web).
+
+### Agregar un módulo nativo (fases siguientes)
+
+1. Crea `PAlgo.java`, que extienda `Pantalla`: `titulo()`, `crear()` (arma la vista con `Ui`) y, si hace falta,
+   `accion()` / `alAccion()` para el botón de arriba y `alVolver()` para recargar.
+2. Pide los datos con `Api.get/post/put/delete`, igual que el servicio de Angular del mismo módulo.
+3. Ábrelo con `app.abrir(new PAlgo())`. En `App.java`, cambia su renglón del arreglo `WEB` por un renglón nativo
+   en el menú.
 
 ## Instalar en el teléfono o tablet
 
-1. En el teléfono abre **https://repapos.tech/descargas/RepaPOS.apk** con Chrome (o pásale el archivo por
-   WhatsApp/USB) y toca **Descargar**.
+1. En el teléfono, abre **https://repapos.tech/descargas/RepaPOS.apk** con Chrome y toca **Descargar**.
+   También puedes pasarle el archivo por WhatsApp o USB.
 2. Abre el archivo descargado. Android pedirá permiso para **instalar apps de origen desconocido**: toca
    **Configuración**, activa **Permitir de esta fuente** y regresa.
-3. Toca **Instalar**. Si sale **Play Protect**, toca **Más detalles ▸ Instalar de todas formas** (la app no
-   está en Play Store, por eso avisa).
-4. Abre **RepaPOS**, inicia sesión una vez y listo: la sesión se queda guardada.
+3. Toca **Instalar**. Si sale **Play Protect**, toca **Más detalles ▸ Instalar de todas formas**. Avisa porque la
+   app no está en Play Store.
+4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar**, instala la APK nueva encima (sin desinstalar): se conservan la sesión y los datos.
+Para **actualizar** (por ejemplo, de la 1.0 a la 2.0), instala la APK nueva encima, sin desinstalar. La 2.0 pide
+entrar una vez, porque la sesión nativa es nueva.
