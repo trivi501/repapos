@@ -49,7 +49,7 @@ class PReparacion extends Pantalla {
 
     @Override
     void alAccion() {
-        app.abrirWeb("/reparaciones/" + id + "/editar");
+        app.abrir(new PNuevaReparacion(id));
     }
 
     @Override

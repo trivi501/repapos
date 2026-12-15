@@ -40,12 +40,16 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Recibo PDF: imprimir, compartir o abrir.
   - Mandar el ticket o el estatus por WhatsApp, pedir la firma y compartir el enlace de consulta.
   - Llamar o mandar WhatsApp al cliente.
-  - "Editar" abre el formulario completo de la web.
-- **Nueva reparación**:
-  - Cliente registrado (buscador) o nuevo.
-  - Equipo que ya trajo o uno nuevo.
-  - Falla, observaciones, costo, técnico, fecha estimada, bloqueo (PIN, patrón o contraseña) y fotos de cómo llegó.
-  - Al guardar abre la ficha.
+  - "Editar" abre en la app el mismo formulario con todo lleno, más estatus (con motivo si no quedó o se
+    rechazó), diagnóstico, solución y costo final. Al guardar ofrece avisar al cliente por WhatsApp.
+- **Nueva reparación** (los mismos datos que la web):
+  - Cliente registrado (buscador) o nuevo; equipo que ya trajo o uno nuevo, y más teléfonos en la misma orden.
+  - Tipo de servicio, fallas comunes de un toque, falla, observaciones, costo estimado, técnico y fecha estimada.
+  - Bloqueos de cuenta (operador, FRP, iCloud, MDM, Knox) y PIN, patrón o contraseña.
+  - Revisión al recibir (Sí/No) y estado físico por pieza, según el tipo de equipo.
+  - Campos propios del taller, notas para el cliente e internas, costos internos (refacción, mano de obra,
+    mano externa; con el permiso de ver costos), qué ve el cliente en línea y fotos de cómo llegó.
+  - Respeta lo que el taller ocultó u obligó en Personalizar. Al guardar abre la ficha.
 - **Clientes**: búsqueda, ficha con llamar, WhatsApp y correo, sus reparaciones y equipos. Desde la ficha se puede
   crear una nueva reparación para ese cliente, editarlo o eliminarlo.
 - **Nueva venta** (punto de venta):
@@ -130,7 +134,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.3 (código 5)**.
+   **2.4 (código 6)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -223,5 +227,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.2 a la 2.3), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.3 a la 2.4), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.
