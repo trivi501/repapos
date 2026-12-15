@@ -19,7 +19,7 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 | 2 | Ventas: punto de venta, lista, ficha (abono, devolución, cancelar) | ✅ nativo |
 | 2 | Inventario: lista, ficha con movimientos, alta y edición | ✅ nativo |
 | 2 | Equipos: lista, ficha, alta y edición | ✅ nativo |
-| 3 | Corte y caja, Saldos, Resumen, Salidas, Consolas, Teléfonos | vista web (pendiente) |
+| 3 | Corte y caja, Salidas, Teléfonos, Resumen, Saldos, Consolas | ✅ nativo |
 | 4 | Ajustes, Perfil, Suscripción | vista web (pendiente) |
 
 ### Qué hace cada pantalla nativa
@@ -72,6 +72,16 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Editar y eliminar.
 - **Equipos**: búsqueda por marca, modelo o IMEI. Ficha con el dueño y sus reparaciones, editar y eliminar.
   Para dar de alta un equipo nuevo se elige primero el cliente.
+- **Corte y caja**: abrir la caja con su fondo y cerrarla contando el efectivo (diferencia, retiro y fondo que
+  queda). Por día y por turno: cuadre (fondo + efectivo − salidas), cobros por área y por empleado, ganancia
+  (solo el dueño), lista de cobros y salidas, y el corte por WhatsApp.
+- **Salidas**: por fechas (hoy, ayer, 7 días, mes o rango), agregar, editar y eliminar con categoría.
+- **Teléfonos (locatarios)**: filtros por estado y búsqueda, resumen, cuenta del locatario por WhatsApp, alta y
+  edición, y botones rápidos: listo, no quedó (con motivo), entregado, abono y liquidar, con aviso por WhatsApp.
+- **Resumen de locatarios**: lo que debe cada uno, saldo a favor, su cuenta por WhatsApp y **abono a cuenta**
+  (se reparte entre sus trabajos hechos; lo que sobra queda a favor).
+- **Saldos a favor**: depósito, usar el saldo en sus teléfonos, devolver en efectivo y borrar movimientos.
+- **Consolas**: recibir y editar, nota en PDF, WhatsApp, firma del cliente (pedirla o firmar ahí) y entrega.
 - **Menú ☰**: módulos nativos, cambio de sucursal (si hay varias), los módulos de la web y Cerrar sesión.
 
 Funciona en vertical y horizontal sin perder la pantalla. En tablets y en horizontal el contenido queda centrado
@@ -116,7 +126,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.1 (código 3)**.
+   **2.2 (código 4)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -168,6 +178,10 @@ app-android/
 │   ├── PNuevaVenta / PVentas / PVenta  punto de venta, lista y ficha de ventas
 │   ├── PInventario / PProducto / PProductoForm   inventario
 │   ├── PEquipos / PEquipo / PEquipoForm   equipos
+│   ├── PCorte / PSalidas               corte del día, caja y salidas
+│   ├── PTelefonos / PTelefono / PTelefonoForm   teléfonos de locatarios
+│   ├── PResumen / PSaldos              resumen, abono a cuenta y saldos a favor
+│   ├── PConsolas / PConsola / PConsolaForm   recepción de consolas
 │   ├── Dialogos.java                  diálogos compartidos: buscar cliente, pedir número, forma de pago, filas
 │   ├── Api.java                       conexión con la API (token, errores, subir fotos, PDF)
 │   ├── Sesion.java                    token, usuario, permisos y sucursal guardados
@@ -193,7 +207,8 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
 
 ## Instalar en el teléfono o tablet
 
-1. En el teléfono, abre **https://repapos.tech/descargas/RepaPOS.apk** con Chrome y toca **Descargar**.
+1. En el teléfono o tablet, abre **https://repapos.tech/apk** con Chrome (descarga directa; el archivo también
+   está en https://repapos.tech/descargas/RepaPOS.apk).
    También puedes pasarle el archivo por WhatsApp o USB.
 2. Abre el archivo descargado. Android pedirá permiso para **instalar apps de origen desconocido**: toca
    **Configuración**, activa **Permitir de esta fuente** y regresa.
@@ -201,5 +216,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.0 a la 2.1), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.1 a la 2.2), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

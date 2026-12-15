@@ -61,13 +61,6 @@ public class App extends Activity {
 
     /** Módulos que siguen en la web: nombre, ruta y permiso (null = todos). */
     private static final String[][] WEB = {
-            {"💵  Corte del día", "/corte", "cortes.ver"},
-            {"🏧  Caja", "/caja", "cortes.guardar"},
-            {"📒  Saldos", "/saldos", "saldos.ver"},
-            {"📊  Resumen", "/resumen", "resumen.ver"},
-            {"💸  Salidas", "/salidas", "salidas.ver"},
-            {"🎮  Consolas", "/consolas", "consolas.ver"},
-            {"☎  Teléfonos (locatarios)", "/telefonos", "telefonos.ver"},
             {"🤖  Autocontestador", "/autocontestador", "inventario.ver"},
             {"⚙  Ajustes", "/ajustes", null},
             {"👤  Mi perfil", "/perfil", null},
@@ -290,6 +283,13 @@ public class App extends Activity {
             inicio();
             abrir(new PEquipos());
         }));
+        // fase 3: caja, locatarios y consolas
+        menuNativo(lista, "💵  Corte y caja", "cortes.ver", PCorte::new);
+        menuNativo(lista, "💸  Salidas", "salidas.ver", PSalidas::new);
+        menuNativo(lista, "☎  Teléfonos (locatarios)", "telefonos.ver", PTelefonos::new);
+        menuNativo(lista, "📊  Resumen de locatarios", "resumen.ver", PResumen::new);
+        menuNativo(lista, "📒  Saldos a favor", "saldos.ver", PSaldos::new);
+        menuNativo(lista, "🎮  Consolas", "consolas.ver", PConsolas::new);
 
         JSONArray sucursales = u.optJSONArray("sucursales");
         if (sucursales != null && sucursales.length() > 1) {
@@ -338,6 +338,16 @@ public class App extends Activity {
     void cerrarMenu() {
         menu.setVisibility(View.GONE);
         menu.removeAllViews();
+    }
+
+    /** Un módulo nativo del menú, si el usuario tiene el permiso. */
+    private void menuNativo(LinearLayout lista, String texto, String permiso, java.util.function.Supplier<Pantalla> pantalla) {
+        if (!Sesion.puede(this, permiso)) return;
+        lista.addView(itemMenu(texto, v -> {
+            cerrarMenu();
+            inicio();
+            abrir(pantalla.get());
+        }));
     }
 
     private TextView itemMenu(String texto, View.OnClickListener clic) {

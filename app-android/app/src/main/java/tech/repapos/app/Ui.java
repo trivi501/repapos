@@ -274,7 +274,7 @@ final class Ui {
         return f.format(v);
     }
 
-    /** Fecha ISO de Laravel (UTC) a la hora del teléfono: 14/12/2026 18:30. Solo fecha si no trae hora. */
+    /** Fecha ISO de Laravel a la hora del teléfono: 14/12/2026 18:30. Solo fecha si no trae hora. */
     static String fecha(String iso) {
         if (TextUtils.isEmpty(iso) || "null".equals(iso)) return "";
         try {
@@ -282,13 +282,48 @@ final class Ui {
                 SimpleDateFormat d = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                 return new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(d.parse(iso));
             }
-            SimpleDateFormat d = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
-            d.setTimeZone(TimeZone.getTimeZone("UTC"));
-            Date f = d.parse(iso.substring(0, 19));
-            return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(f);
+            return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(instante(iso));
         } catch (Exception e) {
             return iso;
         }
+    }
+
+    /** Campo de solo fecha (cast "date" de Laravel llega como medianoche UTC): 14/12/2026 sin mover el día. */
+    static String dia(String iso) {
+        return TextUtils.isEmpty(iso) || "null".equals(iso) ? "" : fecha(iso.length() > 10 ? iso.substring(0, 10) : iso);
+    }
+
+    /** Ahora en la hora del taller (APP_TIMEZONE del servidor), para los campos que el servidor lee como hora local. */
+    static String ahoraTaller() {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("America/Mexico_City"));
+        return f.format(new Date());
+    }
+
+    /** Solo la hora: 18:30. */
+    static String hora(String iso) {
+        try {
+            return new SimpleDateFormat("HH:mm", Locale.US).format(instante(iso));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * "2026-12-14T18:30:00.000000Z" (UTC, como serializa Laravel) o "2026-12-14T12:30:00-06:00" (toIso8601String).
+     * Sin zona se toma como UTC.
+     */
+    static Date instante(String iso) throws Exception {
+        SimpleDateFormat d = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        String resto = iso.length() > 19 ? iso.substring(19) : "";
+        if (resto.startsWith(".")) {
+            int i = 1;
+            while (i < resto.length() && Character.isDigit(resto.charAt(i))) i++;
+            resto = resto.substring(i);
+        }
+        String zona = resto.isEmpty() || resto.startsWith("Z") ? "UTC" : "GMT" + resto;
+        d.setTimeZone(TimeZone.getTimeZone(zona));
+        return d.parse(iso.replace(' ', 'T').substring(0, 19));
     }
 
     /** Teléfono para WhatsApp: 10 dígitos de México llevan 52 adelante. */

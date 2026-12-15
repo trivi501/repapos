@@ -61,10 +61,15 @@ class PInicio extends Pantalla {
                 Sesion.puede(app, "clientes.ver") ? Ui.boton(app, "👥 Clientes", Ui.SECUNDARIO, v -> app.abrir(new PClientes())) : null,
                 Sesion.puede(app, "inventario.ver") ? Ui.boton(app, "📦 Inventario", Ui.SECUNDARIO, v -> app.abrir(new PInventario())) : null);
         if (f2.getChildCount() > 0) lista.addView(f2);
+        LinearLayout f5 = Ui.filaBotones(app,
+                Sesion.puede(app, "cortes.ver") ? Ui.boton(app, "💵 Corte y caja", Ui.SECUNDARIO, v -> app.abrir(new PCorte())) : null,
+                Sesion.puede(app, "telefonos.ver") ? Ui.boton(app, "☎ Locatarios", Ui.SECUNDARIO, v -> app.abrir(new PTelefonos())) : null);
+        if (f5.getChildCount() > 0) lista.addView(f5);
         LinearLayout f4 = Ui.filaBotones(app,
                 Sesion.puede(app, "equipos.ver") ? Ui.boton(app, "📱 Equipos", Ui.SECUNDARIO, v -> app.abrir(new PEquipos())) : null,
-                Ui.boton(app, "☰ Más módulos", Ui.SECUNDARIO, v -> app.abrirMenu()));
-        lista.addView(f4);
+                Sesion.puede(app, "consolas.ver") ? Ui.boton(app, "🎮 Consolas", Ui.SECUNDARIO, v -> app.abrir(new PConsolas())) : null);
+        if (f4.getChildCount() > 0) lista.addView(f4);
+        lista.addView(Ui.boton(app, "☰ Más módulos", Ui.SECUNDARIO, v -> app.abrirMenu()));
 
         resumen = Ui.vertical(app);
         lista.addView(resumen);
