@@ -103,6 +103,7 @@
             </label>
           }
           <a class="menu-item" role="menuitem" routerLink="/perfil"><app-icono n="user" /> Mi perfil y contraseña</a>
+          <a class="menu-item" role="menuitem" href="/apk" target="_blank" rel="noopener"><app-icono n="device-mobile" /> Descargar app Android</a>
           @if (auth.tienePermiso('respaldo.descargar')) {
             <button class="menu-item" role="menuitem" type="button" (click)="respaldo()"><app-icono n="database-export" /> Descargar respaldo</button>
           }
@@ -135,6 +136,13 @@
             }
           </div>
         }
+        <!-- descarga directa de la app de Android (página /apk, fuera de Angular) -->
+        <div class="sidebar-seccion">
+          <a href="/apk" target="_blank" rel="noopener" class="sidebar-link">
+            <span class="sidebar-icon ic-verde"><app-icono n="device-mobile" /></span>
+            Descargar app Android
+          </a>
+        </div>
       </nav>
     </aside>
 
