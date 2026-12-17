@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
@@ -20,13 +20,16 @@ interface Datos {
 
 @Component({
   selector: 'app-configuracion',
-  imports: [AppIcono, FormsModule, RouterLink, WhatsAppApi],
+  imports: [AppIcono, FormsModule, WhatsAppApi],
   templateUrl: './configuracion.html',
 })
 export class Configuracion implements OnInit {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
   readonly auth = inject(AuthService);
+
+  /** Qué parte se muestra (cada una es una pestaña de Ajustes); todas guardan el mismo formulario. */
+  readonly seccion: string = inject(ActivatedRoute).snapshot.data['seccion'] ?? 'general';
 
   readonly cargado = signal(false);
   readonly textos = signal<Datos['textos']>([]);
@@ -47,6 +50,7 @@ export class Configuracion implements OnInit {
   private logo: File | null = null;
 
   ngOnInit(): void {
+    if (this.seccion === 'descargas' || this.seccion === 'whatsapp-conexion') return;
     this.cargar();
   }
 

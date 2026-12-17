@@ -145,6 +145,11 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.AjustesInicio) },
           { path: 'general', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion) },
+          // la misma pantalla de configuración, una parte por pestaña
+          ...['whatsapp-conexion', 'mensajes-locatarios', 'mensajes-clientes', 'descargas'].map((seccion) => ({
+            path: seccion, canActivate: [permissionGuard], data: { permisos: ['configuracion.ver'], seccion },
+            loadComponent: () => import('./features/configuracion/configuracion').then((m) => m.Configuracion),
+          })),
           { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
           { path: 'colores', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/colores').then((m) => m.ColoresApp) },
           { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },

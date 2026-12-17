@@ -1,111 +1,123 @@
-<div class="encabezado"><h1>Configuración: taller y WhatsApp</h1></div>
+@switch (seccion) {
+  @case ('descargas') {
+    <div class="rejilla-2 alinear-arriba">
+      <div class="card contenido">
+        <h2>App de Android</h2>
+        <p class="ayuda">RepaPOS en el teléfono o tablet del taller. Abre este enlace en el teléfono (o mándalo por WhatsApp) e instala la app; entra con tu mismo correo y contraseña.</p>
+        <p><a class="btn btn-secondary btn-sm" href="/apk" target="_blank" rel="noopener"><app-icono n="device-mobile" /> Descargar app Android</a> <code>https://repapos.tech/apk</code></p>
+      </div>
+      <div class="card contenido">
+        <h2>Conector de teléfonos USB</h2>
+        <p class="ayuda">Instálalo en cada PC del mostrador para que el botón <app-icono n="plug-connected" /> Detectar lea la marca, modelo, serie e IMEI del teléfono conectado.</p>
+        <p><a class="btn btn-secondary btn-sm" href="/descargas/RepaPOS-Conector.exe" download><app-icono n="download" /> Descargar RepaPOS-Conector.exe</a></p>
+        <ol class="ayuda">
+          <li>Ábrelo: queda junto al reloj. Si Windows avisa "protegió su PC", da clic en <strong>Más información → Ejecutar de todas formas</strong>.</li>
+          <li>Para que abra solo al prender la PC: Win + R, escribe <code>shell:startup</code> y copia ahí el archivo (o un acceso directo).</li>
+        </ol>
+      </div>
+    </div>
+  }
 
-@if (cargado()) {
-  <form class="rejilla-2 alinear-arriba" (ngSubmit)="guardar()">
-    <div class="card contenido">
-      @if (auth.tienePermiso('taller.editar')) {
-        <div class="form-field">
-          <label for="nombre_taller">Nombre de tu taller</label>
-          <input id="nombre_taller" name="nombre_taller" maxlength="120" [(ngModel)]="nombreTaller" />
-          <span class="ayuda">Aparece en el menú y en los mensajes donde pongas {{ '{' }}taller{{ '}' }}.</span>
-        </div>
-        <div class="form-field">
-          <span class="etiqueta-campo">Logo de tu taller</span>
-          <div class="fila-logo">
-            @if (logoUrl() && !quitarLogo) {
-              <img class="logo-vista" [src]="logoUrl()" alt="Logo actual" />
-            } @else {
-              <div class="logo-vista vacio">Sin logo</div>
+  @case ('whatsapp-conexion') {
+    <app-whatsapp-api />
+  }
+
+  @default {
+    @if (cargado()) {
+      <form class="card contenido" [class.ancho-3xl]="seccion !== 'mensajes-clientes'" (ngSubmit)="guardar()">
+        @switch (seccion) {
+          @case ('general') {
+            <h2>Datos del taller</h2>
+            @if (auth.tienePermiso('taller.editar')) {
+              <div class="form-field">
+                <label for="nombre_taller">Nombre de tu taller</label>
+                <input id="nombre_taller" name="nombre_taller" maxlength="120" [(ngModel)]="nombreTaller" />
+                <span class="ayuda">Aparece en el menú y en los mensajes donde pongas {{ llaves('taller') }}.</span>
+              </div>
+              <div class="form-field">
+                <span class="etiqueta-campo">Logo de tu taller</span>
+                <div class="fila-logo">
+                  @if (logoUrl() && !quitarLogo) {
+                    <img class="logo-vista" [src]="logoUrl()" alt="Logo actual" />
+                  } @else {
+                    <div class="logo-vista vacio">Sin logo</div>
+                  }
+                  <div>
+                    <input type="file" name="logo" aria-label="Elegir logo" accept="image/png,image/jpeg,image/webp" (change)="alElegirLogo($event)" />
+                    @if (logoUrl()) {
+                      <label class="check-linea"><input type="checkbox" name="quitar_logo" [(ngModel)]="quitarLogo" /> Quitar logo</label>
+                    }
+                  </div>
+                </div>
+                <span class="ayuda">PNG, JPG o WEBP, máximo 1 MB. Sale en el menú, en el comprobante impreso y en la página donde el cliente consulta su orden.</span>
+              </div>
             }
-            <div>
-              <input type="file" name="logo" aria-label="Elegir logo" accept="image/png,image/jpeg,image/webp" (change)="alElegirLogo($event)" />
-              @if (logoUrl()) {
-                <label class="check-linea"><input type="checkbox" name="quitar_logo" [(ngModel)]="quitarLogo" /> Quitar logo</label>
+            <div class="form-field campo-corto">
+              <label for="lada">Lada del país</label>
+              <input id="lada" name="lada" [(ngModel)]="lada" />
+              <span class="ayuda">52 = México. Se antepone a los números de 10 dígitos al mandar WhatsApp.</span>
+            </div>
+            @if (auth.tienePermiso('taller.editar')) {
+              <h2 class="separado">Seguridad</h2>
+              <div class="form-field campo-corto">
+                <label for="sesion_inactividad">Cerrar sesión por inactividad</label>
+                <select id="sesion_inactividad" name="sesion_inactividad" [(ngModel)]="sesionInactividad">
+                  @for (o of opcionesInactividad; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.texto }}</option>
+                  }
+                </select>
+                <span class="ayuda">Si nadie usa el sistema ese tiempo, pide volver a iniciar sesión. No cierra la caja ni hace cortes. La app de Android no se cierra.</span>
+              </div>
+            }
+          }
+
+          @case ('mensajes-locatarios') {
+            <h2>Mensajes a locatarios</h2>
+            <div class="form-field">
+              <label for="mensaje_listo">Cuando está LISTO</label>
+              <textarea id="mensaje_listo" name="mensaje_listo" rows="6" [(ngModel)]="mensajeListo"></textarea>
+            </div>
+            <div class="form-field">
+              <label for="mensaje_no_quedo">Cuando NO QUEDÓ</label>
+              <textarea id="mensaje_no_quedo" name="mensaje_no_quedo" rows="5" [(ngModel)]="mensajeNoQuedo"></textarea>
+            </div>
+            <div class="form-field">
+              <label for="mensaje_cobro">Cuando ya se ENTREGÓ y debe</label>
+              <textarea id="mensaje_cobro" name="mensaje_cobro" rows="4" [(ngModel)]="mensajeCobro"></textarea>
+              <span class="ayuda">Solo recuerda pasar a liquidar; <code>{{ llaves('adeudo') }}</code> = lo que debe.</span>
+            </div>
+            <p class="ayuda">
+              Puedes usar: <code>{{ llaves('locatario') }}</code> <code>{{ llaves('modelo') }}</code> <code>{{ llaves('trabajo') }}</code>
+              <code>{{ llaves('total') }}</code> <code>{{ llaves('saldo') }}</code> <code>{{ llaves('adeudo') }}</code> <code>{{ llaves('motivo') }}</code> (por qué no quedó) <code>{{ llaves('taller') }}</code>
+              ({{ llaves('saldo') }} solo aparece si debe algo; si el texto de "no quedó" no trae {{ llaves('motivo') }}, el motivo se agrega al final). <code>*texto*</code> = negritas en WhatsApp.
+              Los emojis no se envían: WhatsApp para Windows los cambia por símbolos raros.
+            </p>
+          }
+
+          @case ('mensajes-clientes') {
+            <h2>Mensajes y textos para clientes finales</h2>
+            <p class="ayuda">
+              En los mensajes puedes usar: <code>{{ llaves('cliente') }}</code> <code>{{ llaves('equipo') }}</code> <code>{{ llaves('folio') }}</code>
+              <code>{{ llaves('estatus') }}</code> <code>{{ llaves('saldo') }}</code> <code>{{ llaves('motivo') }}</code> (por qué no quedó o se rechazó)
+              <code>{{ llaves('enlace') }}</code> (para que consulte su orden) <code>{{ llaves('taller') }}</code>.
+              En el ticket además: <code>{{ llaves('fecha') }}</code> <code>{{ llaves('falla') }}</code> <code>{{ llaves('revision') }}</code>
+              <code>{{ llaves('total') }}</code> <code>{{ llaves('anticipo') }}</code> <code>{{ llaves('resta') }}</code> <code>{{ llaves('sucursal') }}</code>.
+              Si dejas un texto vacío, regresa al de fábrica.
+            </p>
+            <div class="rejilla-2">
+              @for (t of textos(); track t.clave) {
+                <div class="form-field" [class.ocupa-todo]="t.clave === 'terminos_orden'">
+                  <label [for]="t.clave">{{ t.titulo }}</label>
+                  <textarea [id]="t.clave" [name]="t.clave" [rows]="t.renglones" [(ngModel)]="t.valor"></textarea>
+                </div>
               }
             </div>
-          </div>
-          <span class="ayuda">PNG, JPG o WEBP, máximo 1 MB. Sale en el menú, en el comprobante impreso y en la página donde el cliente consulta su orden.</span>
-        </div>
-        <div class="form-field campo-corto">
-          <label for="sesion_inactividad">Cerrar sesión por inactividad</label>
-          <select id="sesion_inactividad" name="sesion_inactividad" [(ngModel)]="sesionInactividad">
-            @for (o of opcionesInactividad; track o.valor) {
-              <option [ngValue]="o.valor">{{ o.texto }}</option>
-            }
-          </select>
-          <span class="ayuda">Si nadie usa el sistema ese tiempo, pide volver a iniciar sesión. No cierra la caja ni hace cortes. La app de Android no se cierra.</span>
-        </div>
-      }
-      <div class="form-field campo-corto">
-        <label for="lada">Lada del país</label>
-        <input id="lada" name="lada" [(ngModel)]="lada" />
-        <span class="ayuda">52 = México. Se antepone a los números de 10 dígitos.</span>
-      </div>
-      <div class="form-field">
-        <label for="mensaje_listo">Mensaje cuando está LISTO</label>
-        <textarea id="mensaje_listo" name="mensaje_listo" rows="6" [(ngModel)]="mensajeListo"></textarea>
-      </div>
-      <div class="form-field">
-        <label for="mensaje_no_quedo">Mensaje cuando NO QUEDÓ</label>
-        <textarea id="mensaje_no_quedo" name="mensaje_no_quedo" rows="5" [(ngModel)]="mensajeNoQuedo"></textarea>
-      </div>
-      <div class="form-field">
-        <label for="mensaje_cobro">Mensaje cuando ya se ENTREGÓ y debe</label>
-        <textarea id="mensaje_cobro" name="mensaje_cobro" rows="4" [(ngModel)]="mensajeCobro"></textarea>
-        <span class="ayuda">Solo recuerda pasar a liquidar; <code>{{ llaves('adeudo') }}</code> = lo que debe.</span>
-      </div>
-      <p class="ayuda">
-        Puedes usar: <code>{{ llaves('locatario') }}</code> <code>{{ llaves('modelo') }}</code> <code>{{ llaves('trabajo') }}</code>
-        <code>{{ llaves('total') }}</code> <code>{{ llaves('saldo') }}</code> <code>{{ llaves('adeudo') }}</code> <code>{{ llaves('motivo') }}</code> (por qué no quedó) <code>{{ llaves('taller') }}</code>
-        ({{ llaves('saldo') }} solo aparece si debe algo; si el texto de "no quedó" no trae {{ llaves('motivo') }}, el motivo se agrega al final). <code>*texto*</code> = negritas en WhatsApp.
-        Los emojis no se envían: WhatsApp para Windows los cambia por símbolos raros.
-      </p>
-      @if (puedeEditar) {
-        <button class="btn btn-primary" type="submit">Guardar</button>
-      }
-    </div>
-
-    <div class="card contenido">
-      <h2>WhatsApp de cada locatario</h2>
-      <p class="ayuda">Los números de los locatarios ahora tienen su propia pestaña en Ajustes.</p>
-      <p><a routerLink="/ajustes/locatarios">Ir a WhatsApp de locatarios</a></p>
-
-      <h2 class="separado">App de Android</h2>
-      <p class="ayuda">RepaPOS en el teléfono o tablet del taller. Abre este enlace en el teléfono (o mándalo por WhatsApp) e instala la app; entra con tu mismo correo y contraseña.</p>
-      <p><a class="btn btn-secondary btn-sm" href="/apk" target="_blank" rel="noopener"><app-icono n="device-mobile" /> Descargar app Android</a> <code>https://repapos.tech/apk</code></p>
-
-      <h2 class="separado">Conector de teléfonos USB</h2>
-      <p class="ayuda">Instálalo en cada PC del mostrador para que el botón <app-icono n="plug-connected" /> Detectar lea la marca, modelo, serie e IMEI del teléfono conectado.</p>
-      <p><a class="btn btn-secondary btn-sm" href="/descargas/RepaPOS-Conector.exe" download><app-icono n="download" /> Descargar RepaPOS-Conector.exe</a></p>
-      <ol class="ayuda">
-        <li>Ábrelo: queda junto al reloj. Si Windows avisa "protegió su PC", da clic en <strong>Más información → Ejecutar de todas formas</strong>.</li>
-        <li>Para que abra solo al prender la PC: Win + R, escribe <code>shell:startup</code> y copia ahí el archivo (o un acceso directo).</li>
-      </ol>
-    </div>
-
-    <div class="card contenido ocupa-todo">
-      <h2>Clientes finales: mensajes y comprobante</h2>
-      <p class="ayuda">
-        En los mensajes puedes usar: <code>{{ llaves('cliente') }}</code> <code>{{ llaves('equipo') }}</code> <code>{{ llaves('folio') }}</code>
-        <code>{{ llaves('estatus') }}</code> <code>{{ llaves('saldo') }}</code> <code>{{ llaves('motivo') }}</code> (por qué no quedó o se rechazó)
-        <code>{{ llaves('enlace') }}</code> (para que consulte su orden) <code>{{ llaves('taller') }}</code>.
-        En el ticket además: <code>{{ llaves('fecha') }}</code> <code>{{ llaves('falla') }}</code> <code>{{ llaves('revision') }}</code>
-        <code>{{ llaves('total') }}</code> <code>{{ llaves('anticipo') }}</code> <code>{{ llaves('resta') }}</code> <code>{{ llaves('sucursal') }}</code>.
-        Si dejas un texto vacío, regresa al de fábrica.
-      </p>
-      <div class="rejilla-2">
-        @for (t of textos(); track t.clave) {
-          <div class="form-field" [class.ocupa-todo]="t.clave === 'terminos_orden'">
-            <label [for]="t.clave">{{ t.titulo }}</label>
-            <textarea [id]="t.clave" [name]="t.clave" [rows]="t.renglones" [(ngModel)]="t.valor"></textarea>
-          </div>
+          }
         }
-      </div>
-      @if (puedeEditar) {
-        <button class="btn btn-primary" type="submit">Guardar</button>
-      }
-    </div>
-  </form>
-
-  <app-whatsapp-api />
+        @if (puedeEditar) {
+          <button class="btn btn-primary" type="submit">Guardar</button>
+        }
+      </form>
+    }
+  }
 }

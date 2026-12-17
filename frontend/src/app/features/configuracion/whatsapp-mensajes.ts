@@ -41,7 +41,7 @@ interface Respuesta {
     <div class="encabezado">
       <h1>Mensajes de WhatsApp</h1>
       @if (auth.tienePermiso('configuracion.editar')) {
-        <a class="btn btn-secondary" routerLink="/ajustes/general"><app-icono n="settings" /> Configurar WhatsApp</a>
+        <a class="btn btn-secondary" routerLink="/ajustes/whatsapp-conexion"><app-icono n="settings" /> Configurar WhatsApp</a>
       }
     </div>
 

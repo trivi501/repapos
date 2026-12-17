@@ -2386,6 +2386,35 @@ app-grafica-barras {
   }
 }
 
+/* segundo nivel de Ajustes: las pestañas del grupo elegido, como botones redondeados */
+.subpestanas-ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.75rem 0 1.25rem;
+
+  a {
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--color-text);
+      text-decoration: none;
+    }
+
+    &.activa {
+      background: var(--tint-primary);
+      border-color: var(--color-primary);
+      color: var(--tag-indigo-t);
+    }
+  }
+}
+
 /* dentro de Ajustes el título lo pone la pestaña: el h1 de cada sección baja de tamaño */
 .ajustes-contenido > * > h1:first-child,
 .ajustes-contenido > * > .encabezado h1,
