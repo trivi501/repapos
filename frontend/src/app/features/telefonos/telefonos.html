@@ -72,42 +72,36 @@
 }
 
 @if (resumen(); as r) {
-  <!-- lo mismo que en el Panel: tarjetas con ícono de color; cuentan solo los teléfonos de estos filtros -->
-  <div class="panel-numeros resumen-telefonos">
-    <div class="panel-numero tono-amarillo">
-      <app-icono n="device-mobile" />
-      <span>En taller</span>
+  <!-- las mismas cifras del Panel: una tarjeta con divisiones finas; cuentan solo los teléfonos de estos filtros -->
+  <div class="cifras resumen-telefonos">
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-ambar"><app-icono n="device-mobile" />En taller</span>
       <strong>{{ +r.en_taller }}</strong>
       <small>de {{ r.telefonos }} {{ r.telefonos === 1 ? 'teléfono' : 'teléfonos' }}</small>
     </div>
-    <div class="panel-numero tono-verde">
-      <app-icono n="circle-check" />
-      <span>Listos por entregar</span>
-      <strong>{{ +r.listos }}</strong>
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-verde"><app-icono n="circle-check" />Listos por entregar</span>
+      <strong [class.listo]="+r.listos > 0">{{ +r.listos }}</strong>
       <small>{{ +r.no_quedaron }} no {{ +r.no_quedaron === 1 ? 'quedó' : 'quedaron' }}</small>
     </div>
-    <div class="panel-numero tono-azul">
-      <app-icono n="cash" />
-      <span>Cobrado</span>
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-azul"><app-icono n="cash" />Cobrado</span>
       <strong>{{ r.cobrado | dinero }}</strong>
       <small>de {{ r.total | dinero }} en total</small>
     </div>
-    <div class="panel-numero tono-rojo" title="Saldo de los teléfonos listos que ya se entregaron">
-      <app-icono n="coin" />
-      <span>Por cobrar (entregados)</span>
-      <strong>{{ r.por_cobrar | dinero }}</strong>
+    <div class="cifra" title="Saldo de los teléfonos listos que ya se entregaron">
+      <span class="cifra-etiqueta ic-rojo"><app-icono n="coin" />Por cobrar (entregados)</span>
+      <strong [class.debe]="+r.por_cobrar > 0">{{ r.por_cobrar | dinero }}</strong>
       <small>ya se los llevaron</small>
     </div>
-    <div class="panel-numero tono-rojo" title="Saldo de todos los teléfonos listos, entregados o no">
-      <app-icono n="alert-triangle" />
-      <span>Deuda total (listos)</span>
-      <strong>{{ r.deuda_total | dinero }}</strong>
+    <div class="cifra" title="Saldo de todos los teléfonos listos, entregados o no">
+      <span class="cifra-etiqueta ic-rojo"><app-icono n="alert-triangle" />Deuda total (listos)</span>
+      <strong [class.debe]="+r.deuda_total > 0">{{ r.deuda_total | dinero }}</strong>
       <small>entregados y por entregar</small>
     </div>
     @if (r.ganancia !== undefined) {
-      <div class="panel-numero tono-indigo" title="Solo lo ve el dueño">
-        <app-icono n="lock" />
-        <span>Ganancia</span>
+      <div class="cifra" title="Solo lo ve el dueño">
+        <span class="cifra-etiqueta ic-indigo"><app-icono n="lock" />Ganancia</span>
         <strong>{{ r.ganancia | dinero }}</strong>
         <small>gasto {{ r.gasto | dinero }}</small>
       </div>

@@ -101,81 +101,13 @@
   }
 }
 
-/* cuatro números con divisiones finas, sin tarjetas dentro de la tarjeta */
+/* las cifras (estilo común en styles.scss): de dos en dos al lado de la lista; de cuatro si van solas */
 .panel-hoy {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  padding: 0;
-  overflow: hidden;
-  background: var(--color-border);
 }
 
 .panel-mostrador > .panel-hoy:only-child {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.hoy-dato {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 1rem 1.1rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: background-color 0.15s ease;
-
-  &:hover {
-    background: var(--color-surface-hover);
-    text-decoration: none;
-  }
-
-  &:active {
-    background: var(--color-border);
-  }
-
-  &:focus-visible {
-    outline-offset: -3px;
-  }
-
-  strong {
-    font-size: clamp(1.4rem, 2vw, 1.75rem);
-    font-weight: 700;
-    line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &.listo {
-      color: var(--color-success);
-    }
-
-    &.debe {
-      color: var(--color-danger);
-    }
-  }
-
-  small {
-    font-size: 0.78rem;
-    color: var(--color-text-muted);
-  }
-}
-
-/* el icono va en línea con su etiqueta, en su color, sin círculo detrás */
-.hoy-etiqueta {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-
-  app-icono {
-    flex: none;
-    font-size: 1.05rem;
-    color: var(--ic);
-  }
 }
 
 @media (max-width: 1100px) {

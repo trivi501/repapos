@@ -75,6 +75,10 @@ interface Cuenta {
   templateUrl: './telefonos.html',
   // tabla compacta: caben más teléfonos en pantalla sin desplazarse a los lados
   styles: `
+    /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: restyle
+     * nav: kept · signature: kept, la tabla de teléfonos con sus cifras arriba · states: kept
+     * axes: light/grotesk-sans/cool · posture: herramienta, el color solo marca estado · contrast: pass · v2.0.0 */
+    /* Hallmark · pre-emit critique: P3 H4 E4 S4 R4 V3 · weakest: V, mismas cifras que el Panel a propósito: un solo sistema */
     .tabla-compacta { font-size: 0.8rem; }
     .tabla-compacta thead th { padding: 0.45rem 0.4rem; font-size: 0.68rem; }
     .tabla-compacta tbody td { padding: 0.35rem 0.4rem; }
@@ -83,8 +87,8 @@ interface Cuenta {
     /* acciones en un renglón y los estatus uno al lado del otro: renglones más bajos */
     .tabla-compacta .iconos { flex-wrap: nowrap; gap: 0.15rem; }
     .estatus-apilados { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.25rem; max-width: 15rem; }
-    /* 6 tarjetas: en un renglón en pantalla ancha, de 3 en 3 en laptop y de 2 en 2 en celular */
-    .resumen-telefonos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* 6 cifras: en un renglón en pantalla ancha, de 3 en 3 en laptop y de 2 en 2 en celular */
+    .resumen-telefonos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
     @media (min-width: 1500px) {
       .resumen-telefonos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }

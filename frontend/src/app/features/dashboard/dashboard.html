@@ -57,29 +57,29 @@
           </section>
         }
 
-        <section class="card panel-hoy" aria-label="Cómo está el taller ahorita">
+        <section class="cifras panel-hoy" aria-label="Cómo está el taller ahorita">
           @if (d.telefonos; as t) {
-            <a class="hoy-dato" routerLink="/telefonos">
-              <span class="hoy-etiqueta ic-ambar"><app-icono n="device-mobile" />Teléfonos en taller</span>
+            <a class="cifra" routerLink="/telefonos">
+              <span class="cifra-etiqueta ic-ambar"><app-icono n="device-mobile" />Teléfonos en taller</span>
               <strong>{{ t.en_taller }}</strong>
               <small>{{ t.no_quedaron }} no {{ t.no_quedaron === 1 ? 'quedó' : 'quedaron' }}, por regresar</small>
             </a>
-            <a class="hoy-dato" routerLink="/telefonos">
-              <span class="hoy-etiqueta ic-verde"><app-icono n="circle-check" />Listos por entregar</span>
+            <a class="cifra" routerLink="/telefonos">
+              <span class="cifra-etiqueta ic-verde"><app-icono n="circle-check" />Listos por entregar</span>
               <strong [class.listo]="t.listos > 0">{{ t.listos }}</strong>
               <small>teléfonos de locatarios</small>
             </a>
           }
           @if (d.reparaciones; as r) {
-            <a class="hoy-dato" routerLink="/reparaciones">
-              <span class="hoy-etiqueta ic-azul"><app-icono n="tool" />Reparaciones abiertas</span>
+            <a class="cifra" routerLink="/reparaciones">
+              <span class="cifra-etiqueta ic-azul"><app-icono n="tool" />Reparaciones abiertas</span>
               <strong>{{ r.abiertas }}</strong>
               <small>{{ r.recibidas }} recibidas y {{ r.entregadas }} entregadas en {{ d.dias }} días</small>
             </a>
           }
           @if (d.cobranza; as c) {
-            <a class="hoy-dato" routerLink="/resumen">
-              <span class="hoy-etiqueta ic-rojo"><app-icono n="coin" />Por cobrar a locatarios</span>
+            <a class="cifra" routerLink="/resumen">
+              <span class="cifra-etiqueta ic-rojo"><app-icono n="coin" />Por cobrar a locatarios</span>
               <strong [class.debe]="c.total > 0">{{ c.total | dinero }}</strong>
               <small>{{ c.deudores }} {{ c.deudores === 1 ? 'locatario debe' : 'locatarios deben' }}</small>
             </a>

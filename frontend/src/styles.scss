@@ -51,6 +51,12 @@
   --banda-linea: color-mix(in srgb, var(--banda-texto) 72%, var(--banda));
   --banda-relleno: color-mix(in srgb, var(--banda-texto) 16%, transparent);
   --banda-division: color-mix(in srgb, var(--banda-texto) 12%, transparent);
+  /* texto sobre el color primario y la vista previa del ticket impreso (papel en ambos temas) */
+  --color-primary-texto: #ffffff;
+  --ticket-papel: #fdf8ec;
+  --ticket-tinta: #1f2937;
+  --ticket-linea: #9ca3af;
+  --letra-ticket: 'Courier New', monospace;
   --sidebar-bg: #e6e9f0;
   --sidebar-border: #d9dce5;
   --sidebar-text: #40455f;
@@ -2412,79 +2418,88 @@ app-grafica-barras {
   .ic-gris { --ic: #b3b7cf; --ic-fondo: rgba(179, 183, 207, 0.12); }
 }
 
-/* Tarjetas de números (Panel, Teléfonos…): ícono de color, cifra grande y nota; pueden ser enlace */
-.panel-numeros {
+/*
+ * Cifras (Panel, Teléfonos…): una sola tarjeta con divisiones finas, sin tarjetas dentro.
+ * Cada cifra lleva su etiqueta con el ícono en línea y en su color (.ic-*), la cifra y una nota;
+ * la cifra se pinta verde o roja solo cuando importa. Pueden ser enlace.
+ */
+.cifras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: none;
   transition: opacity 0.15s ease;
 }
 
-.panel-numero {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.75rem;
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
   min-width: 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding: 1rem 1.1rem;
   background: var(--color-surface);
   color: var(--color-text);
   text-decoration: none;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-
-  &:hover {
-    border-color: var(--tono);
-    text-decoration: none;
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: translateY(0);
-    background: color-mix(in srgb, var(--tono, var(--color-border)) 7%, var(--color-surface));
-  }
-
-  app-icono {
-    grid-row: 1 / 4;
-    display: grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 50%;
-    background: var(--tono-suave);
-    color: var(--tono-texto);
-    font-size: 1.25rem;
-  }
-
-  span {
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-  }
 
   strong {
-    font-size: clamp(1.3rem, 1.8vw, 1.6rem);
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    &.listo {
+      color: var(--color-success);
+    }
+
+    &.debe {
+      color: var(--color-danger);
+    }
   }
 
   small {
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     color: var(--color-text-muted);
   }
 }
 
-.tono-amarillo { --tono: var(--tag-amarillo-t); --tono-suave: var(--tag-amarillo); --tono-texto: var(--tag-amarillo-t); }
-.tono-verde { --tono: var(--tag-verde-t); --tono-suave: var(--tag-verde); --tono-texto: var(--tag-verde-t); }
-.tono-azul { --tono: var(--tag-azul-t); --tono-suave: var(--tag-azul); --tono-texto: var(--tag-azul-t); }
-.tono-rojo { --tono: var(--tag-rojo-t); --tono-suave: var(--tag-rojo); --tono-texto: var(--tag-rojo-t); }
+a.cifra {
+  transition: background-color 0.15s ease;
 
-.tono-gris { --tono: var(--tag-gris-t); --tono-suave: var(--tag-gris); --tono-texto: var(--tag-gris-t); }
-.tono-indigo { --tono: var(--tag-indigo-t); --tono-suave: var(--tag-indigo); --tono-texto: var(--tag-indigo-t); }
+  &:hover {
+    background: var(--color-surface-hover);
+    text-decoration: none;
+  }
+
+  &:active {
+    background: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.cifra-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+
+  app-icono {
+    flex: none;
+    font-size: 1.05rem;
+    color: var(--ic);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .btn {
@@ -2494,36 +2509,5 @@ app-grafica-barras {
   .btn:active:not(:disabled) {
     transform: none;
   }
-
-  .panel-numero {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
 }
 
-@media (max-width: 760px) {
-  .panel-numeros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .panel-numero {
-    grid-template-columns: 1fr;
-    padding: 0.7rem 0.75rem;
-
-    app-icono {
-      display: none;
-    }
-
-    strong {
-      font-size: 1.25rem;
-    }
-
-    small {
-      font-size: 0.7rem;
-    }
-  }
-}
