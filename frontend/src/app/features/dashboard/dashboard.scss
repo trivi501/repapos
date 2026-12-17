@@ -59,6 +59,10 @@
     color: var(--color-text);
   }
 
+  button:active:not(.activo) {
+    background: var(--color-surface-hover);
+  }
+
   button.activo {
     background: var(--banda);
     color: var(--banda-texto);
@@ -123,11 +127,11 @@
 }
 
 .panel-heroe .cambio.sube {
-  color: #8ff0b4;
+  color: var(--banda-sube);
 }
 
 .panel-heroe .cambio.baja {
-  color: #ffb3b3;
+  color: var(--banda-baja);
 }
 
 .heroe-datos {
@@ -136,7 +140,7 @@
   grid-auto-rows: 1fr;
   gap: 1px;
   margin: 0;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--banda-division);
 
   div {
     padding: 1rem 1.25rem;
@@ -185,13 +189,13 @@
 
   .tendencia-linea {
     fill: none;
-    stroke: #c9cbff;
+    stroke: var(--banda-linea);
     stroke-width: 2;
     stroke-linejoin: round;
   }
 
   .tendencia-area {
-    fill: rgba(201, 203, 255, 0.16);
+    fill: var(--banda-relleno);
   }
 }
 

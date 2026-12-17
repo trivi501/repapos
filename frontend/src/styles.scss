@@ -45,6 +45,12 @@
   --banda: #363a7c;
   --banda-texto: #ffffff;
   --banda-suave: rgba(255, 255, 255, 0.14);
+  /* números sobre la banda: lo que sube, lo que baja y la línea de tendencia */
+  --banda-sube: #8ff0b4;
+  --banda-baja: #ffb3b3;
+  --banda-linea: color-mix(in srgb, var(--banda-texto) 72%, var(--banda));
+  --banda-relleno: color-mix(in srgb, var(--banda-texto) 16%, transparent);
+  --banda-division: color-mix(in srgb, var(--banda-texto) 12%, transparent);
   --sidebar-bg: #e6e9f0;
   --sidebar-border: #d9dce5;
   --sidebar-text: #40455f;
@@ -109,6 +115,12 @@
   --banda: #1b1e45;
   --banda-texto: #e7e9f5;
   --banda-suave: rgba(255, 255, 255, 0.08);
+  /* números sobre la banda: lo que sube, lo que baja y la línea de tendencia */
+  --banda-sube: #7fdca4;
+  --banda-baja: #f2a5a5;
+  --banda-linea: color-mix(in srgb, var(--banda-texto) 72%, var(--banda));
+  --banda-relleno: color-mix(in srgb, var(--banda-texto) 16%, transparent);
+  --banda-division: color-mix(in srgb, var(--banda-texto) 12%, transparent);
   --sidebar-bg: #12142c;
   --sidebar-border: #2a2e52;
   --sidebar-text: #b3b7cf;
@@ -133,6 +145,7 @@
 html,
 body {
   height: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -220,7 +233,12 @@ button {
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+}
+
+/* al presionar, el botón se hunde un poco: se nota que sí lo tocaste */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-primary {
@@ -2411,7 +2429,6 @@ app-grafica-barras {
   min-width: 0;
   padding: 0.9rem 1rem;
   border: 1px solid var(--color-border);
-  border-left: 4px solid var(--tono, var(--color-border-strong));
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
@@ -2422,6 +2439,11 @@ app-grafica-barras {
     border-color: var(--tono);
     text-decoration: none;
     transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+    background: color-mix(in srgb, var(--tono, var(--color-border)) 7%, var(--color-surface));
   }
 
   app-icono {
@@ -2465,6 +2487,14 @@ app-grafica-barras {
 .tono-indigo { --tono: var(--tag-indigo-t); --tono-suave: var(--tag-indigo); --tono-texto: var(--tag-indigo-t); }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+
   .panel-numero {
     transition: none;
 
