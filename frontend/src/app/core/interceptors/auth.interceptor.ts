@@ -17,7 +17,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(solicitud).pipe(
     catchError((error) => {
       if (error.status === 401 && token) {
-        authService.limpiarSesion();
+        // el servidor también vence la sesión web por inactividad
+        authService.limpiarSesion('inactividad');
       }
       // suscripción vencida: solo se puede ver la pantalla de suscripción
       if (error.status === 402) {

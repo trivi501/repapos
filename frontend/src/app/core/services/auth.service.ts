@@ -8,6 +8,9 @@ import { LoginResponse, Usuario } from '../models/auth.model';
 const TOKEN_KEY = 'taller_token';
 const USER_KEY = 'taller_user';
 const SUCURSAL_KEY = 'taller_sucursal';
+const ACTIVIDAD_KEY = 'taller_ultima_actividad';
+/** Por qué se cerró la sesión, para avisarlo en el login (solo dura en esta pestaña). */
+export const MOTIVO_CIERRE_KEY = 'taller_motivo_cierre';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -40,6 +43,7 @@ export class AuthService {
   ) {}
 
   private guardarSesion(respuesta: LoginResponse): void {
+    localStorage.setItem(ACTIVIDAD_KEY, String(Date.now()));
     this.token.set(respuesta.token);
     localStorage.setItem(TOKEN_KEY, respuesta.token);
     this.fijarUsuario(respuesta.user);
@@ -88,13 +92,15 @@ export class AuthService {
     });
   }
 
-  limpiarSesion() {
+  limpiarSesion(motivo?: 'inactividad') {
+    if (motivo) sessionStorage.setItem(MOTIVO_CIERRE_KEY, motivo);
     this.token.set(null);
     this.usuario.set(null);
     this.sucursalElegida.set(null);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(SUCURSAL_KEY);
+    localStorage.removeItem(ACTIVIDAD_KEY);
     this.router.navigate(['/login']);
   }
 

@@ -52,6 +52,9 @@ return [
 
     'expiration' => null,
 
+    // minutos sin actividad para que se cierre una sesión web (0 = nunca); la app de Android no caduca
+    'inactividad' => (int) env('SESION_INACTIVIDAD_MINUTOS', 30),
+
     /*
     |--------------------------------------------------------------------------
     | Token Prefix

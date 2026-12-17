@@ -40,7 +40,7 @@ class RegistroController extends Controller
         });
 
         return response()->json([
-            'token' => $user->createToken('sistema-taller')->plainTextToken,
+            'token' => $user->createToken(AuthController::nombreToken($r))->plainTextToken,
             'user' => AuthController::formatUser($user),
             'message' => '¡Bienvenido! Tu prueba gratis de '.config('venta.dias_prueba').' días ya empezó.',
         ], 201);

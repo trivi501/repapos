@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, MOTIVO_CIERRE_KEY } from '../../core/services/auth.service';
+import { MINUTOS_INACTIVIDAD } from '../../core/services/inactividad.service';
 import { AppLogo } from '../../shared/ui';
 
 @Component({
@@ -18,11 +19,19 @@ export class Login {
 
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+  readonly aviso = signal<string | null>(this.motivoCierre());
 
   readonly formulario = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  /** Si la sesión se cerró sola, se avisa una vez. */
+  private motivoCierre(): string | null {
+    const motivo = sessionStorage.getItem(MOTIVO_CIERRE_KEY);
+    sessionStorage.removeItem(MOTIVO_CIERRE_KEY);
+    return motivo === 'inactividad' ? `Tu sesión se cerró tras ${MINUTOS_INACTIVIDAD} minutos sin actividad. Vuelve a entrar.` : null;
+  }
 
   enviar() {
     if (this.formulario.invalid) {
@@ -32,6 +41,7 @@ export class Login {
 
     this.cargando.set(true);
     this.error.set(null);
+    this.aviso.set(null);
 
     const { email, password } = this.formulario.getRawValue();
 

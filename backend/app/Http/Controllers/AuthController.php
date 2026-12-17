@@ -25,12 +25,18 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('sistema-taller')->plainTextToken;
+        $token = $user->createToken(self::nombreToken($request))->plainTextToken;
 
         return response()->json([
             'token' => $token,
             'user' => self::formatUser($user),
         ]);
+    }
+
+    /** La app de Android se queda con su sesión; la web se cierra tras SESION_INACTIVIDAD_MINUTOS sin usarse. */
+    public static function nombreToken(Request $request): string
+    {
+        return str_starts_with((string) $request->userAgent(), 'RepaPOSAndroid/') ? 'android' : 'web';
     }
 
     public function logout(Request $request)

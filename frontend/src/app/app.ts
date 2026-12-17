@@ -4,6 +4,7 @@ import { Dialogo } from './shared/dialogo/dialogo';
 import { TemaService } from './core/services/tema.service';
 import { WhatsAppService } from './core/services/whatsapp.service';
 import { SelectBuscableService } from './core/services/select-buscable.service';
+import { InactividadService } from './core/services/inactividad.service';
 
 @Component({
   selector: 'app-root',
@@ -21,5 +22,7 @@ export class App {
   constructor() {
     // todas las listas desplegables de la app con buscador
     inject(SelectBuscableService).iniciar();
+    // 30 minutos sin tocar la pantalla cierran la sesión
+    inject(InactividadService);
   }
 }

@@ -441,6 +441,12 @@ tbody tr:hover {
   border: 1px solid var(--tint-success-border);
 }
 
+.alert-info {
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

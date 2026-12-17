@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,6 +21,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Sesión web: si el token lleva más de N minutos sin usarse, ya no sirve (la app de Android no caduca).
+        Sanctum::authenticateAccessTokensUsing(function ($token, bool $valido): bool {
+            if (! $valido || $token->name === 'android') {
+                return $valido;
+            }
+            $minutos = (int) config('sanctum.inactividad', 30);
+            $ultimo = $token->last_used_at ?? $token->created_at;
+            if ($minutos > 0 && $ultimo && $ultimo->lt(now()->subMinutes($minutos))) {
+                $token->delete();
+
+                return false;
+            }
+
+            return true;
+        });
     }
 }

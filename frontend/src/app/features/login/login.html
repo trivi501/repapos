@@ -5,6 +5,9 @@
       <h1 class="sr-only">Iniciar sesión en RepaPOS</h1>
     </div>
 
+    @if (aviso()) {
+      <div class="alert alert-info" role="status">{{ aviso() }}</div>
+    }
     @if (error()) {
       <div class="alert alert-error">{{ error() }}</div>
     }
