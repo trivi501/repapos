@@ -17,7 +17,78 @@
 
 @if (datos(); as d) {
   @if (hayGraficas()) {
-    <!-- el número que manda: lo cobrado en el periodo, con su tendencia y la comparación -->
+    <!-- el mostrador: lo que ya espera a que lo recojan, y cómo está el taller ahorita -->
+    @if (d.telefonos || d.reparaciones || d.cobranza) {
+      <div class="panel-mostrador" [class.recargando]="cargando()">
+        @if (d.telefonos?.por_entregar?.length || d.reparaciones?.por_entregar?.length) {
+          <section class="card panel-entregar">
+            <header class="tarjeta-cabeza">
+              <div>
+                <h2>Listos para entregar</h2>
+                <p class="panel-subtitulo">Los que llevan más días esperando, primero.</p>
+              </div>
+            </header>
+            <ul class="lista-entregar">
+              @for (t of d.telefonos?.por_entregar ?? []; track 't' + t.id) {
+                <li>
+                  <a routerLink="/telefonos" [queryParams]="{ ver: t.id }">
+                    <span class="badge badge-success">Teléfono</span>
+                    <span class="entregar-textos">
+                      <strong>{{ t.modelo || 'Teléfono' }}</strong>
+                      <small>{{ t.locatario }}, {{ diasEsperando(t.desde) }} {{ diasEsperando(t.desde) === 1 ? 'día' : 'días' }}</small>
+                    </span>
+                    <span class="entregar-saldo" [class.debe]="t.saldo > 0">{{ t.saldo > 0 ? (t.saldo | dinero) : 'Pagado' }}</span>
+                  </a>
+                </li>
+              }
+              @for (o of d.reparaciones?.por_entregar ?? []; track 'o' + o.id) {
+                <li>
+                  <a [routerLink]="['/reparaciones', o.id]">
+                    <span class="badge badge-indigo">Folio {{ o.folio }}</span>
+                    <span class="entregar-textos">
+                      <strong>{{ o.equipo || 'Equipo' }}</strong>
+                      <small>{{ o.cliente }}, {{ diasEsperando(o.desde) }} {{ diasEsperando(o.desde) === 1 ? 'día' : 'días' }}</small>
+                    </span>
+                    <span class="entregar-saldo" [class.debe]="o.saldo > 0">{{ o.saldo > 0 ? (o.saldo | dinero) : 'Pagado' }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <section class="card panel-hoy" aria-label="Cómo está el taller ahorita">
+          @if (d.telefonos; as t) {
+            <a class="hoy-dato" routerLink="/telefonos">
+              <span class="hoy-etiqueta ic-ambar"><app-icono n="device-mobile" />Teléfonos en taller</span>
+              <strong>{{ t.en_taller }}</strong>
+              <small>{{ t.no_quedaron }} no {{ t.no_quedaron === 1 ? 'quedó' : 'quedaron' }}, por regresar</small>
+            </a>
+            <a class="hoy-dato" routerLink="/telefonos">
+              <span class="hoy-etiqueta ic-verde"><app-icono n="circle-check" />Listos por entregar</span>
+              <strong [class.listo]="t.listos > 0">{{ t.listos }}</strong>
+              <small>teléfonos de locatarios</small>
+            </a>
+          }
+          @if (d.reparaciones; as r) {
+            <a class="hoy-dato" routerLink="/reparaciones">
+              <span class="hoy-etiqueta ic-azul"><app-icono n="tool" />Reparaciones abiertas</span>
+              <strong>{{ r.abiertas }}</strong>
+              <small>{{ r.recibidas }} recibidas y {{ r.entregadas }} entregadas en {{ d.dias }} días</small>
+            </a>
+          }
+          @if (d.cobranza; as c) {
+            <a class="hoy-dato" routerLink="/resumen">
+              <span class="hoy-etiqueta ic-rojo"><app-icono n="coin" />Por cobrar a locatarios</span>
+              <strong [class.debe]="c.total > 0">{{ c.total | dinero }}</strong>
+              <small>{{ c.deudores }} {{ c.deudores === 1 ? 'locatario debe' : 'locatarios deben' }}</small>
+            </a>
+          }
+        </section>
+      </div>
+    }
+
+    <!-- el dinero del periodo: lo cobrado, con su tendencia y la comparación -->
     @if (d.ingresos; as i) {
       <section class="panel-heroe" [class.recargando]="cargando()" aria-label="Cobrado en el periodo">
         <div class="heroe-principal">
@@ -63,80 +134,7 @@
       </section>
     }
 
-    <!-- cómo está el taller ahorita -->
-    <div class="panel-numeros" [class.recargando]="cargando()">
-      @if (d.telefonos; as t) {
-        <a class="panel-numero tono-amarillo" routerLink="/telefonos">
-          <app-icono n="device-mobile" />
-          <span>Teléfonos en taller</span>
-          <strong>{{ t.en_taller }}</strong>
-          <small>{{ t.no_quedaron }} no {{ t.no_quedaron === 1 ? 'quedó' : 'quedaron' }}, por regresar</small>
-        </a>
-        <a class="panel-numero tono-verde" routerLink="/telefonos">
-          <app-icono n="circle-check" />
-          <span>Listos por entregar</span>
-          <strong>{{ t.listos }}</strong>
-          <small>teléfonos de locatarios</small>
-        </a>
-      }
-      @if (d.reparaciones; as r) {
-        <a class="panel-numero tono-azul" routerLink="/reparaciones">
-          <app-icono n="tool" />
-          <span>Reparaciones abiertas</span>
-          <strong>{{ r.abiertas }}</strong>
-          <small>{{ r.recibidas }} recibidas y {{ r.entregadas }} entregadas en {{ d.dias }} días</small>
-        </a>
-      }
-      @if (d.cobranza; as c) {
-        <a class="panel-numero tono-rojo" routerLink="/resumen">
-          <app-icono n="coin" />
-          <span>Por cobrar a locatarios</span>
-          <strong>{{ c.total | dinero }}</strong>
-          <small>{{ c.deudores }} {{ c.deudores === 1 ? 'locatario debe' : 'locatarios deben' }}</small>
-        </a>
-      }
-    </div>
-
     <div class="panel-rejilla" [class.recargando]="cargando()" [attr.aria-busy]="cargando()">
-      <!-- lo que ya está listo y espera: lo más viejo arriba -->
-      @if (d.telefonos?.por_entregar?.length || d.reparaciones?.por_entregar?.length) {
-        <section class="card panel-tarjeta panel-entregar">
-          <header class="tarjeta-cabeza">
-            <div>
-              <h2>Listos para entregar</h2>
-              <p class="panel-subtitulo">Los que llevan más días esperando, primero.</p>
-            </div>
-            <app-icono n="calendar-clock" class="tarjeta-icono" />
-          </header>
-          <ul class="lista-entregar">
-            @for (t of d.telefonos?.por_entregar ?? []; track 't' + t.id) {
-              <li>
-                <a routerLink="/telefonos" [queryParams]="{ ver: t.id }">
-                  <span class="badge badge-success">Teléfono</span>
-                  <span class="entregar-textos">
-                    <strong>{{ t.modelo || 'Teléfono' }}</strong>
-                    <small>{{ t.locatario }}, {{ diasEsperando(t.desde) }} {{ diasEsperando(t.desde) === 1 ? 'día' : 'días' }}</small>
-                  </span>
-                  <span class="entregar-saldo" [class.debe]="t.saldo > 0">{{ t.saldo > 0 ? (t.saldo | dinero) : 'Pagado' }}</span>
-                </a>
-              </li>
-            }
-            @for (o of d.reparaciones?.por_entregar ?? []; track 'o' + o.id) {
-              <li>
-                <a [routerLink]="['/reparaciones', o.id]">
-                  <span class="badge badge-indigo">Folio {{ o.folio }}</span>
-                  <span class="entregar-textos">
-                    <strong>{{ o.equipo || 'Equipo' }}</strong>
-                    <small>{{ o.cliente }}, {{ diasEsperando(o.desde) }} {{ diasEsperando(o.desde) === 1 ? 'día' : 'días' }}</small>
-                  </span>
-                  <span class="entregar-saldo" [class.debe]="o.saldo > 0">{{ o.saldo > 0 ? (o.saldo | dinero) : 'Pagado' }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
       @if (d.ingresos; as i) {
         <section class="card panel-tarjeta">
           <header class="tarjeta-cabeza">
@@ -246,7 +244,6 @@
               <h2>Reparaciones por usuario</h2>
               <p class="panel-subtitulo">Quién dio de alta más en {{ d.dias }} días, y cuántas de ésas ya se entregaron.</p>
             </div>
-            <app-icono n="users" class="tarjeta-icono" />
           </header>
           @if (u.por_usuario.length) {
             <p class="grafica-leyenda"><span>Dadas de alta</span><span class="parte">Ya entregadas</span></p>

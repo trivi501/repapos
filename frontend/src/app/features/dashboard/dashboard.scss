@@ -1,3 +1,8 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: restyle
+ * paper: var(--color-bg) · accent: var(--banda) · display: Archivo · body: Archivo
+ * nav: kept (the shell) · signature: el mostrador, lo listo para entregar junto a cómo está el taller · states: loading, empty, error, full
+ * axes: light/grotesk-sans/cool · posture: mostrador primero, el dinero después · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, se queda el acomodo de tarjetas que pidió el dueño; solo sube la lista de entregas */
 /* en monitores muy anchos el panel no se estira de más */
 :host {
   display: block;
@@ -73,16 +78,134 @@
   opacity: 0.55;
 }
 
-/* el número principal: banda índigo con la tendencia de fondo */
+/* el mostrador: lo que espera a que lo recojan (ancho) y cómo está el taller (al lado) */
+.panel-mostrador {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  transition: opacity 0.15s ease;
+
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.panel-entregar {
+  padding: 1.1rem 1.25rem 0.6rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+}
+
+/* cuatro números con divisiones finas, sin tarjetas dentro de la tarjeta */
+.panel-hoy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-border);
+}
+
+.panel-mostrador > .panel-hoy:only-child {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.hoy-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--color-surface-hover);
+    text-decoration: none;
+  }
+
+  &:active {
+    background: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
+  strong {
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.listo {
+      color: var(--color-success);
+    }
+
+    &.debe {
+      color: var(--color-danger);
+    }
+  }
+
+  small {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+}
+
+/* el icono va en línea con su etiqueta, en su color, sin círculo detrás */
+.hoy-etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+
+  app-icono {
+    flex: none;
+    font-size: 1.05rem;
+    color: var(--ic);
+  }
+}
+
+@media (max-width: 1100px) {
+  .panel-mostrador {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel-hoy,
+  .panel-mostrador > .panel-hoy:only-child {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .panel-hoy,
+  .panel-mostrador > .panel-hoy:only-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* el dinero del periodo: banda índigo con la tendencia de fondo */
 .panel-heroe {
   display: grid;
+  box-shadow: none;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   margin-bottom: 1rem;
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--banda);
   color: var(--banda-texto);
-  box-shadow: var(--shadow);
   transition: opacity 0.15s ease;
 }
 
@@ -92,7 +215,7 @@
   flex-direction: column;
   gap: 0.2rem;
   padding: 1.4rem 1.6rem 0;
-  min-height: 190px;
+  min-height: 150px;
 
   app-tendencia {
     margin: auto -1.6rem 0;
@@ -199,10 +322,7 @@
   }
 }
 
-/*
- * Gráficas de dos en dos. En pantalla ancha, "Listos para entregar" va en su propia columna a la
- * izquierda (es una lista larga) y las gráficas se acomodan a su lado.
- */
+/* gráficas de dos en dos; de tres en tres en monitores anchos */
 .panel-rejilla {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -215,11 +335,7 @@
 
 @media (min-width: 1600px) {
   .panel-rejilla {
-    grid-template-columns: minmax(300px, 0.85fr) repeat(2, minmax(0, 1fr));
-  }
-
-  .panel-entregar {
-    grid-row: span 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -227,6 +343,14 @@
   .panel-rejilla {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.panel-tarjeta,
+.panel-entregar,
+.panel-hoy {
+  min-width: 0;
+  box-shadow: none;
+  border: 1px solid var(--color-border);
 }
 
 .panel-tarjeta {
@@ -258,11 +382,6 @@
   font-size: 1.35rem;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.tarjeta-icono {
-  font-size: 1.4rem;
-  color: var(--color-text-muted);
 }
 
 .panel-subtitulo {
@@ -375,5 +494,20 @@
 
   .heroe-datos dd {
     font-size: 1.05rem;
+  }
+}
+
+/* pantallas medianas: la banda del dinero se apila para que ninguna cifra se corte */
+@media (max-width: 1100px) {
+  .panel-heroe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroe-principal {
+    min-height: 0;
+
+    app-tendencia {
+      margin-top: 0.5rem;
+    }
   }
 }
