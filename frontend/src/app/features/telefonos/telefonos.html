@@ -167,7 +167,7 @@
           <td class="der sin-salto">{{ t.pagado | dinero }}</td>
           <td class="der sin-salto" [class.debe]="t.saldo > 0">{{ t.saldo | dinero }}</td>
           @if (verCostos) {
-            <td class="der sin-salto tenue">{{ t.costo != null ? (t.costo | dinero) : '—' }}</td>
+            <td class="der sin-salto tenue">{{ t.costo != null ? (t.costo | dinero) : '' }}</td>
             <td class="der sin-salto" [class.a-favor]="(t.ganancia ?? 0) > 0" [class.debe]="(t.ganancia ?? 0) < 0">{{ t.ganancia | dinero }}</td>
           }
           <td>
@@ -215,7 +215,7 @@
 @if (menu(); as m) {
   <div class="menu-fondo" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
   <div class="menu-flotante" role="menu" [style.top.px]="m.y" [style.left.px]="m.x" (keydown.escape)="menu.set(null)">
-    <div class="menu-titulo">#{{ m.t.id }} · {{ m.t.locatario?.nombre }} · {{ m.t.modelo }}</div>
+    <div class="menu-titulo">#{{ m.t.id }} {{ m.t.locatario?.nombre }}, {{ m.t.modelo }}</div>
     <button class="menu-item" (click)="verDetalle(m.t.id)"><app-icono n="eye" /> Ver detalles</button>
     @if (auth.tienePermiso('telefonos.editar')) {
       <button class="menu-item" (click)="abrirFormulario(m.t.id)"><app-icono n="pencil" /> Editar</button>
@@ -286,7 +286,7 @@
         <h2 id="titulo-no-quedo">¿Por qué no quedó?</h2>
         <button class="btn btn-secondary" type="button" (click)="noQuedo.set(null)" aria-label="Cerrar">✕</button>
       </div>
-      <p class="tenue">#{{ t.id }} · {{ t.locatario?.nombre }} · {{ t.modelo }}{{ t.trabajo ? ' · ' + t.trabajo : '' }}</p>
+      <p class="tenue">#{{ t.id }} {{ t.locatario?.nombre }}, {{ t.modelo }}{{ t.trabajo ? ', ' + t.trabajo : '' }}</p>
       <div class="motivos-rapidos">
         @for (m of motivos; track m) {
           <button type="button" class="btn btn-sm" [class.btn-primary]="motivoNoQuedo === m" [class.btn-secondary]="motivoNoQuedo !== m"

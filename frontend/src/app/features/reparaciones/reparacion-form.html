@@ -51,7 +51,7 @@
               <select id="cliente_id" formControlName="cliente_id">
                 <option [ngValue]="null">Seleccione una opción</option>
                 @for (cliente of clientes(); track cliente.id) {
-                  <option [ngValue]="cliente.id">{{ cliente.nombre }} {{ cliente.apellido }} — {{ cliente.telefono }}</option>
+                  <option [ngValue]="cliente.id">{{ cliente.nombre }} {{ cliente.apellido }} ({{ cliente.telefono }})</option>
                 }
               </select>
             </div>
@@ -116,7 +116,7 @@
                   {{ formulario.controls.cliente_id.value ? 'Seleccione una opción' : 'Primero seleccione un cliente' }}
                 </option>
                 @for (equipo of equiposCliente(); track equipo.id) {
-                  <option [ngValue]="equipo.id">{{ equipo.marca }} {{ equipo.modelo }}{{ equipo.imei ? ' — ' + equipo.imei : '' }}</option>
+                  <option [ngValue]="equipo.id">{{ equipo.marca }} {{ equipo.modelo }}{{ equipo.imei ? ' (' + equipo.imei + ')' : '' }}</option>
                 }
               </select>
             </div>
@@ -391,14 +391,14 @@
               @switch (e.tipo) {
                 @case ('si_no') {
                   <select [id]="'x_' + e.clave" [value]="extraTexto(e.clave)" (change)="fijarExtraSiNo(e.clave, $any($event.target).value)">
-                    <option value="">—</option>
+                    <option value="">Seleccione una opción</option>
                     <option value="1">Sí</option>
                     <option value="0">No</option>
                   </select>
                 }
                 @case ('lista') {
                   <select [id]="'x_' + e.clave" [value]="extraTexto(e.clave)" (change)="fijarExtra(e.clave, $any($event.target).value)">
-                    <option value="">—</option>
+                    <option value="">Seleccione una opción</option>
                     @for (o of e.opciones; track o) {
                       <option [value]="o">{{ o }}</option>
                     }
