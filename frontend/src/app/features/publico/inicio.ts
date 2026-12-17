@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
-import { AppLogo, DineroPipe, Estatus } from '../../shared/ui';
+import { AppLogo, DineroPipe } from '../../shared/ui';
 
 export interface Producto {
   producto: string;
@@ -15,32 +15,15 @@ export interface Producto {
 /** Página de venta para visitantes (quien ya inició sesión va directo a su pantalla de trabajo). */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, AppLogo, DineroPipe, Estatus],
+  imports: [RouterLink, AppLogo, DineroPipe],
   templateUrl: './inicio.html',
+  styleUrl: './inicio.scss',
 })
 export class Inicio implements OnInit {
   private readonly api = inject(ApiService);
 
   readonly p = signal<Producto | null>(null);
   readonly anio = new Date().getFullYear();
-
-  readonly muestra = [
-    ['MOTO G60', 'FRP', 'LISTO', 'DEBE'],
-    ['IPHONE 11', 'PANTALLA', 'EN TALLER', 'DEBE'],
-    ['A15', 'LIBERACIÓN', 'LISTO', 'PAGADO'],
-    ['REDMI 13', 'CENTRO DE CARGA', 'NO QUEDÓ', 'NO SE COBRA'],
-  ];
-
-  readonly funciones = [
-    ['📱', 'Control de equipos', 'Da de alta cada teléfono con modelo, trabajo, IMEI, prioridad y montos. Filtra por estatus: en taller, listo, no quedó, entregado.'],
-    ['💬', 'Avisos por WhatsApp', 'Al marcar un equipo como listo, el mensaje al cliente ya va escrito con su saldo. Solo presionas Enviar.'],
-    ['💵', 'Cobros y abonos', 'Anticipos, abonos y liquidaciones quedan registrados con fecha y hora. Si no quedó, no se cobra.'],
-    ['🧾', 'Corte de caja diario', 'Entradas, salidas y fondo: el sistema calcula cuánto debe haber en caja y te dice si sobra o falta.'],
-    ['🤝', 'Cuentas por cliente', 'Resumen por cliente y envío de su estado de cuenta por WhatsApp con los equipos que debe.'],
-    ['💰', 'Saldos a favor', 'Anticipos y pagos de más quedan como saldo a favor y se aplican a sus siguientes equipos.'],
-    ['👥', 'Varios usuarios', 'Tú y tus empleados, cada quien con su usuario. Tú decides quién es administrador.'],
-    ['☁️', 'En la nube y respaldado', 'Funciona en la PC y en el celular, sin instalar nada. Tus datos se respaldan todos los días.'],
-  ];
 
   readonly preguntas = [
     ['¿Necesito instalar algo?', 'No. Entras desde el navegador de tu PC o de tu celular con tu correo y contraseña.'],

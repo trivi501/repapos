@@ -1,103 +1,148 @@
-<div class="venta">
-  <header class="venta-hero">
-    <div class="venta-ancho venta-nav">
-      <a routerLink="/" class="venta-marca" aria-label="RepaPOS, inicio"><app-logo fondo="oscuro" tamano="md" [eslogan]="true" /></a>
-      <nav class="venta-enlaces">
+<div class="pagina">
+  <!-- barra flotante: la marca, adónde ir y la única acción -->
+  <header class="barra">
+    <nav class="barra-pastilla" aria-label="Principal">
+      <a routerLink="/" class="barra-marca" aria-label="RepaPOS, inicio"><app-logo tamano="sm" /></a>
+      <div class="barra-enlaces">
+        <a href="#como" (click)="irA($event, 'como')">Cómo funciona</a>
         <a href="#precio" (click)="irA($event, 'precio')">Precio</a>
         <a routerLink="/consulta">Consultar reparación</a>
-        @if (p()?.whatsapp) {
-          <a [href]="contacto()" target="_blank" rel="noopener">WhatsApp</a>
-        }
-        <a routerLink="/login">Entrar</a>
-        <a class="btn btn-primary" routerLink="/registro">Prueba gratis</a>
-      </nav>
-    </div>
-    <div class="venta-ancho venta-portada">
-      <div>
-        <h1>El sistema para tu taller de celulares</h1>
-        <p class="venta-sub">Controla los equipos que recibes, avisa por WhatsApp cuando están listos y lleva tus cobros y tu corte de caja sin hojas ni cuadernos.</p>
-        <div class="acciones-fila">
-          <a class="btn btn-primary btn-grande" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
-          <a class="btn btn-secondary btn-grande" href="#funciones" (click)="irA($event, 'funciones')">Ver qué incluye</a>
-        </div>
-        <p class="venta-nota">Sin tarjeta. Sin instalar nada. Desde la PC o el celular.</p>
-        @if (p()?.whatsapp) {
-          <p class="venta-nota">
-            ¿Dudas? Escríbenos por WhatsApp:
-            <a class="venta-whatsapp" [href]="contacto()" target="_blank" rel="noopener">{{ numeroVisible() }}</a>
-          </p>
-        }
       </div>
-      <div class="card venta-muestra" aria-hidden="true">
-        <div class="linea-monto"><b>Equipos de hoy</b><b class="debe">Por cobrar: $2,450.00</b></div>
-        <table>
-          @for (m of muestra; track m[0]) {
-            <tr>
-              <td><strong>{{ m[0] }}</strong></td>
-              <td class="tenue">{{ m[1] }}</td>
-              <td><app-estatus [valor]="m[2]" /></td>
-              <td class="der"><app-estatus [valor]="m[3]" /></td>
-            </tr>
-          }
-        </table>
-        <div class="alert alert-success sin-margen-abajo">¿Avisar a OSMIN que su MOTO G60 ya está listo?</div>
+      <div class="barra-acciones">
+        <a class="enlace-entrar" routerLink="/login">Entrar</a>
+        <a class="boton boton-tinta" routerLink="/registro">Probar gratis</a>
       </div>
-    </div>
+    </nav>
   </header>
 
-  <section id="funciones" class="venta-ancho venta-seccion">
-    <h2>Todo lo que necesita tu taller</h2>
-    <p class="venta-centro tenue">Hecho por un taller, para talleres.</p>
-    <div class="venta-funciones">
-      @for (f of funciones; track f[1]) {
-        <div class="card contenido">
-          <div class="venta-icono" aria-hidden="true">{{ f[0] }}</div>
-          <h3>{{ f[1] }}</h3>
-          <p class="ayuda">{{ f[2] }}</p>
+  <main>
+    <!-- portada: la frase, una línea y la acción; al lado, el Panel de verdad -->
+    <section class="portada escritorio">
+      <div class="contenedor portada-rejilla">
+        <div class="portada-texto">
+          <h1>Tu taller, sin cuaderno.</h1>
+          <p class="entrada">Recibe equipos, avisa por WhatsApp cuando están listos y cuadra tu caja.</p>
+          <div class="portada-acciones">
+            <a class="boton boton-tinta" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
+          </div>
+          <p class="nota">Sin tarjeta. Sin instalar nada. En la PC o en el celular.</p>
         </div>
-      }
-    </div>
-  </section>
-
-  <section id="precio" class="venta-franja">
-    <div class="venta-ancho venta-seccion">
-      <h2>Precio sencillo</h2>
-      <p class="venta-centro tenue">Empieza gratis. Pagas solo si te sirve.</p>
-      <div class="venta-precios">
-        <div class="card contenido">
-          <h3>Mensual</h3>
-          <p><span class="muy-grande">{{ p()?.precio_mensual | dinero }}</span> <span class="tenue">{{ p()?.moneda }} / mes</span></p>
-          <ul class="venta-lista"><li>✓ Todas las funciones</li><li>✓ Usuarios ilimitados</li><li>✓ Respaldo diario</li><li>✓ Soporte por WhatsApp</li></ul>
-          <a class="btn btn-primary bloque" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
-        </div>
-        <div class="card contenido destacado">
-          <span class="badge badge-warning">Ahorra 2 meses</span>
-          <h3>Anual</h3>
-          <p><span class="muy-grande">{{ p()?.precio_anual | dinero }}</span> <span class="tenue">{{ p()?.moneda }} / año</span></p>
-          <ul class="venta-lista"><li>✓ Todo lo del plan mensual</li><li>✓ Un solo pago al año</li><li>✓ Precio congelado por 12 meses</li></ul>
-          <a class="btn btn-primary bloque" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
-        </div>
+        <figure class="hoja hoja-portada" data-slot="panel" data-kind="product">
+          <img src="inicio/panel.webp" width="1192" height="584" alt="El Panel de RepaPOS: equipos listos para entregar, cuánto te deben los locatarios y lo cobrado en 90 días" fetchpriority="high" />
+        </figure>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="venta-preguntas venta-seccion">
-    <h2>Preguntas frecuentes</h2>
-    @for (q of preguntas; track q[0]) {
-      <details class="card contenido">
-        <summary>{{ q[0] }}</summary>
-        <p class="ayuda">{{ q[1] }}</p>
-      </details>
-    }
-    <div class="venta-centro"><a class="btn btn-primary btn-grande" routerLink="/registro">Crear mi cuenta gratis</a></div>
-  </section>
+    <!-- el trabajo del taller, en el orden en que pasa -->
+    <section id="como" class="contenedor etapas" aria-label="Cómo funciona">
+      <ol>
+        <li class="etapa">
+          <div class="etapa-texto">
+            <h2>1. Recibes el equipo.</h2>
+            <p>Modelo, falla, IMEI, patrón de bloqueo, anticipo y técnico, en una sola pantalla. El cliente se lleva su nota.</p>
+          </div>
+          <figure class="hoja" data-slot="recibir" data-kind="product">
+            <img src="inicio/recibir.webp" width="1192" height="760" alt="Pantalla para crear una reparación, con el índice de secciones y el control de la orden" loading="lazy" />
+          </figure>
+        </li>
 
-  <footer class="venta-pie">
-    <div class="venta-ancho linea-monto">
-      <span>© {{ anio }} {{ p()?.producto }}</span>
-      @if (p()?.whatsapp) {
-        <a [href]="contacto()" target="_blank" rel="noopener">WhatsApp {{ numeroVisible() }}</a>
-      }
+        <li class="etapa">
+          <div class="etapa-texto">
+            <h2>2. Sabes cómo va cada uno.</h2>
+            <p>En taller, listo, no quedó o entregado. Quién debe y cuánto, sin sumar a mano.</p>
+          </div>
+          <figure class="hoja hoja-ancha" data-slot="telefonos" data-kind="product">
+            <img src="inicio/telefonos.webp" width="1192" height="840" alt="Lista de teléfonos de locatarios con lo cobrado, lo que se debe y el estatus de cada equipo" loading="lazy" />
+          </figure>
+        </li>
+
+        <li class="etapa etapa-aviso">
+          <div class="etapa-texto">
+            <h2>3. Avisas por WhatsApp.</h2>
+            <p>Al marcarlo como listo, el mensaje ya va escrito con su saldo. Solo presionas Enviar, desde tu mismo número.</p>
+          </div>
+          <div class="tarjeta-mensaje" role="img" aria-label="Ejemplo del mensaje que se manda por WhatsApp cuando el equipo está listo">
+            <p class="mensaje-para">Para Cel Center Local 4</p>
+            <p class="mensaje-texto">Hola Cel Center Local 4<br />Tu equipo <b>SAMSUNG A15</b> ya está LISTO<br />Trabajo: FRP<br />Saldo pendiente: $250.00<br />¡Ya puedes pasar por él!<br />Taller de ejemplo</p>
+            <span class="sello" aria-hidden="true">Listo</span>
+          </div>
+        </li>
+
+        <li class="etapa">
+          <div class="etapa-texto">
+            <h2>4. Cobras y cuadras la caja.</h2>
+            <p>Abonos y liquidaciones con fecha y hora. La cuenta de cada locatario se le manda por WhatsApp, y el corte te dice si sobra o falta.</p>
+          </div>
+          <figure class="hoja hoja-natural" data-slot="resumen" data-kind="product">
+            <img src="inicio/resumen.webp" width="1192" height="408" alt="Resumen por locatario: teléfonos, lo pagado, lo que debe y el botón para enviarle su cuenta" loading="lazy" />
+          </figure>
+        </li>
+      </ol>
+    </section>
+
+    <!-- también en el celular -->
+    <section class="contenedor celular">
+      <figure class="hoja hoja-celular" data-slot="celular" data-kind="product">
+        <img src="inicio/telefonos-celular.webp" width="390" height="784" alt="La lista de teléfonos vista en un celular" loading="lazy" />
+      </figure>
+      <div class="celular-texto">
+        <h2>Desde el mostrador o desde tu celular.</h2>
+        <p>Entras con tu correo desde cualquier navegador. Tú y tus empleados, cada quien con su usuario. Tus datos se respaldan todos los días.</p>
+        <a class="enlace" href="apk/">Descargar la app para Android</a>
+      </div>
+    </section>
+
+    <!-- el precio, en el pizarrón -->
+    <section id="precio" class="pizarron">
+      <div class="contenedor pizarron-rejilla">
+        <div class="precio">
+          <h2 class="visualmente-oculto">Precio</h2>
+          <p class="precio-cifra">{{ p()?.precio_mensual | dinero }}<span class="precio-unidad">{{ p()?.moneda }} al mes</span></p>
+          <p class="precio-anual">O {{ p()?.precio_anual | dinero }} al año: ahorras dos meses y el precio se queda igual doce meses.</p>
+          <a class="boton boton-papel" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
+        </div>
+        <ul class="precio-lista">
+          <li>Todas las funciones</li>
+          <li>Usuarios ilimitados</li>
+          <li>Respaldo diario</li>
+          <li>Soporte por WhatsApp</li>
+          <li>Empiezas gratis; pagas solo si te sirve</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- preguntas en renglones -->
+    <section class="contenedor preguntas">
+      <h2>Preguntas</h2>
+      <div class="preguntas-lista">
+        @for (q of preguntas; track q[0]) {
+          <details>
+            <summary>{{ q[0] }}</summary>
+            <p>{{ q[1] }}</p>
+          </details>
+        }
+      </div>
+    </section>
+
+    <!-- cierre: la acción de la portada otra vez -->
+    <section class="contenedor cierre">
+      <h2>Pruébalo con los equipos de hoy.</h2>
+      <a class="boton boton-tinta" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p class="pie-marca">{{ p()?.producto || 'RepaPOS' }}</p>
+      <div class="pie-enlaces">
+        <a routerLink="/login">Entrar</a>
+        <a routerLink="/consulta">Consultar reparación</a>
+        <a href="apk/">App para Android</a>
+        @if (p()?.whatsapp) {
+          <a [href]="contacto()" target="_blank" rel="noopener">WhatsApp {{ numeroVisible() }}</a>
+        }
+        <span class="pie-anio">© {{ anio }}</span>
+      </div>
     </div>
   </footer>
 </div>
