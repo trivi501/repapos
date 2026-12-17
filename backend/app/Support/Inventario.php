@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AperturaCaja;
 use App\Models\Credito;
 use App\Models\Existencia;
 use App\Models\Locatario;
@@ -89,6 +90,9 @@ class Inventario
     {
         if (! $lineas) {
             throw new RuntimeException('Agrega al menos un producto.');
+        }
+        if ($motivo = AperturaCaja::motivoSinVenta()) {
+            throw new RuntimeException($motivo);
         }
         // venta a locatario: queda a su nombre y el ticket va a su WhatsApp
         if ($locatario) {

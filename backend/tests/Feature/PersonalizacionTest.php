@@ -198,6 +198,7 @@ class PersonalizacionTest extends TestCase
         $this->usuario();
         $p = $this->postJson('/api/inventario', ['nombre' => 'Mica', 'categoria' => 'Micas', 'costo' => 60, 'precio' => 100, 'minimo' => 1, 'existencia_inicial' => 5])
             ->assertCreated()->json('producto.id');
+        $this->abrirCaja();
         $id = $this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p, 'cantidad' => 1, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'recibido' => 100])
             ->assertCreated()->json('venta.id');
 

@@ -67,6 +67,28 @@ class InactividadTest extends TestCase
         $this->pedirMe($token)->assertOk();
     }
 
+    public function test_el_taller_elige_los_minutos_en_configuracion(): void
+    {
+        $token = $this->entrar('Mozilla/5.0');
+        $this->pedirMe($token)->assertJsonPath('inactividad_minutos', 30);
+
+        $this->app['auth']->forgetGuards();
+        $config = $this->withToken($token)->getJson('/api/configuracion')->assertOk()->json();
+        $this->assertSame(30, $config['sesion_inactividad']);
+        $this->withToken($token)->postJson('/api/configuracion', [
+            'lada' => '52', 'mensaje_listo' => 'a', 'mensaje_no_quedo' => 'b', 'sesion_inactividad' => 60,
+        ])->assertOk();
+        $this->withToken($token)->postJson('/api/configuracion', [
+            'lada' => '52', 'mensaje_listo' => 'a', 'mensaje_no_quedo' => 'b', 'sesion_inactividad' => 45,
+        ])->assertUnprocessable();
+
+        $this->pedirMe($token)->assertJsonPath('inactividad_minutos', 60);
+        $this->envejecer('web', 45);
+        $this->pedirMe($token)->assertOk();   // con 30 ya habría vencido
+        $this->envejecer('web', 61);
+        $this->pedirMe($token)->assertUnauthorized();
+    }
+
     public function test_con_cero_minutos_no_vence_nunca(): void
     {
         config(['sanctum.inactividad' => 0]);

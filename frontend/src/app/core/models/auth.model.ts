@@ -15,6 +15,8 @@ export interface Usuario {
   roles: string[];
   permissions?: string[];
   es_superadmin?: boolean;
+  /** Minutos sin actividad para cerrar la sesión web (0 = nunca); lo elige el taller en Configuración. */
+  inactividad_minutos?: number;
   sucursal_id?: number | null;
   sucursales?: { id: number; nombre: string }[];
   taller?: TallerActual | null;

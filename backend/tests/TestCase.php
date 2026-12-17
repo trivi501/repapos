@@ -21,5 +21,9 @@ abstract class TestCase extends BaseTestCase
 
         return html_entity_decode($texto, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
-    //
+    /** Abre la caja de la sucursal del usuario conectado (para vender hace falta tenerla abierta y de hoy). */
+    protected function abrirCaja(float $fondo = 0): void
+    {
+        $this->postJson('/api/cortes/abrir', ['fondo' => $fondo])->assertOk();
+    }
 }

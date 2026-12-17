@@ -47,6 +47,8 @@ export class VentaNueva implements OnInit {
   readonly buscar = signal('');
   readonly carrito = signal<Linea[]>([]);
   readonly guardando = signal(false);
+  /** Por qué no se puede vender (caja cerrada o abierta desde otro día); null = sí se puede. */
+  readonly sinCaja = signal<string | null>(null);
 
   locatario = '';
   descuento = 0;
@@ -72,8 +74,9 @@ export class VentaNueva implements OnInit {
   ]);
 
   ngOnInit(): void {
-    this.api.get<{ productos: ProductoCatalogo[]; locatarios: string[] }>('ventas/catalogo').subscribe({
+    this.api.get<{ productos: ProductoCatalogo[]; locatarios: string[]; sin_caja: string | null }>('ventas/catalogo').subscribe({
       next: (r) => {
+        this.sinCaja.set(r.sin_caja);
         this.productos.set(r.productos);
         this.locatarios.set(r.locatarios);
         this.catalogoVacio.set(r.productos.length === 0);
@@ -147,7 +150,7 @@ export class VentaNueva implements OnInit {
   }
 
   puedeCobrar(): boolean {
-    if (!this.carrito().length || this.falta() || this.carrito().some((l) => this.excede(l) || Number(l.cantidad) < 1)) return false;
+    if (this.sinCaja() || !this.carrito().length || this.falta() || this.carrito().some((l) => this.excede(l) || Number(l.cantidad) < 1)) return false;
     return this.tipo() === 'CLIENTE' || !!this.locatario.trim();
   }
 

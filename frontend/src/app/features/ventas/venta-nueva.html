@@ -3,6 +3,17 @@
   <a class="btn btn-secondary" routerLink="/ventas">Ventas del día</a>
 </div>
 
+@if (sinCaja(); as motivo) {
+  <div class="alert alert-info filas-centro" role="alert">
+    <span>{{ motivo }}</span>
+    @if (auth.tienePermiso('cortes.guardar')) {
+      <a class="btn btn-primary btn-sm" routerLink="/caja">Abrir / cerrar caja</a>
+    } @else {
+      <span class="tenue">Pídele a quien maneja la caja que la abra.</span>
+    }
+  </div>
+}
+
 <div class="rejilla-venta">
   <div class="pila">
     <div class="card contenido filas-centro">

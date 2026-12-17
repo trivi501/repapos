@@ -1,21 +1,29 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 
-/** Minutos sin tocar la pantalla para cerrar la sesión (el servidor aplica el mismo límite a los tokens web). */
+/** Minutos sin tocar la pantalla para cerrar la sesión si el taller no ha elegido otros (0 = nunca). */
 export const MINUTOS_INACTIVIDAD = 30;
+
+/** Con cuántos minutos se cerró la última sesión por inactividad (para el aviso del login). */
+export const MINUTOS_CIERRE_KEY = 'taller_minutos_inactividad';
 
 const CLAVE_ACTIVIDAD = 'taller_ultima_actividad';
 const EVENTOS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
 /**
- * Cierra la sesión tras MINUTOS_INACTIVIDAD sin actividad. La última actividad se guarda en localStorage,
- * así que trabajar en una pestaña mantiene viva la sesión en las demás.
+ * Cierra la sesión tras los minutos sin actividad que eligió el taller en Configuración (el servidor aplica
+ * el mismo límite a los tokens web). La última actividad se guarda en localStorage, así que trabajar
+ * en una pestaña mantiene viva la sesión en las demás.
  */
 @Injectable({ providedIn: 'root' })
 export class InactividadService {
   private readonly auth = inject(AuthService);
   private revision: ReturnType<typeof setInterval> | null = null;
   private ultimoGuardado = 0;
+
+  private minutos(): number {
+    return this.auth.usuarioActual()?.inactividad_minutos ?? MINUTOS_INACTIVIDAD;
+  }
 
   private readonly marcar = () => {
     const ahora = Date.now();
@@ -26,10 +34,13 @@ export class InactividadService {
   };
 
   private readonly revisar = () => {
+    const minutos = this.minutos();
+    if (minutos <= 0) return;
     const ultima = Number(localStorage.getItem(CLAVE_ACTIVIDAD)) || Date.now();
-    if (Date.now() - ultima >= MINUTOS_INACTIVIDAD * 60_000) {
+    if (Date.now() - ultima >= minutos * 60_000) {
       this.detener();
       localStorage.removeItem(CLAVE_ACTIVIDAD);
+      sessionStorage.setItem(MINUTOS_CIERRE_KEY, String(minutos));
       this.auth.limpiarSesion('inactividad');
     }
   };

@@ -260,6 +260,7 @@ class BuscadorPiezasTest extends TestCase
         $this->getJson("/api/inventario/{$oled->id}")->assertJsonPath('calidad', 'OLED');
 
         // vendidas en mostrador + usadas en reparaciones; las devueltas no cuentan
+        $this->abrirCaja();
         $vender = fn (Producto $p, int $n) => $this->postJson("/api/inventario/{$p->id}/movimiento", ['tipo' => 'venta', 'piezas' => $n])->assertOk();
         $vender($incell, 3);
         $vender($oled, 1);

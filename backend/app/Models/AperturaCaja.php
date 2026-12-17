@@ -42,6 +42,23 @@ class AperturaCaja extends Model
         return $q->whereNull('cerrada_at');
     }
 
+    /**
+     * Por qué no se puede vender ahorita en la sucursal actual, o null si sí se puede:
+     * la caja tiene que estar abierta y ser de hoy (si se quedó abierta de otro día, primero se hace su corte).
+     */
+    public static function motivoSinVenta(): ?string
+    {
+        $caja = static::actual();
+        if (! $caja) {
+            return 'La caja está cerrada: ábrela con su fondo para poder vender.';
+        }
+        if (! $caja->fecha->isToday()) {
+            return 'La caja sigue abierta desde el '.$caja->fecha->format('d/m/Y').': ciérrala (haz su corte) y abre la de hoy para poder vender.';
+        }
+
+        return null;
+    }
+
     /** La caja abierta de la sucursal actual, o null. */
     public static function actual(): ?self
     {

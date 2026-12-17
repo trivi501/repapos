@@ -7,6 +7,7 @@ use App\Models\Locatario;
 use App\Models\Taller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /** WhatsApp: textos de los mensajes, lada y número de cada locatario. */
 class ConfiguracionController extends Controller
@@ -43,6 +44,7 @@ class ConfiguracionController extends Controller
 
         return response()->json([
             'lada' => Ajuste::valor('lada', '52'),
+            'sesion_inactividad' => AuthController::minutosInactividad($r->user()->taller_id),
             'mensaje_listo' => Ajuste::valor('mensaje_listo', Ajuste::MENSAJE_LISTO),
             'mensaje_no_quedo' => Ajuste::valor('mensaje_no_quedo', Ajuste::MENSAJE_NO_QUEDO),
             'mensaje_cobro' => Ajuste::valor('mensaje_cobro', Ajuste::MENSAJE_COBRO),
@@ -61,6 +63,7 @@ class ConfiguracionController extends Controller
             'mensaje_listo' => ['required', 'string', 'max:2000'],
             'mensaje_no_quedo' => ['required', 'string', 'max:2000'],
             'mensaje_cobro' => ['sometimes', 'required', 'string', 'max:2000'],
+            'sesion_inactividad' => ['sometimes', 'integer', Rule::in(AuthController::MINUTOS_INACTIVIDAD)],
             'textos' => ['array'],
             'textos.*' => ['nullable', 'string', 'max:5000'],
         ]);
@@ -87,6 +90,10 @@ class ConfiguracionController extends Controller
                 $taller->logo = $r->file('logo')->store('logos');   // storage/app/private/logos
             }
             $taller->save();
+            // cuánto tiempo sin usar el sistema para pedir volver a iniciar sesión: también solo su administrador
+            if (isset($d['sesion_inactividad'])) {
+                Ajuste::poner('sesion_inactividad', (string) $d['sesion_inactividad']);
+            }
         }
         Ajuste::poner('lada', $d['lada']);
         Ajuste::poner('mensaje_listo', str_replace("\r\n", "\n", $d['mensaje_listo']));

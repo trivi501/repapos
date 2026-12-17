@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, MOTIVO_CIERRE_KEY } from '../../core/services/auth.service';
-import { MINUTOS_INACTIVIDAD } from '../../core/services/inactividad.service';
+import { MINUTOS_CIERRE_KEY, MINUTOS_INACTIVIDAD } from '../../core/services/inactividad.service';
 import { AppLogo } from '../../shared/ui';
 
 @Component({
@@ -30,7 +30,9 @@ export class Login {
   private motivoCierre(): string | null {
     const motivo = sessionStorage.getItem(MOTIVO_CIERRE_KEY);
     sessionStorage.removeItem(MOTIVO_CIERRE_KEY);
-    return motivo === 'inactividad' ? `Tu sesión se cerró tras ${MINUTOS_INACTIVIDAD} minutos sin actividad. Vuelve a entrar.` : null;
+    const minutos = Number(sessionStorage.getItem(MINUTOS_CIERRE_KEY)) || MINUTOS_INACTIVIDAD;
+    sessionStorage.removeItem(MINUTOS_CIERRE_KEY);
+    return motivo === 'inactividad' ? `Tu sesión se cerró tras ${minutos} minutos sin actividad. Vuelve a entrar.` : null;
   }
 
   enviar() {

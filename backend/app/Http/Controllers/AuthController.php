@@ -39,6 +39,17 @@ class AuthController extends Controller
         return str_starts_with((string) $request->userAgent(), 'RepaPOSAndroid/') ? 'android' : 'web';
     }
 
+    /** Opciones de minutos sin actividad para cerrar la sesión web (0 = nunca). */
+    public const MINUTOS_INACTIVIDAD = [0, 15, 30, 60, 120, 240, 480];
+
+    /** Minutos sin actividad para cerrar la sesión web: lo que eligió el taller, o SESION_INACTIVIDAD_MINUTOS. */
+    public static function minutosInactividad(?int $tallerId): int
+    {
+        $porDefecto = (int) config('sanctum.inactividad', 30);
+
+        return $tallerId ? (int) \App\Models\Ajuste::valorDe($tallerId, 'sesion_inactividad', (string) $porDefecto) : $porDefecto;
+    }
+
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
@@ -66,6 +77,7 @@ class AuthController extends Controller
                 : $user->getAllPermissions()->pluck('name'),
             'modulos' => $user->taller_id ? \App\Support\Modulos::encendidos($user->taller_id) : [],
             'es_superadmin' => $user->esSuperadmin(),
+            'inactividad_minutos' => self::minutosInactividad($user->taller_id),
             'sucursal_id' => $user->sucursal_id,
             'sucursales' => $user->taller_id
                 ? Sucursal::withoutGlobalScopes()->where('taller_id', $user->taller_id)->orderBy('id')->get(['id', 'nombre'])

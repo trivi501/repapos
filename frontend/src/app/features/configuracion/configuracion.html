@@ -26,6 +26,15 @@
           </div>
           <span class="ayuda">PNG, JPG o WEBP, máximo 1 MB. Sale en el menú, en el comprobante impreso y en la página donde el cliente consulta su orden.</span>
         </div>
+        <div class="form-field campo-corto">
+          <label for="sesion_inactividad">Cerrar sesión por inactividad</label>
+          <select id="sesion_inactividad" name="sesion_inactividad" [(ngModel)]="sesionInactividad">
+            @for (o of opcionesInactividad; track o.valor) {
+              <option [ngValue]="o.valor">{{ o.texto }}</option>
+            }
+          </select>
+          <span class="ayuda">Si nadie usa el sistema ese tiempo, pide volver a iniciar sesión. No cierra la caja ni hace cortes. La app de Android no se cierra.</span>
+        </div>
       }
       <div class="form-field campo-corto">
         <label for="lada">Lada del país</label>

@@ -347,6 +347,7 @@ class RepaposTest extends TestCase
         $this->telefonoDe($this->adminA);   // 100 en efectivo
         $p = $this->productoDe($this->adminA);
         $this->comoTaller($this->adminA);
+        $this->abrirCaja(200);
         $this->postJson('/api/ventas', [
             'lineas' => [['producto_id' => $p->id, 'cantidad' => 1, 'precio' => 100]], 'metodo' => 'TARJETA',
         ])->assertCreated();
@@ -662,6 +663,7 @@ class RepaposTest extends TestCase
         $enTaller = $this->telefonoDe($this->adminA, ['fecha_recibido' => '2026-11-01', 'pagado' => 100]);
         // una venta a crédito de hoy por 160: el saldo a favor NO la paga (solo teléfonos)
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
         $venta = Venta::findOrFail($this->postJson('/api/ventas', [
             'lineas' => [['producto_id' => $p->id, 'cantidad' => 2, 'precio' => 80]], 'metodo' => 'CRÉDITO', 'tipo' => 'LOCATARIO', 'locatario' => 'Don Pepe',
         ])->assertCreated()->json('venta.id'));
@@ -772,9 +774,33 @@ class RepaposTest extends TestCase
 
     // ---------------------------------------------------------------- inventario y ventas
 
+    public function test_solo_se_vende_con_la_caja_abierta_y_de_hoy(): void
+    {
+        $p = $this->productoDe($this->adminA);
+        $venta = ['lineas' => [['producto_id' => $p->id, 'cantidad' => 1, 'precio' => 100]], 'metodo' => 'EFECTIVO'];
+
+        // caja cerrada: ni en el punto de venta ni en la venta rápida del inventario
+        $this->getJson('/api/ventas/catalogo')->assertJsonPath('sin_caja', 'La caja está cerrada: ábrela con su fondo para poder vender.');
+        $this->postJson('/api/ventas', $venta)->assertUnprocessable()->assertJsonPath('message', 'La caja está cerrada: ábrela con su fondo para poder vender.');
+        $this->postJson("/api/inventario/{$p->id}/movimiento", ['tipo' => 'venta', 'piezas' => 1])->assertUnprocessable();
+
+        // abierta desde ayer: primero su corte
+        $this->abrirCaja(100);
+        \App\Models\AperturaCaja::query()->update(['fecha' => today()->subDay()]);
+        $this->getJson('/api/ventas/catalogo')->assertJsonPath('sin_caja', fn ($m) => str_contains($m, 'abre la de hoy'));
+        $this->postJson('/api/ventas', $venta)->assertUnprocessable();
+        $this->postJson('/api/cortes/cerrar', ['contado' => 100])->assertOk();
+
+        $this->abrirCaja(100);
+        $this->getJson('/api/ventas/catalogo')->assertJsonPath('sin_caja', null);
+        $this->postJson('/api/ventas', $venta)->assertCreated();
+        $this->assertSame(9, DB::table('existencias')->where('producto_id', $p->id)->value('cantidad'));
+    }
+
     public function test_venta_descuenta_existencia_y_cobra_en_caja(): void
     {
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
 
         $r = $this->postJson('/api/ventas', [
             'lineas' => [['producto_id' => $p->id, 'cantidad' => 3, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'descuento' => 50, 'recibido' => 300,
@@ -800,6 +826,7 @@ class RepaposTest extends TestCase
     public function test_solo_se_vende_a_credito_a_locatarios_y_los_abonos_la_liquidan(): void
     {
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
         $linea = [['producto_id' => $p->id, 'cantidad' => 2, 'precio' => 80]];
 
         $this->postJson('/api/ventas', ['lineas' => $linea, 'metodo' => 'CRÉDITO'])->assertUnprocessable();
@@ -820,6 +847,7 @@ class RepaposTest extends TestCase
     public function test_devolucion_reparte_descuento_regresa_piezas_y_dinero(): void
     {
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
         $r = $this->postJson('/api/ventas', [
             'lineas' => [['producto_id' => $p->id, 'cantidad' => 2, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'descuento' => 20,
         ])->assertCreated();
@@ -839,6 +867,7 @@ class RepaposTest extends TestCase
     public function test_cancelar_venta_regresa_piezas_y_solo_lo_hace_el_administrador(): void
     {
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
         $r = $this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p->id, 'cantidad' => 2, 'precio' => 100]], 'metodo' => 'EFECTIVO'])->assertCreated();
         $venta = Venta::findOrFail($r->json('venta.id'));
 
@@ -1357,6 +1386,7 @@ class RepaposTest extends TestCase
     {
         $o = $this->ordenNueva();
         $p = $this->productoDe($this->adminA);
+        $this->abrirCaja();
         $v = Venta::find($this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p->id, 'cantidad' => 1, 'precio' => 100]], 'metodo' => 'EFECTIVO'])->json('venta.id'));
 
         $this->app['auth']->forgetGuards();
@@ -1458,6 +1488,7 @@ class RepaposTest extends TestCase
     {
         $producto = $this->productoDe($this->adminA);
         $this->comoTaller($this->adminA);
+        $this->abrirCaja();
         $vender = fn () => $this->postJson('/api/ventas', [
             'tipo' => 'CLIENTE', 'metodo' => 'EFECTIVO', 'lineas' => [['producto_id' => $producto->id, 'cantidad' => 2, 'precio' => 100]],
         ])->assertCreated();

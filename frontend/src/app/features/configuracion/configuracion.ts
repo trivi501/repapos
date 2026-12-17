@@ -10,6 +10,7 @@ import { AppIcono } from '../../shared/icono';
 
 interface Datos {
   lada: string;
+  sesion_inactividad: number;
   mensaje_listo: string;
   mensaje_no_quedo: string;
   mensaje_cobro: string;
@@ -34,6 +35,11 @@ export class Configuracion implements OnInit {
   readonly puedeEditar = this.auth.tienePermiso('configuracion.editar');
   nombreTaller = '';
   lada = '52';
+  sesionInactividad = 30;
+  readonly opcionesInactividad = [
+    { valor: 15, texto: '15 minutos' }, { valor: 30, texto: '30 minutos' }, { valor: 60, texto: '1 hora' },
+    { valor: 120, texto: '2 horas' }, { valor: 240, texto: '4 horas' }, { valor: 480, texto: '8 horas' }, { valor: 0, texto: 'Nunca' },
+  ];
   mensajeListo = '';
   mensajeNoQuedo = '';
   mensajeCobro = '';
@@ -49,6 +55,7 @@ export class Configuracion implements OnInit {
       next: (d) => {
         this.nombreTaller = d.taller.nombre;
         this.lada = d.lada;
+        this.sesionInactividad = d.sesion_inactividad;
         this.mensajeListo = d.mensaje_listo;
         this.mensajeNoQuedo = d.mensaje_no_quedo;
         this.mensajeCobro = d.mensaje_cobro;
@@ -75,6 +82,7 @@ export class Configuracion implements OnInit {
     const f = new FormData();
     f.append('nombre_taller', this.nombreTaller);
     f.append('lada', this.lada);
+    if (this.auth.tienePermiso('taller.editar')) f.append('sesion_inactividad', String(this.sesionInactividad));
     f.append('mensaje_listo', this.mensajeListo);
     f.append('mensaje_no_quedo', this.mensajeNoQuedo);
     f.append('mensaje_cobro', this.mensajeCobro);

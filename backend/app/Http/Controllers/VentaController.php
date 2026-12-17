@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ajuste;
+use App\Models\AperturaCaja;
 use App\Models\Locatario;
 use App\Models\Producto;
 use App\Models\Venta;
@@ -61,7 +62,9 @@ class VentaController extends Controller
             'existencia' => $p->existencia->cantidad ?? 0,
         ]);
 
-        return response()->json(['productos' => $productos, 'locatarios' => Locatario::orderBy('nombre')->pluck('nombre')]);
+        return response()->json(['productos' => $productos, 'locatarios' => Locatario::orderBy('nombre')->pluck('nombre'),
+            // null = se puede vender; si no, por qué (caja cerrada o abierta desde otro día)
+            'sin_caja' => AperturaCaja::motivoSinVenta()]);
     }
 
     public function store(Request $r)

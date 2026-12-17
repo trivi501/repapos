@@ -26,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
             if (! $valido || $token->name === 'android') {
                 return $valido;
             }
-            $minutos = (int) config('sanctum.inactividad', 30);
+            // lo que eligió el taller en Configuración (si no eligió, SESION_INACTIVIDAD_MINUTOS)
+            $minutos = \App\Http\Controllers\AuthController::minutosInactividad($token->tokenable?->taller_id);
             $ultimo = $token->last_used_at ?? $token->created_at;
             if ($minutos > 0 && $ultimo && $ultimo->lt(now()->subMinutes($minutos))) {
                 $token->delete();
