@@ -3,6 +3,9 @@
   @if (auth.tienePermiso('inventario.crear')) {
     <a class="btn btn-primary" routerLink="/inventario/nuevo">+ Producto</a>
   }
+  @if (auth.tienePermiso('inventario.crear') && auth.tienePermiso('inventario.editar') && auth.tienePermiso('inventario.movimiento')) {
+    <a class="btn btn-secondary" routerLink="/inventario/importar"><app-icono n="table-import" /> Importar desde Excel</a>
+  }
   @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
     <a class="btn btn-secondary" routerLink="/autocontestador"><app-icono n="robot" /> ¿Hay pieza?</a>
   }
@@ -69,7 +72,7 @@
   <div class="card tabla-scroll">
     <table tablaTarjetas>
       <thead>
-        <tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="der">Costo</th><th class="der">Precio cliente</th><th class="der">Precio locatario</th><th class="der">Existencia</th><th class="der">Mínimo</th><th>Acciones</th></tr>
+        <tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="der">Costo</th><th class="der">Precio cliente</th><th class="der">Precio locatario</th><th class="der">Existencia</th><th class="der">Mín / Máx</th><th>Acciones</th></tr>
       </thead>
       <tbody>
         @for (p of d.productos; track p.id) {
@@ -81,7 +84,7 @@
             <td class="der">{{ p.precio | dinero }}</td>
             <td class="der" [class.tenue]="p.precio_locatario === null">{{ p.precio_locatario !== null ? (p.precio_locatario | dinero) : 'igual' }}</td>
             <td class="der" [class.debe]="p.hay <= p.minimo && p.minimo > 0"><strong>{{ p.hay }}</strong></td>
-            <td class="der tenue">{{ p.minimo }}</td>
+            <td class="der tenue">{{ p.minimo }}@if (p.maximo) { / {{ p.maximo }}}</td>
             <td class="sin-salto">
               <div class="iconos">
                 @if (auth.tienePermiso('inventario.editar')) {
@@ -143,7 +146,7 @@
         <h2 id="titulo-resurtir"><app-icono n="brand-whatsapp" /> Lista para resurtir</h2>
         <button class="btn btn-secondary" type="button" (click)="resurtir.set(null)" aria-label="Cerrar">✕</button>
       </div>
-      <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para tener el doble del mínimo; puedes cambiar el mensaje antes de mandarlo. Costo estimado: {{ r.costo | dinero }}.</p>
+      <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para llegar al máximo (o al doble del mínimo si no tiene máximo); puedes cambiar el mensaje antes de mandarlo. Costo estimado: {{ r.costo | dinero }}.</p>
       <div class="form-field">
         <label for="texto-resurtir">Mensaje</label>
         <textarea id="texto-resurtir" rows="12" [(ngModel)]="r.texto"></textarea>

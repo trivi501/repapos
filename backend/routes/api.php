@@ -15,6 +15,7 @@ use App\Http\Controllers\ModuloController;
 use App\Http\Controllers\OrdenRefaccionController;
 use App\Http\Controllers\OrdenReparacionController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\ImportarInventarioController;
 use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RegistroController;
@@ -153,6 +154,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('inventario-resurtir/exportar', [InventarioController::class, 'exportarResurtir'])->middleware('permission:inventario.ver');
         Route::get('inventario-mas-vendidos', [InventarioController::class, 'masVendidos'])->middleware('permission:inventario.ver');
         Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
+        // importar desde Excel: da de alta, edita y ajusta existencias, así que pide los tres permisos
+        Route::middleware(['permission:inventario.crear', 'permission:inventario.editar', 'permission:inventario.movimiento'])->group(function () {
+            Route::post('inventario-importar/vista-previa', [ImportarInventarioController::class, 'vistaPrevia']);
+            Route::post('inventario-importar', [ImportarInventarioController::class, 'importar']);
+        });
         // personalizar documentos y formularios (los formularios la leen con cualquier permiso)
         Route::get('personalizacion', [PersonalizacionController::class, 'show']);
         Route::put('personalizacion', [PersonalizacionController::class, 'update'])->middleware('permission:configuracion.editar');

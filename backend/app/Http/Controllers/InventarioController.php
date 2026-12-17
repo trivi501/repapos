@@ -60,6 +60,7 @@ class InventarioController extends Controller
             'codigo' => ['nullable', 'string', 'max:60'],
             'nombre' => ['required', 'string', 'max:255'],
             'categoria' => ['nullable', 'string', 'max:100'],
+            'departamento' => ['nullable', 'string', 'max:100'],
             'marca' => ['nullable', 'string', 'max:60'],
             'calidad' => ['nullable', 'string', 'max:40'],
             'modelos' => ['nullable', 'string', 'max:500'],
@@ -67,6 +68,7 @@ class InventarioController extends Controller
             'precio' => ['required', 'numeric', 'min:0'],
             'precio_locatario' => ['nullable', 'numeric', 'min:0'],
             'minimo' => ['required', 'integer', 'min:0'],
+            'maximo' => ['nullable', 'integer', 'min:0'],
             'existencia_inicial' => ['nullable', 'integer', 'min:0'],
         ]);
     }
@@ -75,8 +77,10 @@ class InventarioController extends Controller
     {
         return [
             'codigo' => trim($d['codigo'] ?? ''), 'nombre' => trim($d['nombre']), 'categoria' => trim($d['categoria'] ?? ''),
+            'departamento' => trim($d['departamento'] ?? ''),
             'marca' => trim($d['marca'] ?? ''), 'modelos' => trim($d['modelos'] ?? ''), 'calidad' => trim($d['calidad'] ?? ''),
             'costo' => $d['costo'], 'precio' => $d['precio'], 'precio_locatario' => $d['precio_locatario'] ?? null, 'minimo' => $d['minimo'],
+            'maximo' => (int) ($d['maximo'] ?? 0),
         ];
     }
 
@@ -177,7 +181,8 @@ class InventarioController extends Controller
     }
 
     /**
-     * Piezas que ya llegaron a su mínimo en esta sucursal, con cuántas pedir para quedar en el doble del mínimo.
+     * Piezas que ya llegaron a su mínimo en esta sucursal, con cuántas pedir para llegar al máximo
+     * (si no tiene máximo, para quedar en el doble del mínimo).
      *
      * @return \Illuminate\Support\Collection<int, array>
      */
@@ -189,7 +194,7 @@ class InventarioController extends Controller
 
                 return ['id' => $p->id, 'codigo' => $p->codigo, 'nombre' => $p->nombre, 'calidad' => $p->calidad, 'marca' => $p->marca,
                     'modelos' => $p->modelos, 'categoria' => $p->categoria, 'hay' => $hay, 'minimo' => $p->minimo,
-                    'pedir' => max(1, $p->minimo * 2 - $hay), 'costo' => (float) $p->costo];
+                    'pedir' => max(1, ($p->maximo > $p->minimo ? $p->maximo : $p->minimo * 2) - $hay), 'costo' => (float) $p->costo];
             })
             ->filter(fn ($p) => $p['hay'] <= $p['minimo'])->values();
     }

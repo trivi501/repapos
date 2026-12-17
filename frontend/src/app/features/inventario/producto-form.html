@@ -37,7 +37,7 @@
     </datalist>
     <small class="ayuda">Sobre todo en pantallas. Si tienes el mismo modelo en dos calidades, da de alta una pieza por calidad con su precio.</small>
   </div>
-  <div class="rejilla-3">
+  <div class="rejilla-2">
     <div class="form-field">
       <label for="categoria">Categoría</label>
       <input id="categoria" name="categoria" list="categorias" [(ngModel)]="m.categoria" />
@@ -47,8 +47,19 @@
         }
       </datalist>
     </div>
+    <div class="form-field">
+      <label for="departamento">Departamento</label>
+      <input id="departamento" name="departamento" placeholder="Opcional, p. ej. 1 samsung" [(ngModel)]="m.departamento" />
+    </div>
+  </div>
+  <div class="rejilla-3">
     <div class="form-field"><label for="costo">Costo $</label><input id="costo" name="costo" type="number" step="0.01" min="0" [(ngModel)]="m.costo" (focus)="$any($event.target).select()" /></div>
     <div class="form-field"><label for="minimo">Mínimo (avisar)</label><input id="minimo" name="minimo" type="number" min="0" [(ngModel)]="m.minimo" (focus)="$any($event.target).select()" /></div>
+    <div class="form-field">
+      <label for="maximo">Máximo</label>
+      <input id="maximo" name="maximo" type="number" min="0" [(ngModel)]="m.maximo" (focus)="$any($event.target).select()" />
+      <small class="ayuda">Al resurtir se pide hasta llegar aquí. En 0 se pide el doble del mínimo.</small>
+    </div>
   </div>
   <div class="rejilla-2">
     <div class="form-field"><label for="precio">Precio cliente final $</label><input id="precio" name="precio" type="number" step="0.01" min="0" [(ngModel)]="m.precio" (focus)="$any($event.target).select()" /></div>

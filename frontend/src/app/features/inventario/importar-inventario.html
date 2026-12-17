@@ -1,0 +1,131 @@
+<div class="encabezado">
+  <h1>Importar inventario <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
+  <a class="btn btn-secondary" routerLink="/inventario">← Inventario</a>
+</div>
+
+<section class="card contenido">
+  <p class="tenue">
+    Sube el Excel (.xlsx) o .csv con tu inventario. Se reconocen columnas como <strong>Código, Producto, P. Costo, P. Venta, P. Mayoreo, Existencia,
+    Inv. Mínimo, Inv. Máximo y Departamento</strong>. Antes de guardar verás qué productos son nuevos, cuáles se actualizan (mismo código, o mismo nombre si no tiene código) y cuáles tienen errores.
+  </p>
+  <div class="subir">
+    <div class="form-field">
+      <label for="archivo">Archivo</label>
+      <input #entrada id="archivo" type="file" accept=".xlsx,.csv" (change)="elegir($event)" [disabled]="trabajando()" />
+    </div>
+    <div class="form-field">
+      <label for="categoria">Categoría para productos nuevos</label>
+      <select id="categoria" [(ngModel)]="categoria" (ngModelChange)="revisar()" [disabled]="trabajando()">
+        @for (c of categorias; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+    @if (archivo()) {
+      <button class="btn btn-secondary" type="button" (click)="otroArchivo(entrada)" [disabled]="trabajando()">Quitar archivo</button>
+    }
+  </div>
+  <p class="ayuda">El precio de mayoreo pasa a precio de locatario (en $0 = mismo precio que al cliente). La calidad (OLED, Incell...) y la marca se toman del nombre cuando el producto no las tiene.</p>
+  @if (trabajando()) {
+    <p class="tenue">Procesando…</p>
+  }
+</section>
+
+@if (resultado(); as r) {
+  <section class="card contenido listo" role="status">
+    <h2><app-icono n="circle-check" /> Inventario importado</h2>
+    <strong>{{ r.nuevos }} producto(s) nuevo(s) · {{ r.actualizados }} actualizado(s) · {{ r.iguales }} sin cambios</strong>
+    @if (r.omitidos) {
+      <span class="debe">{{ r.omitidos }} renglón(es) con errores no se importaron.</span>
+    }
+    <span>{{ r.piezas }} piezas en existencia, con valor a costo de {{ r.valor | dinero }}, en la sucursal {{ auth.sucursalActual()?.nombre }}.</span>
+    <span class="tenue">Cada existencia quedó en el kárdex como ajuste "Importación desde Excel".</span>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" type="button" (click)="otroArchivo(entrada)">Importar otro archivo</button>
+      <a class="btn btn-primary" routerLink="/inventario">Ver inventario</a>
+    </div>
+  </section>
+}
+
+@if (vista(); as v) {
+  <section class="card contenido">
+    <div class="columnas tenue">
+      Columnas que se usan:
+      @for (c of v.columnas; track c.campo; let ultimo = $last) {
+        <strong>{{ c.encabezado }}</strong>{{ ultimo ? '' : ', ' }}
+      }
+      @if (v.ignoradas.length) {
+        <br />Se ignoran: {{ v.ignoradas.join(', ') }}
+      }
+    </div>
+
+    <div class="resumen-importacion" role="group" aria-label="Filtrar renglones">
+      <button type="button" class="badge" [class.activo]="filtro() === ''" (click)="filtro.set('')">Todos: {{ v.resumen.total }}</button>
+      <button type="button" class="badge badge-success" [class.activo]="filtro() === 'nuevo'" (click)="filtro.set('nuevo')">Nuevos: {{ v.resumen.nuevos }}</button>
+      <button type="button" class="badge badge-primary" [class.activo]="filtro() === 'actualizar'" (click)="filtro.set('actualizar')">Actualizan: {{ v.resumen.actualizar }}</button>
+      <button type="button" class="badge" [class.activo]="filtro() === 'igual'" (click)="filtro.set('igual')">Sin cambios: {{ v.resumen.iguales }}</button>
+      <button type="button" class="badge badge-danger" [class.activo]="filtro() === 'error'" (click)="filtro.set('error')">Errores: {{ v.resumen.errores }}</button>
+      <button type="button" class="badge badge-warning" [class.activo]="filtro() === 'avisos'" (click)="filtro.set('avisos')">Para revisar: {{ v.resumen.avisos }}</button>
+    </div>
+    <p>
+      Se importarán <strong>{{ porImportar() }}</strong> producto(s) con <strong>{{ v.resumen.piezas }}</strong> piezas (valor a costo {{ v.resumen.valor | dinero }}).
+      @if (v.resumen.errores) {
+        <span class="debe">Los {{ v.resumen.errores }} renglón(es) con errores se saltan: corrígelos en el Excel y vuelve a subirlo si los quieres.</span>
+      }
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" type="button" (click)="importar()" [disabled]="trabajando() || !porImportar()">
+        <app-icono n="table-import" /> Importar {{ porImportar() }} producto(s)
+      </button>
+    </div>
+  </section>
+
+  <div class="card tabla-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="der">Renglón</th><th>Acción</th><th>Código</th><th>Producto</th><th class="der">Costo</th><th class="der">Precio</th><th class="der">Mayoreo</th>
+          <th class="der">Existencia</th><th class="der">Mín / Máx</th><th>Departamento</th><th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of filas(); track f.renglon) {
+          <tr [class.fila-error]="f.accion === 'error'">
+            <td class="der tenue">{{ f.renglon }}</td>
+            <td><span class="badge" [class]="'badge ' + clase(f.accion)">{{ etiqueta(f.accion) }}</span></td>
+            <td class="tenue">{{ f.datos.codigo }}</td>
+            <td>
+              <strong>{{ f.datos.nombre }}</strong>
+              @if (f.datos.calidad || f.datos.marca) {
+                <br /><small class="tenue">{{ f.datos.marca }}{{ f.datos.marca && f.datos.calidad ? ' · ' : '' }}{{ f.datos.calidad }}</small>
+              }
+            </td>
+            <td class="der">{{ f.datos.costo | dinero }}</td>
+            <td class="der">{{ f.datos.precio | dinero }}</td>
+            <td class="der" [class.tenue]="!f.datos.precio_locatario">{{ f.datos.precio_locatario ? (f.datos.precio_locatario | dinero) : 'igual' }}</td>
+            <td class="der"><strong>{{ f.datos.existencia }}</strong></td>
+            <td class="der tenue">{{ f.datos.minimo }} / {{ f.datos.maximo }}</td>
+            <td class="tenue">{{ f.datos.departamento }}</td>
+            <td class="detalle">
+              @if (f.errores.length || f.avisos.length || f.cambios.length) {
+                <ul>
+                  @for (e of f.errores; track e) {
+                    <li class="mal">{{ e }}</li>
+                  }
+                  @for (a of f.avisos; track a) {
+                    <li class="ojo">{{ a }}</li>
+                  }
+                  @for (c of f.cambios; track c.campo) {
+                    <li>{{ c.campo }}: {{ valor(c.campo, c.antes) }} → {{ valor(c.campo, c.despues) }}</li>
+                  }
+                </ul>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="11"><div class="empty-state">No hay renglones con ese filtro.</div></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

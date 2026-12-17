@@ -25,6 +25,7 @@ export interface Producto {
   codigo: string;
   nombre: string;
   categoria: string;
+  departamento: string;
   marca: string;
   modelos: string;
   calidad: string;
@@ -32,6 +33,7 @@ export interface Producto {
   precio: string;
   precio_locatario: string | null;
   minimo: number;
+  maximo: number;
   hay: number;
 }
 

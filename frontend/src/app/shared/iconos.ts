@@ -86,6 +86,7 @@ export const ICONOS: Record<string, string> = {
   "device-floppy": "<path d=\"M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2\"/><path d=\"M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M14 4l0 4l-6 0l0 -4\"/>",
   "grid-dots": "<path d=\"M4 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M18 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M4 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M18 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>",
   "hash": "<path d=\"M5 9l14 0\"/><path d=\"M5 15l14 0\"/><path d=\"M11 4l-4 16\"/><path d=\"M17 4l-4 16\"/>",
+  "table-import": "<path d=\"M12 21h-7a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8\"/><path d=\"M3 10h18\"/><path d=\"M10 3v18\"/><path d=\"M19 22v-6\"/><path d=\"M22 19l-3 -3l-3 3\"/>",
   "table-export": "<path d=\"M12.5 21h-7.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v7.5\"/><path d=\"M3 10h18\"/><path d=\"M10 3v18\"/><path d=\"M16 19h6\"/><path d=\"M19 16l3 3l-3 3\"/>",
   "trending-up": "<path d=\"M3 17l6 -6l4 4l8 -8\"/><path d=\"M14 7l7 0l0 7\"/>",
   "trending-down": "<path d=\"M3 7l6 6l4 -4l8 8\"/><path d=\"M21 10l0 7l-7 0\"/>",

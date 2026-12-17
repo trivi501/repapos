@@ -27,8 +27,8 @@ export class ProductoForm implements OnInit {
   readonly calidades = ['Original', 'Original con marco', 'OLED', 'Incell', 'TFT', 'AAA', 'Genérica', 'Service Pack'];
   readonly categorias = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
 
-  m: { codigo: string; nombre: string; categoria: string; marca: string; modelos: string; calidad: string; costo: number; precio: number; precio_locatario: number | null; minimo: number; existencia_inicial: number } = {
-    codigo: '', nombre: '', categoria: '', marca: '', modelos: '', calidad: '', costo: 0, precio: 0, precio_locatario: null, minimo: 0, existencia_inicial: 0,
+  m: { codigo: string; nombre: string; categoria: string; departamento: string; marca: string; modelos: string; calidad: string; costo: number; precio: number; precio_locatario: number | null; minimo: number; maximo: number; existencia_inicial: number } = {
+    codigo: '', nombre: '', categoria: '', departamento: '', marca: '', modelos: '', calidad: '', costo: 0, precio: 0, precio_locatario: null, minimo: 0, maximo: 0, existencia_inicial: 0,
   };
 
   ngOnInit(): void {
@@ -38,8 +38,8 @@ export class ProductoForm implements OnInit {
     this.api.get<Producto>(`inventario/${id}`).subscribe({
       next: (p) => {
         this.m = {
-          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: Number(p.costo), precio: Number(p.precio),
-          precio_locatario: p.precio_locatario !== null ? Number(p.precio_locatario) : null, minimo: p.minimo, existencia_inicial: 0,
+          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, departamento: p.departamento ?? '', marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: Number(p.costo), precio: Number(p.precio),
+          precio_locatario: p.precio_locatario !== null ? Number(p.precio_locatario) : null, minimo: p.minimo, maximo: p.maximo ?? 0, existencia_inicial: 0,
         };
         this.id.set(id);
         this.guardando.set(false);

@@ -126,6 +126,7 @@ export const routes: Routes = [
       { path: 'ventas/:id', ...conPermiso('ventas.ver'), loadComponent: () => import('./features/ventas/venta-detalle').then((m) => m.VentaDetalle) },
       { path: 'inventario', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/inventario').then((m) => m.Inventario) },
       { path: 'autocontestador', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/autocontestador').then((m) => m.Autocontestador) },
+      { path: 'inventario/importar', ...conPermiso('inventario.crear'), loadComponent: () => import('./features/inventario/importar-inventario').then((m) => m.ImportarInventario) },
       { path: 'inventario/nuevo', ...conPermiso('inventario.crear'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },
       { path: 'inventario/:id/editar', ...conPermiso('inventario.editar'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },
       { path: 'inventario/:id/kardex', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/kardex').then((m) => m.Kardex) },
