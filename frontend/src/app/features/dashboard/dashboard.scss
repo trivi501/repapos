@@ -1,38 +1,60 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: restyle
- * paper: var(--color-bg) · accent: var(--banda) · display: Archivo · body: Archivo
- * nav: kept (the shell) · signature: el mostrador, lo listo para entregar junto a cómo está el taller · states: loading, empty, error, full
- * axes: light/grotesk-sans/cool · posture: mostrador primero, el dinero después · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, se queda el acomodo de tarjetas que pidió el dueño; solo sube la lista de entregas */
-/* en monitores muy anchos el panel no se estira de más */
+/* Superdesign · Panel «Taller Pro» (borrador 95cc4bc7): bento con el dinero como pieza grande, grafito y naranja.
+ * Colores: los del taller cuando los personalizó (--taller-banda, --taller-primario, que pone PersonalizacionService);
+ * si no, los de Taller Pro. Superficies, texto y bordes son las variables de la app, así funcionan claro y oscuro. */
 :host {
+  --tp-grafito: var(--taller-banda, #1c1f26);
+  --tp-grafito-texto: #ffffff;
+  --tp-acento: var(--taller-primario, #ff5a1f);
+  /* el acento sobre el grafito: un poco más claro para que se lea */
+  --tp-acento-claro: color-mix(in srgb, var(--tp-acento) 82%, #ffffff);
+  --tp-division: color-mix(in srgb, var(--tp-grafito-texto) 9%, transparent);
+  --tp-letra-cifras: 'Space Grotesk', var(--letra);
+  --tp-radio: 12px;
+  --tp-hueco: 1.25rem;
+
   display: block;
   max-width: 1560px;
+  container: panel / inline-size;
   margin: 0 auto;
 }
 
+:host-context([data-theme='dark']) {
+  --tp-grafito: #1a1c24;
+  --tp-division: rgba(255, 255, 255, 0.07);
+
+  /* en oscuro el grafito casi se funde con el fondo: una orilla lo separa */
+  .panel-heroe {
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+}
+
+/* ---- encabezado */
 .panel-encabezado {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
 
   h1 {
     margin: 0;
-    font-size: 1.9rem;
+    font-family: var(--tp-letra-cifras);
+    font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
 
   p {
-    margin: 0.15rem 0 0;
+    margin: 0.3rem 0 0;
     font-size: 0.85rem;
     color: var(--color-text-muted);
   }
 
   .panel-fecha {
-    margin: 0 0 0.1rem;
-    font-weight: 600;
-    color: var(--color-primary);
+    margin: 0 0 0.25rem;
+    font-weight: 500;
   }
 
   .panel-fecha::first-letter {
@@ -40,37 +62,38 @@
   }
 }
 
-/* selector de periodo: un control segmentado */
+/* selector de periodo: control segmentado; el elegido se levanta como una tecla */
 .panel-periodo {
   display: inline-flex;
-  padding: 3px;
+  gap: 2px;
+  padding: 4px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--color-surface);
 
   button {
-    border: 0;
+    border: 1px solid transparent;
     background: none;
-    padding: 0.35rem 0.9rem;
-    border-radius: 999px;
+    padding: 0.4rem 1rem;
+    border-radius: 7px;
     font: inherit;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--color-text-muted);
     cursor: pointer;
+    transition: color 0.12s ease, background-color 0.12s ease;
   }
 
-  button:hover {
+  button:hover:not(.activo) {
     color: var(--color-text);
-  }
-
-  button:active:not(.activo) {
     background: var(--color-surface-hover);
   }
 
   button.activo {
-    background: var(--banda);
-    color: var(--banda-texto);
+    background: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text);
+    box-shadow: inset 0 -2px 0 var(--tp-acento);
   }
 }
 
@@ -78,13 +101,12 @@
   opacity: 0.55;
 }
 
-/* el mostrador: lo que espera a que lo recojan (ancho) y cómo está el taller (al lado) */
-.panel-mostrador {
+/* ---- bento de arriba: el dinero (grande) y las cuatro cifras de ahorita */
+.panel-bento {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tp-hueco);
+  margin-bottom: var(--tp-hueco);
   transition: opacity 0.15s ease;
 
   > :only-child {
@@ -92,141 +114,138 @@
   }
 }
 
-.panel-entregar {
-  padding: 1.1rem 1.25rem 0.6rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1.15rem;
-  }
-}
-
-/* las cifras (estilo común en styles.scss): de dos en dos al lado de la lista; de cuatro si van solas */
-.panel-hoy {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.panel-mostrador > .panel-hoy:only-child {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media (max-width: 1100px) {
-  .panel-mostrador {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .panel-hoy,
-  .panel-mostrador > .panel-hoy:only-child {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .panel-hoy,
-  .panel-mostrador > .panel-hoy:only-child {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* el dinero del periodo: banda índigo con la tendencia de fondo */
 .panel-heroe {
-  display: grid;
-  box-shadow: none;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  margin-bottom: 1rem;
-  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
-  background: var(--banda);
-  color: var(--banda-texto);
-  transition: opacity 0.15s ease;
+  border-radius: var(--tp-radio);
+  background: var(--tp-grafito);
+  color: var(--tp-grafito-texto);
 }
 
 .heroe-principal {
-  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 1.4rem 1.6rem 0;
-  min-height: 150px;
+  padding: 1.75rem 2rem 0;
 
   app-tendencia {
-    margin: auto -1.6rem 0;
+    margin: auto -2rem 0;
+    padding-top: 1.5rem;
   }
 }
 
 .heroe-etiqueta {
   font-size: 0.9rem;
-  opacity: 0.8;
+  font-weight: 500;
+  opacity: 0.78;
 }
 
 .heroe-cifra {
-  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  margin-top: 0.35rem;
+  font-family: var(--tp-letra-cifras);
+  font-size: clamp(2.6rem, 1.6rem + 3vw, 4rem);
   font-weight: 700;
-  font-stretch: 112%;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.heroe-cambio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.cambio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tp-acento) 20%, transparent);
+  color: var(--tp-acento-claro);
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  &.baja {
+    background: color-mix(in srgb, #fda29b 16%, transparent);
+    color: #fda29b;
+  }
+}
+
+.cambio-texto {
+  font-size: 0.85rem;
+  opacity: 0.7;
 }
 
 .cambio {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  opacity: 0.85;
+  font-weight: 700;
 
-  &.sube,
+  &.sube {
+    color: var(--tp-acento-claro);
+  }
+
   &.baja {
-    opacity: 1;
+    color: #fda29b;
   }
 }
 
-.panel-heroe .cambio.sube {
-  color: var(--banda-sube);
-}
-
-.panel-heroe .cambio.baja {
-  color: var(--banda-baja);
-}
-
+/* los cuatro datos al pie de la pieza, separados por una línea de 1px */
 .heroe-datos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   margin: 0;
-  background: var(--banda-division);
+  background: var(--tp-division);
+  border-top: 1px solid var(--tp-division);
 
   div {
+    min-width: 0;
     padding: 1rem 1.25rem;
-    background: var(--banda);
+    background: var(--tp-grafito);
   }
 
-  /* si quedan en número impar, el último ocupa el renglón completo */
-  div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  /* con dos o tres datos, se reparten el ancho */
+  &:has(> div:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &:has(> div:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   dt {
-    font-size: 0.78rem;
-    opacity: 0.75;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   dd {
-    margin: 0.2rem 0 0;
-    font-size: 1.25rem;
+    margin: 0.3rem 0 0;
+    font-family: var(--tp-letra-cifras);
+    font-size: 1.15rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 
     small {
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-family: var(--letra);
+      font-size: 0.72rem;
     }
 
     .tenue {
-      opacity: 0.7;
+      opacity: 0.6;
       font-weight: 500;
     }
   }
@@ -234,7 +253,7 @@
 
 :host ::ng-deep .tendencia {
   display: block;
-  height: 64px;
+  height: 84px;
 
   svg {
     display: block;
@@ -244,59 +263,123 @@
 
   .tendencia-linea {
     fill: none;
-    stroke: var(--banda-linea);
-    stroke-width: 2;
+    stroke: var(--tp-acento);
+    stroke-width: 2.25;
     stroke-linejoin: round;
   }
 
   .tendencia-area {
-    fill: var(--banda-relleno);
+    fill: color-mix(in srgb, var(--tp-acento) 18%, transparent);
   }
 }
 
-/* gráficas de dos en dos; de tres en tres en monitores anchos */
-.panel-rejilla {
+/* las cifras de ahorita: de dos en dos junto al dinero; de cuatro si van solas */
+.panel-kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-hueco);
+  min-width: 0;
+}
+
+/* tres cifras en dos columnas: la última ocupa el renglón */
+.panel-kpis > .kpi:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--tp-radio);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  small {
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.kpi-icono {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: auto;
+  border-radius: 9px;
+  background: var(--ic-fondo);
+  color: var(--ic);
+  font-size: 1.25rem;
+}
+
+.kpi-cifra {
+  margin-top: 1.25rem;
+  font-family: var(--tp-letra-cifras);
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.listo {
+    color: var(--color-success);
+  }
+
+  &.debe {
+    color: var(--color-danger);
+  }
+}
+
+.kpi-etiqueta {
+  margin-top: 0.3rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* ---- tarjetas: de dos en dos; de tres en monitores muy anchos */
+.panel-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-auto-flow: row dense;
-  gap: 1rem;
-  grid-auto-rows: 1fr;
+  gap: var(--tp-hueco);
   align-items: stretch;
   transition: opacity 0.15s ease;
 }
 
-@media (min-width: 1600px) {
-  .panel-rejilla {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .panel-rejilla {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.panel-tarjeta,
-.panel-entregar,
-.panel-hoy {
-  min-width: 0;
-  box-shadow: none;
-  border: 1px solid var(--color-border);
-}
-
 .panel-tarjeta {
   min-width: 0;
-  padding: 1.1rem 1.25rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--tp-radio);
+  background: var(--color-surface);
 
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-family: var(--tp-letra-cifras);
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   h3 {
-    margin: 1.1rem 0 0.6rem;
-    font-size: 0.85rem;
+    margin: 1.25rem 0 0.6rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--color-text-muted);
   }
@@ -307,48 +390,72 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 
 .tarjeta-total {
-  font-size: 1.35rem;
+  font-family: var(--tp-letra-cifras);
+  font-size: 1.5rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .panel-subtitulo {
-  margin: 0.1rem 0 0.8rem;
+  margin: 0.15rem 0 0.9rem;
   font-size: 0.8rem;
   color: var(--color-text-muted);
 }
 
-/* listos para entregar */
+/* ---- listos para entregar */
 .lista-entregar {
   list-style: none;
-  margin: 0;
+  margin: 0 -0.75rem;
   padding: 0;
-
-  li + li {
-    border-top: 1px solid var(--color-border);
-  }
 
   a {
     display: grid;
-    grid-template-columns: 6.2rem minmax(0, 1fr) auto;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 0.25rem;
+    gap: 0.85rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
     color: var(--color-text);
     text-decoration: none;
-    border-radius: var(--radius-sm);
+    transition: background-color 0.12s ease;
   }
 
   a:hover {
     background: var(--color-bg);
+
+    strong {
+      color: var(--color-accent);
+    }
+  }
+}
+
+/* la ficha: «Tel» para los teléfonos de locatarios, el folio para las reparaciones */
+.entregar-ficha {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  font-family: var(--tp-letra-cifras);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+
+  &.ficha-telefono {
+    background: var(--tag-verde);
+    color: var(--tag-verde-t);
   }
 
-  .badge {
-    justify-self: start;
+  &.ficha-folio {
+    background: var(--tag-indigo);
+    color: var(--tag-indigo-t);
   }
 }
 
@@ -364,25 +471,36 @@
   }
 
   strong {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: color 0.12s ease;
   }
 
   small {
-    font-size: 0.78rem;
+    margin-top: 0.1rem;
+    font-size: 0.8rem;
     color: var(--color-text-muted);
   }
 }
 
 .entregar-saldo {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-success);
 
   &.debe {
+    font-family: var(--tp-letra-cifras);
+    font-size: 0.95rem;
+    letter-spacing: 0;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
     color: var(--color-danger);
   }
 }
 
+/* ---- vacíos y errores */
 .panel-vacio {
   margin: 0;
   padding: 1.5rem 0;
@@ -401,45 +519,86 @@
   }
 }
 
-/* celular */
-@media (max-width: 760px) {
-  .panel-encabezado h1 {
-    font-size: 1.45rem;
-  }
-
-  .panel-heroe {
-    grid-template-columns: 1fr;
-  }
-
-  .heroe-principal {
-    padding: 1.1rem 1.1rem 0;
-    min-height: 0;
-
-    app-tendencia {
-      margin: 0.5rem -1.1rem 0;
-    }
-  }
-
-  .heroe-datos div {
-    padding: 0.75rem 1rem;
-  }
-
-  .heroe-datos dd {
-    font-size: 1.05rem;
+/* ---- el acomodo crece con el ancho del Panel (no de la ventana: el menú lateral se come una parte) */
+@container panel (min-width: 720px) {
+  .panel-rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* pantallas medianas: la banda del dinero se apila para que ninguna cifra se corte */
-@media (max-width: 1100px) {
-  .panel-heroe {
-    grid-template-columns: minmax(0, 1fr);
+/* las cifras de cuatro en cuatro cuando van debajo del dinero o solas */
+@container panel (min-width: 900px) {
+  .panel-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .panel-kpis > .kpi:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+/* monitor ancho: el dinero y las cifras lado a lado, las cifras de dos en dos */
+@container panel (min-width: 1120px) {
+  .panel-bento {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .panel-bento > .panel-heroe + .panel-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel-bento > .panel-heroe + .panel-kpis > .kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container panel (min-width: 1400px) {
+  .panel-rejilla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---- celular */
+@media (max-width: 640px) {
+  :host {
+    --tp-hueco: 0.85rem;
   }
 
   .heroe-principal {
-    min-height: 0;
+    padding: 1.25rem 1.25rem 0;
 
     app-tendencia {
-      margin-top: 0.5rem;
+      margin: auto -1.25rem 0;
+      padding-top: 1rem;
     }
+  }
+
+  .heroe-datos,
+  .heroe-datos:has(> div:nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .heroe-datos div {
+    padding: 0.8rem 1rem;
+  }
+
+  .heroe-datos > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .kpi {
+    padding: 1rem;
+  }
+
+  .panel-tarjeta {
+    padding: 1.1rem 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi,
+  .lista-entregar a,
+  .panel-periodo button {
+    transition: none;
   }
 }

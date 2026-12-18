@@ -1,0 +1,45 @@
+{
+  "projectId": "0b3f1819-8286-4c6d-953f-5a7b44e739d0",
+  "canvas": "https://superdesign.dev/teams/3001f5d0-195a-44b6-b3d0-6f400e4798fa/projects/0b3f1819-8286-4c6d-953f-5a7b44e739d0",
+  "brandAssets": {
+    "logo": {
+      "assetKey": "frontend-public-favicon.svg",
+      "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/0b3f1819-8286-4c6d-953f-5a7b44e739d0/brand-assets/frontend-public-favicon.svg/favicon.svg"
+    }
+  },
+  "targets": {
+    "/": {
+      "baselineDraftId": "93eb22ef-068a-46da-aa69-8148db70ac5d",
+      "activeDraftId": "4612f9a5-6297-4763-9adb-8641b5da40c9",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "frontend/src/app/features/publico/inicio.html",
+        "frontend/src/app/features/publico/inicio.scss",
+        "frontend/src/app/shared/ui.ts"
+      ],
+      "branches": {
+        "A Taller Pro": "4612f9a5-6297-4763-9adb-8641b5da40c9",
+        "B Mostrador claro": "d54c17e3-1374-4e7f-ad86-a063f32b862d"
+      }
+    },
+    "/panel": {
+      "baselineDraftId": "688bf9f2-0ed3-4315-9799-bad1e2cbed63",
+      "activeDraftId": "95cc4bc7-02fb-4c51-93d4-1d589e723925",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "frontend/src/app/features/dashboard/dashboard.html",
+        "frontend/src/app/features/dashboard/dashboard.scss",
+        "frontend/src/app/features/dashboard/dashboard.ts:1:50",
+        "frontend/src/app/shared/graficas.ts",
+        "frontend/src/app/layout/shell/shell.html",
+        "frontend/src/app/layout/shell/shell.scss",
+        "frontend/src/styles.scss:1:160"
+      ],
+      "branches": {
+        "A Taller Pro": "95cc4bc7-02fb-4c51-93d4-1d589e723925",
+        "B Mostrador claro": "7be7f309-8cc4-4c67-b8d1-0046eb651812"
+      }
+    }
+  },
+  "chosenStyle": "A Taller Pro"
+}

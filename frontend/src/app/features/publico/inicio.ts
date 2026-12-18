@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { AppIcono } from '../../shared/icono';
 import { AppLogo, DineroPipe } from '../../shared/ui';
 
 export interface Producto {
@@ -15,7 +16,7 @@ export interface Producto {
 /** Página de venta para visitantes (quien ya inició sesión va directo a su pantalla de trabajo). */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, AppLogo, DineroPipe],
+  imports: [RouterLink, AppLogo, AppIcono, DineroPipe],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
 })

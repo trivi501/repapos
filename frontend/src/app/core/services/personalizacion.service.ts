@@ -129,7 +129,8 @@ export class PersonalizacionService {
     let estilo = document.getElementById('colores-taller');
     const reglas = Object.entries(c ?? {})
       .filter(([k, v]) => VARIABLES_COLOR[k] && /^#[0-9a-fA-F]{6}$/.test(v))
-      .flatMap(([k, v]) => VARIABLES_COLOR[k].map((nombre) => `${nombre}: ${v};`));
+      // --taller-<clave> dice qué cambió el taller: las pantallas con colores propios (el Panel) lo usan en vez de los suyos
+      .flatMap(([k, v]) => [...VARIABLES_COLOR[k].map((nombre) => `${nombre}: ${v};`), `--taller-${k}: ${v};`]);
     const css = reglas.length ? `:root:not([data-theme='dark']) { ${reglas.join(' ')} }` : '';
     try {
       // para pintarlos desde el arranque la próxima vez (ver index.html)

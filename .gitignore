@@ -13,3 +13,6 @@
 !.env.example
 Thumbs.db
 .DS_Store
+
+# Superdesign temporales
+/.superdesign/tmp/
