@@ -153,7 +153,7 @@ const TEXTO_ESTADO: Record<string, string> = {
           </div>
         }
 
-        <p class="separado"><a routerLink="/ajustes/whatsapp">Ver los mensajes enviados</a></p>
+        <p class="separado"><a routerLink="/ajustes/whatsapp">Ver los chats</a></p>
       </form>
     }
   `,

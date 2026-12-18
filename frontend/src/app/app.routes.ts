@@ -153,7 +153,7 @@ export const routes: Routes = [
           { path: 'personalizar', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/personalizar').then((m) => m.Personalizar) },
           { path: 'colores', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/colores').then((m) => m.ColoresApp) },
           { path: 'modulos', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/modulos').then((m) => m.Modulos) },
-          { path: 'whatsapp', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppMensajes) },
+          { path: 'whatsapp', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-mensajes').then((m) => m.WhatsAppChats) },
           { path: 'locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },
           { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },
           { path: 'sucursales', ...conPermiso('sucursales.ver'), loadComponent: () => import('./features/sucursales/sucursales').then((m) => m.Sucursales) },

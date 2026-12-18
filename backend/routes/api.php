@@ -33,6 +33,7 @@ use App\Http\Controllers\TelefonoController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\WhatsAppApiController;
+use App\Http\Controllers\WhatsAppChatController;
 use App\Http\Controllers\WhatsAppEntranteController;
 use App\Support\Respaldo;
 use Illuminate\Http\Request;
@@ -229,6 +230,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('whatsapp/enviar', [WhatsAppApiController::class, 'enviar'])->middleware('throttle:30,1');
         Route::get('whatsapp/mensajes', [WhatsAppApiController::class, 'mensajes'])->middleware('permission:configuracion.ver');
         Route::post('whatsapp/mensajes/{mensaje}/reenviar', [WhatsAppApiController::class, 'reenviar'])->middleware(['permission:configuracion.ver', 'throttle:30,1']);
+        // chats: conversaciones con lo que llega y lo que se manda, y responder desde ahí
+        Route::get('whatsapp/chats', [WhatsAppChatController::class, 'index'])->middleware('permission:configuracion.ver');
+        Route::post('whatsapp/chats/recibir', [WhatsAppChatController::class, 'recibir'])->middleware('permission:configuracion.editar');
+        Route::get('whatsapp/chats/{telefono}', [WhatsAppChatController::class, 'show'])->middleware('permission:configuracion.ver')->where('telefono', '\d{8,20}');
+        Route::post('whatsapp/chats/{telefono}', [WhatsAppChatController::class, 'responder'])->middleware(['permission:configuracion.ver', 'throttle:60,1'])->where('telefono', '\d{8,20}');
 
         // administrador de cada taller
         Route::get('sucursales', [SucursalController::class, 'index'])->middleware('permission:ordenes.ver|sucursales.ver');

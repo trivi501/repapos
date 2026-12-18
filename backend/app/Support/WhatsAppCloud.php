@@ -224,7 +224,7 @@ class WhatsAppCloud
 
     private static function enviarEvolution(array $c, string $numero, string $texto): WhatsappMensaje
     {
-        $mensaje = new WhatsappMensaje(['telefono' => $numero, 'texto' => $texto, 'user_id' => auth()->id(), 'tipo' => WhatsappMensaje::TEXTO]);
+        $mensaje = new WhatsappMensaje(['telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(), 'tipo' => WhatsappMensaje::TEXTO]);
         try {
             $r = static::evolution()->post('message/sendText/'.rawurlencode($c['instancia']), ['number' => $numero, 'text' => $texto]);
             if ($r->successful()) {
@@ -316,7 +316,7 @@ class WhatsAppCloud
             : ['type' => 'text', 'text' => ['body' => mb_substr($texto, 0, 4096), 'preview_url' => true]];
 
         $mensaje = new WhatsappMensaje([
-            'telefono' => $numero, 'texto' => $texto, 'user_id' => auth()->id(),
+            'telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(),
             'tipo' => $conPlantilla ? WhatsappMensaje::PLANTILLA : WhatsappMensaje::TEXTO,
         ]);
         try {

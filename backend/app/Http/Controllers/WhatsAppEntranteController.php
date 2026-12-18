@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Ajuste;
 use App\Models\Taller;
+use App\Models\WhatsappMensaje;
 use App\Support\Autocontestador;
 use App\Support\BuscadorPiezas;
 use App\Support\WhatsAppCloud;
@@ -36,9 +37,10 @@ class WhatsAppEntranteController extends Controller
         $datos = $r->input('data', []);
         // a veces llegan varios mensajes juntos
         $mensajes = isset($datos['key']) ? [$datos] : (array) ($datos['messages'] ?? []);
-        if ($evento !== 'messages.upsert' || Ajuste::valorDe($tallerId, Autocontestador::WHATSAPP, '0') !== '1') {
+        if ($evento !== 'messages.upsert') {
             return response()->json(['ok' => true, 'contestados' => 0]);
         }
+        $bot = Ajuste::valorDe($tallerId, Autocontestador::WHATSAPP, '0') === '1';
 
         $contestados = 0;
         Taller::$forzado = $tallerId;   // sin usuario conectado: todo lo que se lea o guarde es de este taller
@@ -47,13 +49,81 @@ class WhatsAppEntranteController extends Controller
                 abort(404);
             }
             foreach ($mensajes as $m) {
-                $contestados += $this->contestar($tallerId, (array) $m) ? 1 : 0;
+                // todo se guarda para los chats; el autocontestador solo contesta si está prendido
+                if ($this->guardar((array) $m) && $bot) {
+                    $contestados += $this->contestar($tallerId, (array) $m) ? 1 : 0;
+                }
             }
         } finally {
             Taller::$forzado = null;
         }
 
         return response()->json(['ok' => true, 'contestados' => $contestados]);
+    }
+
+    /**
+     * Guarda el mensaje en los chats: el que llega y el que se mandó desde el teléfono del taller (los que manda
+     * el sistema ya están guardados y Evolution los vuelve a avisar: se reconocen por su id).
+     * Regresa true si es un mensaje nuevo que llegó de un cliente (no de grupos ni estados).
+     */
+    private function guardar(array $m): bool
+    {
+        $key = (array) ($m['key'] ?? []);
+        $jid = (string) ($key['remoteJid'] ?? '');
+        $id = (string) ($key['id'] ?? '');
+        if ($jid === '' || str_ends_with($jid, '@g.us') || str_contains($jid, 'broadcast')) {
+            return false;
+        }
+        if ($id !== '' && WhatsappMensaje::where('meta_id', $id)->exists()) {
+            return false;   // ya estaba (lo mandó el sistema, o Evolution avisó dos veces)
+        }
+        $numero = $this->numero($key);
+        $texto = $this->texto((array) ($m['message'] ?? []));
+        if ($numero === '' || $texto === '') {
+            return false;
+        }
+        $deMi = (bool) ($key['fromMe'] ?? false);
+        WhatsappMensaje::create([
+            'telefono' => WhatsappMensaje::claveTelefono($numero),
+            'direccion' => $deMi ? WhatsappMensaje::SALIENTE : WhatsappMensaje::ENTRANTE,
+            'nombre' => $deMi ? null : (mb_substr(trim((string) ($m['pushName'] ?? '')), 0, 100) ?: null),
+            'tipo' => WhatsappMensaje::TEXTO, 'texto' => $texto,
+            'estado' => $deMi ? WhatsappMensaje::ENVIADO : WhatsappMensaje::RECIBIDO,
+            'meta_id' => $id !== '' ? $id : null,
+            'leido_at' => $deMi ? now() : null,
+        ]);
+
+        return ! $deMi;
+    }
+
+    /** Número del chat: con los contactos nuevos WhatsApp a veces manda un id (@lid) en vez del número. */
+    private function numero(array $key): string
+    {
+        $jid = (string) ($key['remoteJid'] ?? '');
+
+        return str_ends_with($jid, '@s.whatsapp.net') ? (string) strstr($jid, '@', true)
+            : (string) (strstr((string) ($key['remoteJidAlt'] ?? $key['senderPn'] ?? ''), '@', true) ?: $jid);
+    }
+
+    /** El texto del mensaje; fotos, audios y demás se guardan como una etiqueta (con su pie de foto si trae). */
+    private function texto(array $msg): string
+    {
+        $texto = trim((string) ($msg['conversation'] ?? $msg['extendedTextMessage']['text'] ?? ''));
+        if ($texto !== '') {
+            return $texto;
+        }
+        foreach ([
+            'imageMessage' => '[Foto]', 'videoMessage' => '[Video]', 'audioMessage' => '[Audio]', 'documentMessage' => '[Documento]',
+            'stickerMessage' => '[Sticker]', 'locationMessage' => '[Ubicación]', 'contactMessage' => '[Contacto]',
+        ] as $tipo => $etiqueta) {
+            if (isset($msg[$tipo])) {
+                $pie = trim((string) ($msg[$tipo]['caption'] ?? $msg[$tipo]['fileName'] ?? ''));
+
+                return $pie !== '' ? "{$etiqueta} {$pie}" : $etiqueta;
+            }
+        }
+
+        return '';
     }
 
     /**

@@ -35,11 +35,11 @@ export const GRUPOS_AJUSTES: Grupo[] = [
   },
   {
     etiqueta: 'WhatsApp', icono: 'brand-whatsapp', pestanas: [
+      { ruta: 'whatsapp', etiqueta: 'Chats', permisos: ['configuracion.ver'] },
       { ruta: 'whatsapp-conexion', etiqueta: 'Conexión (envío directo)', permisos: ['configuracion.ver'] },
       { ruta: 'mensajes-locatarios', etiqueta: 'Mensajes a locatarios', permisos: ['configuracion.ver'] },
       { ruta: 'mensajes-clientes', etiqueta: 'Mensajes a clientes', permisos: ['configuracion.ver'] },
       { ruta: 'locatarios', etiqueta: 'Números de locatarios', permisos: ['configuracion.ver'] },
-      { ruta: 'whatsapp', etiqueta: 'Mensajes enviados', permisos: ['configuracion.ver'] },
     ],
   },
   {

@@ -85,6 +85,14 @@ class WhatsAppApiController extends Controller
             return response()->json(['message' => 'Se guardó, pero no se activó: '.$e->getMessage()], 422);
         }
         Ajuste::poner(WhatsAppCloud::ACTIVA, '1');
+        // con el WhatsApp por QR, los mensajes que llegan se ven en Ajustes → WhatsApp → Chats
+        if ($proveedor === WhatsAppCloud::EVOLUTION) {
+            try {
+                AutocontestadorController::prenderAviso();
+            } catch (RuntimeException) {
+                // se puede volver a intentar desde Chats; enviar sí funciona
+            }
+        }
 
         return response()->json(['message' => "WhatsApp conectado{$conectado}. Los botones de WhatsApp ahora envían directo."]);
     }

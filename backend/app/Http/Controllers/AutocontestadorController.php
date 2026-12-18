@@ -45,14 +45,10 @@ class AutocontestadorController extends Controller
         if ($prender && ! $this->whatsappListo($tallerId)) {
             return 'Primero vincula el WhatsApp del taller con código QR (Configuración → WhatsApp: envío directo → Evolution API) y actívalo.';
         }
-        $token = Ajuste::valor(Autocontestador::WHATSAPP_TOKEN);
-        if ($token === '') {
-            $token = Str::random(32);
-            Ajuste::poner(Autocontestador::WHATSAPP_TOKEN, $token);
-        }
         try {
+            // el aviso de Evolution se queda prendido aunque se apague el bot: con él llegan los chats
             if ($prender || $this->whatsappListo($tallerId)) {
-                WhatsAppCloud::evolutionWebhook($prender ? static::urlAviso($token) : '');
+                static::prenderAviso();
             }
         } catch (RuntimeException $e) {
             if ($prender) {
@@ -67,6 +63,21 @@ class AutocontestadorController extends Controller
     private function whatsappListo(int $tallerId): bool
     {
         return WhatsAppCloud::activaPara($tallerId) && Ajuste::valor(WhatsAppCloud::PROVEEDOR) === WhatsAppCloud::EVOLUTION;
+    }
+
+    /**
+     * Pide a Evolution que avise de cada mensaje (para los chats y el autocontestador) en el taller conectado.
+     *
+     * @throws RuntimeException si Evolution no responde
+     */
+    public static function prenderAviso(): void
+    {
+        $token = Ajuste::valor(Autocontestador::WHATSAPP_TOKEN);
+        if ($token === '') {
+            $token = Str::random(32);
+            Ajuste::poner(Autocontestador::WHATSAPP_TOKEN, $token);
+        }
+        WhatsAppCloud::evolutionWebhook(static::urlAviso($token));
     }
 
     /** Dirección a la que Evolution avisa de cada mensaje. */
