@@ -57,11 +57,11 @@ git merge-base --is-ancestor origin/main HEAD \
 
 paso 'Compilando la web'
 [ -d frontend/node_modules ] || npm --prefix frontend ci
-npm --prefix frontend run build
+NG_CLI_ANALYTICS=false npm --prefix frontend run build
 [ -f frontend/dist/frontend/browser/index.html ] || fallo 'La compilación no dejó frontend/dist/frontend/browser/index.html.'
 
 paso 'Lo que se va a publicar'
-git log --oneline origin/main..HEAD
+git --no-pager log --oneline origin/main..HEAD
 git status --short | grep -v ' frontend/dist/' || true
 PENDIENTE="$(git status --porcelain)"
 if [ -z "$PENDIENTE" ] && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
