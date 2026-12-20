@@ -21,6 +21,7 @@ use RuntimeException;
  * - Venta de mostrador: resta piezas y registra el cobro en la caja.
  * - Ajuste: deja la existencia en lo que se contó.
  * - Traspaso: resta en esta sucursal y suma en la otra.
+ * - Alta exprés: lo que se vende sin estar dado de alta (o marcando 0) entra primero como encontrado en bodega.
  */
 class Inventario
 {
@@ -84,7 +85,11 @@ class Inventario
      * Venta de mostrador: descuenta las piezas de la sucursal, registra el cobro en la caja (con su método de pago)
      * y deja la venta con folio para el ticket.
      *
-     * @param  array<int, array{producto: Producto, cantidad: int, precio: float}>  $lineas
+     * Cada renglón es de un producto del catálogo ("producto"; con "bodega" entra lo que falte para completar las piezas),
+     * un alta exprés ("express": nombre, codigo, categoria, costo, piezas que hay) o algo conseguido en otro local
+     * ("externo": nombre, local, costo, pagado = null, "caja" u "otro").
+     *
+     * @param  array<int, array{producto?: Producto, bodega?: bool, express?: array, externo?: array, cantidad: int, precio: float}>  $lineas
      */
     public static function vender(array $lineas, float $descuento, string $metodo, ?float $recibido, string $clienteNombre = '', string $clienteTelefono = '', ?Locatario $locatario = null): Venta
     {
@@ -102,13 +107,28 @@ class Inventario
         return DB::transaction(function () use ($lineas, $descuento, $metodo, $recibido, $clienteNombre, $clienteTelefono, $locatario) {
             $sucursal = Sucursal::actualId();
 
+            foreach ($lineas as $i => $l) {
+                if (isset($l['express'])) {
+                    $lineas[$i]['producto'] = static::altaExpress($l['express'], $l['cantidad'], $l['precio']);
+                }
+            }
             // si el mismo producto viene en varios renglones, se valida la suma
             $piezas = [];
-            foreach ($lineas as $l) {
-                $piezas[$l['producto']->id] = ($piezas[$l['producto']->id] ?? 0) + $l['cantidad'];
+            $bodega = [];
+            $delCatalogo = array_filter($lineas, fn ($l) => isset($l['producto']));
+            foreach ($delCatalogo as $l) {
+                $id = $l['producto']->id;
+                $piezas[$id] = ($piezas[$id] ?? 0) + $l['cantidad'];
+                $bodega[$id] = ($bodega[$id] ?? false) || ($l['bodega'] ?? false);
             }
-            foreach ($lineas as $l) {
-                static::validarQueAlcance($l['producto'], $sucursal, $piezas[$l['producto']->id]);
+            foreach ($delCatalogo as $l) {
+                $p = $l['producto'];
+                $faltan = $piezas[$p->id] - static::existencia($p, $sucursal)->cantidad;
+                if ($faltan > 0 && $bodega[$p->id]) {
+                    static::registrar($p, $sucursal, Movimiento::ENTRADA, $faltan,
+                        ['importe' => round($faltan * (float) $p->costo, 2), 'nota' => 'Estaba en bodega (al venderlo)']);
+                }
+                static::validarQueAlcance($p, $sucursal, $piezas[$p->id]);
             }
 
             $subtotal = round(array_sum(array_map(fn ($l) => $l['cantidad'] * $l['precio'], $lineas)), 2);
@@ -137,8 +157,19 @@ class Inventario
                 $venta->update(['pago_id' => $pago->id]);
             }
             foreach ($lineas as $l) {
-                $p = $l['producto'];
                 $importe = round($l['cantidad'] * $l['precio'], 2);
+                if (isset($l['externo'])) {
+                    $x = $l['externo'];
+                    $d = $venta->detalles()->create([
+                        'nombre' => trim($x['nombre']), 'cantidad' => $l['cantidad'], 'precio' => round($l['precio'], 2),
+                        'costo' => round((float) $x['costo'], 2), 'importe' => $importe, 'local_origen' => trim($x['local']),
+                    ]);
+                    if (($x['pagado'] ?? null) && (float) $x['costo'] > 0) {
+                        OtrosLocales::liquidar([$d->id], $x['pagado']);
+                    }
+                    continue;
+                }
+                $p = $l['producto'];
                 $venta->detalles()->create([
                     'producto_id' => $p->id, 'nombre' => $p->nombre, 'cantidad' => $l['cantidad'],
                     'precio' => round($l['precio'], 2), 'costo' => $p->costo, 'importe' => $importe,
@@ -148,6 +179,34 @@ class Inventario
             }
             return $venta;
         });
+    }
+
+    /**
+     * Da de alta al vuelo un producto que se está vendiendo, con las piezas que hay en bodega.
+     * Queda "por completar" para que el dueño le ponga después costo, mínimo y lo demás.
+     */
+    private static function altaExpress(array $x, int $vendidas, float $precio): Producto
+    {
+        $nombre = trim($x['nombre']);
+        $codigo = trim($x['codigo'] ?? '');
+        $ya = Producto::where(fn ($q) => $q->whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre)])
+            ->when($codigo !== '', fn ($w) => $w->orWhere('codigo', $codigo)))->first();
+        if ($ya) {
+            throw new RuntimeException("Ya existe {$ya->nombre} en el inventario: búscalo y agrégalo desde ahí.");
+        }
+        $piezas = (int) ($x['piezas'] ?? $vendidas);
+        if ($piezas < $vendidas) {
+            throw new RuntimeException("De {$nombre} vendes {$vendidas} pieza(s) y dijiste que hay {$piezas}.");
+        }
+        $p = Producto::create([
+            'nombre' => $nombre, 'codigo' => $codigo, 'categoria' => trim($x['categoria'] ?? ''),
+            'departamento' => '', 'marca' => '', 'modelos' => '', 'calidad' => '',
+            'costo' => round((float) ($x['costo'] ?? 0), 2), 'precio' => round($precio, 2), 'minimo' => 0, 'maximo' => 0, 'por_completar' => true,
+        ]);
+        static::registrar($p, Sucursal::actualId(), Movimiento::ENTRADA, $piezas,
+            ['importe' => round($piezas * (float) $p->costo, 2), 'nota' => 'Alta exprés desde bodega']);
+
+        return $p;
     }
 
     /** Entrada (+) o salida (-) de dinero de la caja ligada a una venta. */

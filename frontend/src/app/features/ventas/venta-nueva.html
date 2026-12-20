@@ -1,31 +1,86 @@
 <div class="encabezado">
-  <h1>Nueva venta <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
-  <a class="btn btn-secondary" routerLink="/ventas">Ventas del día</a>
+  <h1>Punto de venta <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
+  <a class="btn btn-secondary" routerLink="/ventas"><app-icono n="receipt" /> Ventas</a>
 </div>
 
 @if (sinCaja(); as motivo) {
-  <div class="alert alert-info filas-centro" role="alert">
+  <div class="alert alert-info caja-cerrada" role="alert">
     <span>{{ motivo }}</span>
-    @if (auth.tienePermiso('cortes.guardar')) {
-      <a class="btn btn-primary btn-sm" routerLink="/caja">Abrir / cerrar caja</a>
-    } @else {
+    @if (!auth.tienePermiso('cortes.guardar')) {
       <span class="tenue">Pídele a quien maneja la caja que la abra.</span>
+    } @else if (cajaPorCerrar()) {
+      <a class="btn btn-primary btn-sm" routerLink="/caja">Cerrar la caja</a>
+    } @else {
+      <form (ngSubmit)="abrirCaja()">
+        <label for="fondo">Fondo contado $</label>
+        <input id="fondo" name="fondo" class="input-corto" type="number" min="0" step="0.01" placeholder="0.00" [(ngModel)]="fondo" />
+        <button class="btn btn-primary" type="submit" [disabled]="abriendo() || (fondo ?? 0) < 0">Abrir caja</button>
+      </form>
     }
   </div>
 }
 
-<div class="rejilla-venta">
-  <div class="pila">
-    <div class="card contenido filas-centro">
-      <div class="form-field sin-margen">
-        <span class="etiqueta-campo">Venta a</span>
-        <div class="segmentado" role="radiogroup" aria-label="A quién se le vende">
-          <button type="button" role="radio" [attr.aria-checked]="tipo() === 'CLIENTE'" [class.activo]="tipo() === 'CLIENTE'" (click)="cambiarTipo('CLIENTE')">Cliente final</button>
-          <button type="button" role="radio" [attr.aria-checked]="tipo() === 'LOCATARIO'" [class.activo]="tipo() === 'LOCATARIO'" (click)="cambiarTipo('LOCATARIO')">Locatario</button>
-        </div>
+<div class="pos">
+  <section class="catalogo" aria-label="Productos">
+    <div class="busqueda">
+      <app-icono n="search" />
+      <input #campo id="buscar" type="search" autocomplete="off" aria-label="Buscar producto" placeholder="Busca o escanea un código y presiona Enter"
+             [ngModel]="buscar()" (ngModelChange)="buscar.set($event)" (keydown.enter)="$event.preventDefault(); agregarPrimero()" />
+    </div>
+    <div class="extras">
+      @if (auth.tienePermiso('inventario.movimiento')) {
+        <button class="btn btn-secondary btn-sm" type="button" (click)="abrirAlta('express')"><app-icono n="package" /> Está en bodega (alta exprés)</button>
+      }
+      <button class="btn btn-secondary btn-sm" type="button" (click)="abrirAlta('externo')"><app-icono n="building-community" /> Traer de otro local</button>
+    </div>
+    @if (categorias().length > 1) {
+      <div class="chips" role="group" aria-label="Categorías">
+        <button type="button" [class.activo]="!categoria() && !buscar()" (click)="elegirCategoria('')">Todo</button>
+        @for (c of categorias(); track c) {
+          <button type="button" [class.activo]="categoria() === c && !buscar()" (click)="elegirCategoria(c)">{{ c }}</button>
+        }
+      </div>
+    }
+    <div class="productos">
+      @for (p of visibles(); track p.id) {
+        <button type="button" class="producto" [class.en-venta]="piezasDe(p)" (click)="agregar(p)">
+          <strong>{{ p.nombre }}</strong>
+          <small class="tenue">{{ p.codigo || p.categoria }}</small>
+          <span class="pie">
+            <b>{{ precioDe(p) | dinero }}</b>
+            <small [class.agotado]="p.existencia <= 0">{{ p.existencia > 0 ? p.existencia + ' en stock' : 'Agotado' }}</small>
+          </span>
+          @if (piezasDe(p); as n) {
+            <span class="lleva" [attr.aria-label]="'Lleva ' + n">{{ n }}</span>
+          }
+        </button>
+      }
+    </div>
+    @if (resultados().length > visibles().length) {
+      <button class="btn btn-secondary bloque separado" type="button" (click)="mostrarMas()">Mostrar más ({{ resultados().length - visibles().length }})</button>
+    }
+    @if (catalogoVacio()) {
+      <div class="card empty-state">Todavía no hay productos. @if (auth.tienePermiso('inventario.crear')) { Agrégalos en <a routerLink="/inventario/nuevo">Inventario</a> o véndelos con un alta exprés. }</div>
+    } @else if (buscar().trim() && !resultados().length) {
+      <div class="card empty-state">«{{ buscar().trim() }}» no está en tu inventario. Si lo tienes en bodega o lo consigues en otro local, usa los botones de arriba.</div>
+    }
+  </section>
+
+  <section class="card ticket" id="cobro" aria-label="Venta">
+    <div class="titulo-tarjeta">
+      <h2>Venta <small class="tenue">· {{ piezas() }} {{ piezas() === 1 ? 'pieza' : 'piezas' }}</small></h2>
+      @if (carrito().length) {
+        <button class="enlace" type="button" (click)="vaciar()">Vaciar</button>
+      }
+    </div>
+
+    <div class="bloque-ticket">
+      <div class="segmentado a-lo-ancho" role="radiogroup" aria-label="A quién se le vende">
+        <button type="button" role="radio" [attr.aria-checked]="tipo() === 'CLIENTE'" [class.activo]="tipo() === 'CLIENTE'" (click)="cambiarTipo('CLIENTE')">Cliente</button>
+        <button type="button" role="radio" [attr.aria-checked]="tipo() === 'LOCATARIO'" [class.activo]="tipo() === 'LOCATARIO'" (click)="cambiarTipo('LOCATARIO')">Locatario</button>
       </div>
       @if (tipo() === 'LOCATARIO') {
-        <div class="form-field sin-margen crece">
+        <div class="form-field sin-margen separado">
           <label for="locatario">¿Cuál locatario?</label>
           <input id="locatario" list="lista-locatarios" autocomplete="off" placeholder="Escribe o elige" [(ngModel)]="locatario" />
           <datalist id="lista-locatarios">
@@ -34,59 +89,58 @@
             }
           </datalist>
         </div>
+      } @else {
+        <details class="datos-cliente">
+          <summary>Datos del cliente (opcional)</summary>
+          <div class="form-field sin-margen"><input aria-label="Nombre del cliente" placeholder="Nombre" [(ngModel)]="clienteNombre" /></div>
+          <div class="form-field sin-margen"><input aria-label="WhatsApp del cliente" inputmode="tel" placeholder="WhatsApp, para mandarle su ticket" [(ngModel)]="clienteTelefono" /></div>
+        </details>
       }
-      <p class="ayuda ancho-total">{{ tipo() === 'LOCATARIO' ? 'Se usa el precio de locatario de cada producto.' : 'Se usa el precio al cliente final (público).' }}</p>
     </div>
 
-    <div class="card contenido buscador">
-      <div class="form-field sin-margen">
-        <label for="buscar">Buscar producto (nombre o código)</label>
-        <input #caja id="buscar" autocomplete="off" placeholder="Escribe o escanea el código y presiona Enter"
-               [ngModel]="buscar()" (ngModelChange)="buscar.set($event)" (keydown.enter)="$event.preventDefault(); agregarPrimero()" />
-      </div>
-      @if (resultados().length) {
-        <div class="resultados">
-          @for (p of resultados(); track p.id) {
-            <button type="button" class="menu-item entre" (click)="agregar(p)">
-              <span><strong>{{ p.nombre }}</strong> <small class="tenue">{{ p.codigo }}</small></span>
-              <span class="sin-salto">{{ precioDe(p) | dinero }} · <span [class.debe]="p.existencia <= 0">hay {{ p.existencia }}</span></span>
-            </button>
+    <ul class="lineas">
+      @for (l of carrito(); track l.clave) {
+        <li>
+          <div class="linea-nombre">
+            <strong>{{ l.nombre }}</strong>
+            <button class="icono-btn" type="button" (click)="quitar(l)" title="Quitar" [attr.aria-label]="'Quitar ' + l.nombre"><app-icono n="trash" /></button>
+          </div>
+          @if (l.externo; as x) {
+            <small class="tenue">De {{ x.local }} · costó {{ x.costo | dinero }} · {{ x.pagado ? 'ya pagado' : 'se le debe' }}</small>
           }
-        </div>
-      }
-      @if (catalogoVacio()) {
-        <p class="ayuda">Todavía no hay productos. Agrégalos en <a routerLink="/inventario/nuevo">Inventario</a>.</p>
-      }
-    </div>
-
-    <div class="card tabla-scroll">
-      <table tablaTarjetas>
-        <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th class="der">Importe</th><th></th></tr></thead>
-        <tbody>
-          @for (l of carrito(); track l.producto_id) {
-            <tr>
-              <td>
-                <strong>{{ l.nombre }}</strong>
-                @if (excede(l)) {
-                  <div class="debe"><small>No alcanza: hay {{ existencia(l.producto_id) }}</small></div>
-                }
-              </td>
-              <td><input class="input-corto" type="number" min="1" [attr.aria-label]="'Cantidad de ' + l.nombre" [(ngModel)]="l.cantidad" /></td>
-              <td><input class="input-corto" type="number" min="0" step="0.01" [attr.aria-label]="'Precio de ' + l.nombre" [(ngModel)]="l.precio" /></td>
-              <td class="der"><strong>{{ l.cantidad * l.precio | dinero }}</strong></td>
-              <td><button class="icono-btn" (click)="quitar(l)" title="Quitar" [attr.aria-label]="'Quitar ' + l.nombre"><app-icono n="trash" /></button></td>
-            </tr>
-          } @empty {
-            <tr><td colspan="5"><div class="empty-state">Busca un producto para agregarlo.</div></td></tr>
+          @if (l.express) {
+            <small class="tenue">Alta exprés</small>
           }
-        </tbody>
-      </table>
-    </div>
-  </div>
+          @if (l.bodega) {
+            <small class="tenue">Está en bodega <button class="enlace" type="button" (click)="marcarBodega(l, false)">Deshacer</button></small>
+          }
+          <div class="linea-cifras">
+            <div class="cantidad">
+              <button type="button" (click)="cambiarCantidad(l, -1)" [disabled]="l.cantidad <= 1" [attr.aria-label]="'Una pieza menos de ' + l.nombre">−</button>
+              <input type="number" min="1" [attr.aria-label]="'Cantidad de ' + l.nombre" [(ngModel)]="l.cantidad" (focus)="$any($event.target).select()" />
+              <button type="button" (click)="cambiarCantidad(l, 1)" [attr.aria-label]="'Una pieza más de ' + l.nombre">+</button>
+            </div>
+            <label class="precio"><span>$</span><input type="number" min="0" step="0.01" [attr.aria-label]="'Precio de ' + l.nombre" [(ngModel)]="l.precio" (focus)="$any($event.target).select()" /></label>
+            <b>{{ l.cantidad * l.precio | dinero }}</b>
+          </div>
+          @if (excede(l)) {
+            <div class="no-alcanza">
+              <span>{{ hay(l) > 0 ? 'Solo hay ' + hay(l) : 'No hay en stock' }}</span>
+              @if (l.producto_id !== null && auth.tienePermiso('inventario.movimiento')) {
+                <button class="btn btn-secondary btn-sm" type="button" (click)="marcarBodega(l, true)">Sí hay, está en bodega</button>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="empty-state">Toca un producto para agregarlo.</li>
+      }
+    </ul>
 
-  <div class="pila">
-    <div class="card contenido cobro">
-      <div class="linea-monto"><span>Subtotal</span><b>{{ subtotal() | dinero }}</b></div>
+    <div class="bloque-ticket cobro">
+      @if (+(descuento || 0) > 0) {
+        <div class="linea-monto"><span>Subtotal</span><b>{{ subtotal() | dinero }}</b></div>
+      }
       <div class="linea-monto">
         <label for="descuento">Descuento $</label>
         <input id="descuento" class="input-corto der" type="number" min="0" step="0.01" [(ngModel)]="descuento" (focus)="$any($event.target).select()" />
@@ -94,8 +148,7 @@
       <div class="linea-monto total"><span>Total</span><b>{{ total() | dinero }}</b></div>
 
       <div class="form-field">
-        <span class="etiqueta-campo">Forma de pago</span>
-        <div class="opciones-pago">
+        <div class="opciones-pago" role="group" aria-label="Forma de pago">
           @for (f of formas(); track f.valor) {
             <button type="button" [class.activo]="metodo === f.valor" [attr.aria-pressed]="metodo === f.valor" (click)="metodo = f.valor">{{ f.texto }}</button>
           }
@@ -106,33 +159,89 @@
       </div>
 
       @if (metodo === 'EFECTIVO') {
-        <div class="form-field">
-          <label for="recibido">Pagó con $</label>
-          <input id="recibido" type="number" min="0" step="0.01" placeholder="Opcional" [(ngModel)]="recibido" />
+        <div class="paga-con">
+          <div class="form-field">
+            <label for="recibido">Pagó con $</label>
+            <input id="recibido" type="number" min="0" step="0.01" placeholder="Opcional" [(ngModel)]="recibido" />
+          </div>
+          <div><small>Cambio</small><b class="a-favor">{{ cambio() | dinero }}</b></div>
         </div>
-        <div class="linea-monto"><span>Cambio</span><b class="a-favor">{{ cambio() | dinero }}</b></div>
         @if (falta()) {
           <p class="debe">El efectivo no alcanza.</p>
         }
       }
 
-      <button class="btn btn-primary bloque" [disabled]="!puedeCobrar() || guardando()" (click)="cobrar()">
+      <button class="btn btn-primary btn-grande bloque" [disabled]="!puedeCobrar() || guardando()" (click)="cobrar()">
         {{ metodo === 'CRÉDITO' ? 'Vender a crédito ' : 'Cobrar ' }}{{ total() | dinero }}
       </button>
     </div>
-
-    @if (tipo() === 'CLIENTE') {
-      <div class="card contenido">
-        <p class="etiqueta-campo">Cliente (opcional, para mandarle el ticket por WhatsApp)</p>
-        <div class="form-field">
-          <label class="sr-only" for="c_nombre">Nombre del cliente</label>
-          <input id="c_nombre" placeholder="Nombre" [(ngModel)]="clienteNombre" />
-        </div>
-        <div class="form-field sin-margen">
-          <label class="sr-only" for="c_tel">WhatsApp del cliente</label>
-          <input id="c_tel" inputmode="tel" placeholder="WhatsApp (10 dígitos)" [(ngModel)]="clienteTelefono" />
-        </div>
-      </div>
-    }
-  </div>
+  </section>
 </div>
+
+@if (carrito().length) {
+  <button class="btn btn-primary barra-cobro" type="button" (click)="irAlCobro()"><span>{{ piezas() }} {{ piezas() === 1 ? 'pieza' : 'piezas' }}</span><span>Ir a cobrar {{ total() | dinero }}</span></button>
+}
+
+@if (alta(); as cual) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? alta.set(null) : null">
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-alta" (keydown.escape)="alta.set(null)" (ngSubmit)="agregarAlta()">
+      <div class="modal-header">
+        <h2 id="titulo-alta">{{ cual === 'externo' ? 'Producto traído de otro local' : 'Alta exprés de producto en bodega' }}</h2>
+        <button class="icono-btn" type="button" (click)="alta.set(null)" aria-label="Cerrar"><app-icono n="x" /></button>
+      </div>
+        <p class="ayuda">{{ cual === 'externo'
+          ? 'No entra a tu inventario. Queda anotado cuánto se le debe al otro local.'
+          : 'Se da de alta en tu inventario al cobrar y queda marcado «por completar».' }}</p>
+        <div class="form-field">
+          <label for="a_nombre">Producto *</label>
+          <input id="a_nombre" name="nombre" autocomplete="off" maxlength="255" [(ngModel)]="a.nombre" />
+        </div>
+        @if (cual === 'externo') {
+          <div class="form-field">
+            <label for="a_local">¿De qué local se trajo? *</label>
+            <input id="a_local" name="local" list="lista-locales" autocomplete="off" maxlength="120" placeholder="Escribe o elige" [(ngModel)]="a.local" />
+            <datalist id="lista-locales">
+              @for (l of locales(); track l) {
+                <option [value]="l"></option>
+              }
+            </datalist>
+          </div>
+        }
+        <div class="rejilla-3">
+          <div class="form-field"><label for="a_cant">Cantidad *</label><input id="a_cant" name="cantidad" type="number" min="1" [(ngModel)]="a.cantidad" /></div>
+          <div class="form-field">
+            <label for="a_costo">{{ cual === 'externo' ? 'Costo c/u $ *' : 'Costo c/u $' }}</label>
+            <input id="a_costo" name="costo" type="number" min="0" step="0.01" [placeholder]="cual === 'externo' ? '' : 'Si lo sabes'" [(ngModel)]="a.costo" />
+          </div>
+          <div class="form-field"><label for="a_precio">Precio c/u $ *</label><input id="a_precio" name="precio" type="number" min="0" step="0.01" [(ngModel)]="a.precio" /></div>
+        </div>
+        @if (cual === 'externo') {
+          <div class="form-field">
+            <label for="a_pagado">¿Ya se le pagó al otro local?</label>
+            <select id="a_pagado" name="pagado" [(ngModel)]="a.pagado">
+              <option value="">Todavía no, se le debe</option>
+              @if (auth.tienePermiso('salidas.crear')) {
+                <option value="caja">Sí, con dinero de la caja</option>
+                <option value="otro">Sí, por otro medio (transferencia, dinero aparte)</option>
+              }
+            </select>
+          </div>
+          @if (a.precio !== null && a.costo !== null) {
+            <div class="linea-monto"><span>Queda de ganancia</span><b [class.a-favor]="quedaria() >= 0" [class.debe]="quedaria() < 0">{{ quedaria() | dinero }}</b></div>
+          }
+        } @else {
+          <div class="rejilla-2">
+            <div class="form-field">
+              <label for="a_piezas">Piezas que hay en total</label>
+              <input id="a_piezas" name="piezas" type="number" min="1" placeholder="Vacío = solo las que se venden" [(ngModel)]="a.piezas" />
+            </div>
+            <div class="form-field"><label for="a_codigo">Código</label><input id="a_codigo" name="codigo" autocomplete="off" maxlength="60" placeholder="Opcional" [(ngModel)]="a.codigo" /></div>
+          </div>
+        }
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" (click)="alta.set(null)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="!altaCompleta()">Agregar a la venta</button>
+      </div>
+    </form>
+  </div>
+}

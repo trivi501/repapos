@@ -52,6 +52,7 @@ const MENU: GrupoMenu[] = [
     titulo: 'Ventas',
     items: [
       { ruta: '/ventas', etiqueta: 'Ventas del día', icono: 'receipt', color: 'verde', permisos: ['ventas.ver'], exacta: true },
+      { ruta: '/ventas/otros-locales', etiqueta: 'Pagos a otros locales', icono: 'building-community', color: 'morado', permisos: ['salidas.crear'] },
       { ruta: '/inventario', etiqueta: 'Inventario', icono: 'package', color: 'ambar', permisos: ['inventario.ver'] },
       { ruta: '/autocontestador', etiqueta: 'Autocontestador de piezas', icono: 'robot', color: 'turquesa', permisos: ['inventario.ver'], modulo: 'autocontestador' },
     ],

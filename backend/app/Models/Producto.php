@@ -17,11 +17,11 @@ class Producto extends Model
 
     public const CATEGORIAS = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
 
-    protected $fillable = ['codigo', 'nombre', 'categoria', 'departamento', 'marca', 'modelos', 'calidad', 'costo', 'precio', 'precio_locatario', 'minimo', 'maximo'];
+    protected $fillable = ['codigo', 'nombre', 'categoria', 'departamento', 'marca', 'modelos', 'calidad', 'costo', 'precio', 'precio_locatario', 'minimo', 'maximo', 'por_completar'];
 
     protected function casts(): array
     {
-        return ['costo' => 'decimal:2', 'precio' => 'decimal:2', 'precio_locatario' => 'decimal:2', 'minimo' => 'integer', 'maximo' => 'integer'];
+        return ['costo' => 'decimal:2', 'precio' => 'decimal:2', 'precio_locatario' => 'decimal:2', 'minimo' => 'integer', 'maximo' => 'integer', 'por_completar' => 'boolean'];
     }
 
     /** Precio según a quién se le vende; si no tiene precio de locatario, el de cliente final. */

@@ -1,66 +1,130 @@
 <div class="encabezado">
   <h1>Ventas <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
   @if (auth.tienePermiso('ventas.crear')) {
-    <a class="btn btn-primary" routerLink="/ventas/nueva">+ Nueva venta</a>
+    <a class="btn btn-primary" routerLink="/ventas/nueva"><app-icono n="plus" /> Nueva venta</a>
   }
 </div>
 
-<div class="card filtros">
-  <div class="form-field"><label for="desde">Desde</label><input id="desde" type="date" [(ngModel)]="desde" /></div>
-  <div class="form-field"><label for="hasta">Hasta</label><input id="hasta" type="date" [(ngModel)]="hasta" /></div>
-  <button class="btn btn-secondary" (click)="ver(false)">Ver</button>
-  <button class="btn btn-secondary" (click)="hoy()">Hoy</button>
-  <button class="btn btn-secondary" (click)="esteMes()">Este mes</button>
-  <button class="btn btn-secondary" [class.activo]="credito()" (click)="ver(true)">A crédito que deben</button>
+<div class="periodo">
+  <div class="segmentado" role="group" aria-label="Periodo">
+    @for (p of periodos; track p.valor) {
+      <button type="button" [class.activo]="periodo() === p.valor" [attr.aria-pressed]="periodo() === p.valor" (click)="elegir(p.valor)">{{ p.texto }}</button>
+    }
+  </div>
+  @if (periodo() === 'fechas') {
+    <form class="fechas" (ngSubmit)="cargar()">
+      <input type="date" name="desde" aria-label="Desde" [(ngModel)]="desde" />
+      <span class="tenue">a</span>
+      <input type="date" name="hasta" aria-label="Hasta" [(ngModel)]="hasta" />
+      <button class="btn btn-secondary" type="submit">Ver</button>
+    </form>
+  }
 </div>
-@if (credito()) {
-  <p class="ayuda">Todas las ventas a crédito con saldo pendiente, de cualquier fecha.</p>
-}
 
 @if (datos(); as d) {
-  <div class="tarjetas">
-    <div class="card dato"><span>Ventas</span><strong>{{ d.resumen.ventas }}</strong></div>
-    <div class="card dato"><span>Total vendido</span><strong>{{ d.resumen.total | dinero }}</strong></div>
-    <div class="card dato"><span>Ganancia (precio − costo)</span><strong class="a-favor">{{ d.resumen.ganancia | dinero }}</strong></div>
-    <div class="card dato"><span>Por cobrar (a crédito)</span><strong class="debe">{{ d.resumen.por_cobrar | dinero }}</strong></div>
-    <div class="card dato"><span>Clientes finales / locatarios</span><strong class="mediano">{{ d.resumen.cliente | dinero }} / {{ d.resumen.locatario | dinero }}</strong></div>
-    <div class="card dato">
-      @for (m of metodos(d); track m.clave) {
-        <div class="linea-monto"><small>{{ m.texto }}</small><b>{{ m.monto | dinero }}</b></div>
-      }
+  <div class="cifras" [style.opacity]="cargando() ? 0.6 : 1">
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-verde"><app-icono n="cash" /> Vendido</span>
+      <strong>{{ d.resumen.total | dinero }}</strong>
+      <small>Clientes {{ d.resumen.cliente | dinero }} · locatarios {{ d.resumen.locatario | dinero }}</small>
+    </div>
+    @if (d.resumen.ganancia !== undefined) {
+      <div class="cifra">
+        <span class="cifra-etiqueta ic-turquesa"><app-icono n="trending-up" /> Ganancia</span>
+        <strong [class.listo]="d.resumen.ganancia > 0" [class.debe]="d.resumen.ganancia < 0">{{ d.resumen.ganancia | dinero }}</strong>
+        <small>{{ margen() === null ? 'Precio menos costo' : margen() + '% de lo vendido' }}</small>
+      </div>
+    }
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-indigo"><app-icono n="receipt" /> Ventas</span>
+      <strong>{{ d.resumen.ventas }}</strong>
+      <small>{{ promedio() | dinero }} en promedio</small>
+    </div>
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-ambar"><app-icono n="hourglass" /> Por cobrar</span>
+      <strong [class.debe]="d.resumen.por_cobrar > 0">{{ d.resumen.por_cobrar | dinero }}</strong>
+      <small>{{ periodo() === 'credito' ? 'A crédito, de cualquier fecha' : 'A crédito en este periodo' }}</small>
     </div>
   </div>
 
-  <div class="card tabla-scroll">
-    <table tablaTarjetas>
-      <thead><tr><th>N°</th><th>Fecha</th><th>Productos</th><th>Cliente</th><th>Pago</th><th class="der">Total</th><th class="der">Debe</th><th>Vendió</th><th></th></tr></thead>
-      <tbody>
-        @for (v of d.ventas; track v.id) {
-          <tr [class.cancelada]="v.estatus === 'CANCELADA'">
-            <td><strong>{{ v.folio }}</strong></td>
-            <td class="sin-salto">{{ v.created_at | fecha: true }}</td>
-            <td>
-              {{ productos(v) }}
-              @if (+v.devuelto > 0) {
-                <span class="badge badge-warning">devolución {{ v.devuelto | dinero }}</span>
-              }
-            </td>
-            <td>
-              @if (v.tipo === 'LOCATARIO') {
-                <span class="badge badge-primary">LOCATARIO</span>
-              }
-              {{ v.cliente_nombre }}
-            </td>
-            <td>{{ metodoTexto(v.metodo) }}</td>
-            <td class="der"><strong>{{ v.neto | dinero }}</strong></td>
-            <td class="der" [class.debe]="v.saldo > 0">{{ v.saldo > 0 ? (v.saldo | dinero) : '—' }}</td>
-            <td class="tenue">{{ v.user?.name }}</td>
-            <td><a class="btn btn-secondary btn-sm" [routerLink]="['/ventas', v.id]">Ver</a></td>
-          </tr>
-        } @empty {
-          <tr><td colspan="9"><div class="empty-state">Sin ventas.</div></td></tr>
-        }
-      </tbody>
-    </table>
+  @if (d.resumen.ventas && periodo() !== 'credito') {
+    <div class="paneles">
+      @if (porDia(); as g) {
+        <section class="card contenido ancho">
+          <h2>Vendido por día</h2>
+          <app-grafica-columnas [fechas]="g.fechas" [series]="g.series" [moneda]="true" descripcion="Total vendido por día" />
+        </section>
+      }
+      <section class="card contenido">
+        <h2>Lo más vendido <small class="tenue">(piezas)</small></h2>
+        <app-grafica-barras [filas]="masVendidos()" />
+      </section>
+      <section class="card contenido">
+        <h2>Formas de pago</h2>
+        <app-grafica-barras [filas]="formasDePago()" [moneda]="true" />
+      </section>
+    </div>
+  }
+
+  <div class="card">
+    <div class="herramientas">
+      <h2>{{ periodo() === 'credito' ? 'Ventas que deben' : 'Ventas del periodo' }} <small class="tenue">({{ filtradas().length }})</small></h2>
+      <input type="search" aria-label="Buscar venta" placeholder="Folio, producto, cliente o vendedor" [ngModel]="texto()" (ngModelChange)="texto.set($event)" />
+      <select aria-label="Forma de pago" [ngModel]="metodo()" (ngModelChange)="metodo.set($event)">
+        <option value="">Todas las formas de pago</option>
+        <option value="EFECTIVO">Efectivo</option>
+        <option value="TARJETA">Tarjeta</option>
+        <option value="TRANSFERENCIA">Transferencia</option>
+        <option value="CRÉDITO">A crédito</option>
+      </select>
+      <select aria-label="Estado" [ngModel]="estado()" (ngModelChange)="estado.set($event)">
+        <option value="">Cualquier estado</option>
+        <option value="debe">Con saldo pendiente</option>
+        <option value="devuelta">Con devolución</option>
+        <option value="cancelada">Canceladas</option>
+      </select>
+    </div>
+    <div class="tabla-scroll">
+      <table tablaTarjetas>
+        <thead><tr><th>N°</th><th>Fecha</th><th>Productos</th><th>Cliente y pago</th><th class="der">Total</th><th>Estado</th></tr></thead>
+        <tbody>
+          @for (v of visibles(); track v.id) {
+            <tr [class.cancelada]="v.estatus === 'CANCELADA'">
+              <td><a [routerLink]="['/ventas', v.id]"><strong>{{ v.folio }}</strong></a></td>
+              <td class="sin-salto">{{ v.created_at | fecha: true }}<br /><small class="tenue">{{ v.user?.name }}</small></td>
+              <td><a class="productos" [routerLink]="['/ventas', v.id]" title="Ver la venta">{{ productos(v) }}</a></td>
+              <td>{{ v.cliente_nombre || 'Público' }}<br /><small class="tenue">{{ v.tipo === 'LOCATARIO' ? 'Locatario · ' : '' }}{{ metodoTexto(v.metodo) }}</small></td>
+              <td class="der"><strong>{{ v.neto | dinero }}</strong>@if (auth.veCostos()) {<br /><small [class.a-favor]="(v.ganancia ?? 0) > 0" [class.debe]="(v.ganancia ?? 0) < 0">Ganancia {{ v.ganancia | dinero }}</small>}</td>
+              <td>
+                @if (v.estatus === 'CANCELADA') {
+                  <span class="badge badge-danger">Cancelada</span>
+                } @else if (v.saldo > 0) {
+                  <span class="badge badge-warning">Debe {{ v.saldo | dinero }}</span>
+                } @else {
+                  <span class="badge badge-success">Pagada</span>
+                }
+                @if (+v.devuelto > 0) {
+                  <br /><small class="tenue">Devolvió {{ v.devuelto | dinero }}</small>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6">
+              <div class="empty-state">
+                @if (d.ventas.length) {
+                  <p>Ninguna venta coincide con la búsqueda.</p>
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="quitarFiltros()">Quitar filtros</button>
+                } @else {
+                  {{ periodo() === 'credito' ? 'Nadie debe ventas a crédito.' : 'Sin ventas en este periodo.' }}
+                }
+              </div>
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (filtradas().length > visibles().length) {
+      <div class="mas"><button class="btn btn-secondary" type="button" (click)="mostrarMas()">Mostrar más ({{ filtradas().length - visibles().length }})</button></div>
+    }
   </div>
 }

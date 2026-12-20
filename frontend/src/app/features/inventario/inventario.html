@@ -1,33 +1,140 @@
 <div class="encabezado">
   <h1>Inventario <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
-  @if (auth.tienePermiso('inventario.crear')) {
-    <a class="btn btn-primary" routerLink="/inventario/nuevo">+ Producto</a>
-  }
-  @if (auth.tienePermiso('inventario.crear') && auth.tienePermiso('inventario.editar') && auth.tienePermiso('inventario.movimiento')) {
-    <a class="btn btn-secondary" routerLink="/inventario/importar"><app-icono n="table-import" /> Importar desde Excel</a>
-  }
-  @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
-    <a class="btn btn-secondary" routerLink="/autocontestador"><app-icono n="robot" /> ¿Hay pieza?</a>
-  }
+  <div class="acciones-fila">
+    @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
+      <a class="btn btn-secondary" routerLink="/autocontestador"><app-icono n="robot" /> ¿Hay pieza?</a>
+    }
+    @if (auth.tienePermiso('inventario.crear') && auth.tienePermiso('inventario.editar') && auth.tienePermiso('inventario.movimiento')) {
+      <a class="btn btn-secondary" routerLink="/inventario/importar"><app-icono n="table-import" /> Importar Excel</a>
+    }
+    @if (auth.tienePermiso('inventario.crear')) {
+      <a class="btn btn-primary" routerLink="/inventario/nuevo"><app-icono n="plus" /> Producto</a>
+    }
+  </div>
 </div>
 
-<div class="card filtros">
-  <div class="form-field">
-    <label for="q">Buscar</label>
-    <input id="q" type="search" placeholder="Ej. pantalla moto g54 (no tiene que ser exacto)" [(ngModel)]="filtros.q" buscarAlEscribir (buscar)="cargar()" (keyup.enter)="cargar()" />
+@if (datos(); as d) {
+  <div class="cifras">
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-indigo"><app-icono n="package" /> Productos</span>
+      <strong>{{ cuentas().todos }}</strong>
+      <small>{{ piezas() }} piezas en existencia</small>
+    </div>
+    @if (d.valor !== undefined) {
+      <div class="cifra">
+        <span class="cifra-etiqueta ic-verde"><app-icono n="coin" /> Invertido</span>
+        <strong>{{ d.valor | dinero }}</strong>
+        <small>A costo · {{ valorVenta() | dinero }} a precio de venta</small>
+      </div>
+    }
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-ambar"><app-icono n="alert-triangle" /> Por agotarse</span>
+      <strong>{{ cuentas().bajos }}</strong>
+      <small>En su mínimo o debajo</small>
+    </div>
+    <div class="cifra">
+      <span class="cifra-etiqueta ic-rojo"><app-icono n="circle-x" /> Agotados</span>
+      <strong [class.debe]="cuentas().agotados > 0">{{ cuentas().agotados }}</strong>
+      <small>Sin piezas en esta sucursal</small>
+    </div>
   </div>
-  <div class="form-field">
-    <label for="cat">Categoría</label>
-    <select id="cat" [(ngModel)]="filtros.categoria" (ngModelChange)="cargar()">
-      <option value="">Todas</option>
-      @for (c of datos()?.categorias; track c) {
-        <option [value]="c">{{ c }}</option>
-      }
-    </select>
+
+  @if (d.bajos) {
+    <div class="alert alert-info resurtir">
+      <span><strong>{{ d.bajos }}</strong> {{ d.bajos === 1 ? 'producto llegó' : 'productos llegaron' }} a su mínimo.</span>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="exportarResurtir()"><app-icono n="table-export" /> Excel para resurtir</button>
+      <button class="btn btn-whatsapp btn-sm" type="button" (click)="abrirResurtir()"><app-icono n="brand-whatsapp" /> Mandar lista por WhatsApp</button>
+    </div>
+  }
+
+  <div class="card lista">
+    <div class="herramientas">
+      <div class="busqueda">
+        <app-icono n="search" />
+        <input type="search" aria-label="Buscar producto" placeholder="Nombre, código o modelo (ej. pantalla moto g54)" [ngModel]="texto()" (ngModelChange)="texto.set($event)" buscarAlEscribir (buscar)="buscar()" (keyup.enter)="buscar()" />
+      </div>
+      <select aria-label="Categoría" [ngModel]="categoria()" (ngModelChange)="categoria.set($event)">
+        <option value="">Todas las categorías</option>
+        @for (c of d.categorias; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+      <div class="segmentado" role="group" aria-label="Existencia">
+        @for (e of estados; track e.valor) {
+          <button type="button" [class.activo]="estado() === e.valor" [attr.aria-pressed]="estado() === e.valor" (click)="verEstado(e.valor)">{{ e.texto }} {{ cuentas()[e.valor] }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="tabla-scroll">
+      <table tablaTarjetas>
+        <thead>
+          <tr>
+            <th [attr.aria-sort]="ariaOrden('nombre')"><button type="button" (click)="ordenar('nombre')">Producto {{ flecha('nombre') }}</button></th>
+            <th class="der" [attr.aria-sort]="ariaOrden('precio')"><button type="button" (click)="ordenar('precio')">Precio {{ flecha('precio') }}</button></th>
+            @if (auth.veCostos()) {<th class="der" [attr.aria-sort]="ariaOrden('margen')"><button type="button" (click)="ordenar('margen')">Margen {{ flecha('margen') }}</button></th>}
+            <th [attr.aria-sort]="ariaOrden('hay')"><button type="button" (click)="ordenar('hay')">Existencia {{ flecha('hay') }}</button></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.id) {
+            <tr (contextmenu)="abrirPanel(p, $event)" [class.fila-activa]="panel()?.id === p.id">
+              <td>
+                <div class="nombre">
+                  <strong>{{ p.nombre }}</strong>
+                  @if (p.calidad) { <span class="etiqueta-calidad">{{ p.calidad }}</span> }
+                  @if (p.por_completar) { <span class="badge badge-warning">Por completar</span> }
+                  @if (detalle(p)) {
+                    <small class="tenue">{{ detalle(p) }}</small>
+                  }
+                </div>
+              </td>
+              <td class="der"><strong>{{ p.precio | dinero }}</strong>@if (p.precio_locatario !== null) {<br /><small class="tenue">Locatario {{ p.precio_locatario | dinero }}</small>}</td>
+              @if (auth.veCostos()) {
+                <td class="der" [class.debe]="(margen(p) ?? 0) < 0">{{ margen(p) === null ? '—' : margen(p) + '%' }}<br /><small class="tenue">{{ +(p.costo ?? 0) ? 'Costo ' + dinero(p.costo) : 'Sin costo' }}</small></td>
+              }
+              <td>
+                <div class="existencia" [class]="nivel(p)">
+                  <span><strong>{{ p.hay }}</strong> {{ nivel(p) === 'agotado' ? 'Agotado' : nivel(p) === 'bajo' ? 'Por agotarse' : '' }}</span>
+                  @if (lleno(p); as ancho) {
+                    <span class="nivel" aria-hidden="true"><i [style.width.%]="ancho"></i></span>
+                  }
+                  @if (p.minimo || p.maximo) {
+                    <small class="tenue">mín {{ p.minimo }}{{ p.maximo ? ' · máx ' + p.maximo : '' }}</small>
+                  }
+                </div>
+              </td>
+              <td class="sin-salto">
+                <div class="iconos">
+                  @if (auth.tienePermiso('inventario.movimiento')) {
+                    <button class="btn btn-secondary btn-sm" type="button" (click)="abrirPanel(p)">Mover</button>
+                  }
+                  <a class="icono-btn" [routerLink]="['/inventario', p.id, 'kardex']" title="Historial de movimientos (kárdex)" [attr.aria-label]="'Historial de ' + p.nombre"><app-icono n="history" /></a>
+                  @if (auth.tienePermiso('inventario.editar')) {
+                    <a class="icono-btn" [routerLink]="['/inventario', p.id, 'editar']" title="Editar" [attr.aria-label]="'Editar ' + p.nombre"><app-icono n="pencil" /></a>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><div class="empty-state">
+              @if (d.productos.length) {
+                <p>Ningún producto coincide.</p>
+                <button class="btn btn-secondary btn-sm" type="button" (click)="quitarFiltros()">Quitar filtros</button>
+              } @else {
+                Todavía no hay productos. Agrega el primero con «Producto» o impórtalos desde Excel.
+              }
+            </div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (filtrados().length > visibles().length) {
+      <div class="mas"><button class="btn btn-secondary" type="button" (click)="mostrarMas()">Mostrar más ({{ filtrados().length - visibles().length }})</button></div>
+    }
   </div>
-  <label class="check-linea"><input type="checkbox" [(ngModel)]="filtros.bajos" (ngModelChange)="cargar()" /> Solo existencia baja</label>
-  <button class="btn btn-secondary" (click)="cargar()">Filtrar</button>
-</div>
+}
 
 <section class="card contenido mas-vendidos">
   <div class="mas-vendidos-encabezado">
@@ -58,84 +165,64 @@
   }
 </section>
 
-@if (datos(); as d) {
-  <div class="barra-resumen">
-    <span>Productos: {{ d.productos.length }}</span>
-    <span>Valor del inventario (a costo): {{ d.valor | dinero }}</span>
-    @if (d.bajos) {
-      <span class="resaltado"><app-icono n="alert-triangle" /> {{ d.bajos }} con existencia baja</span>
-      <button class="btn btn-secondary btn-sm" type="button" (click)="exportarResurtir()"><app-icono n="table-export" /> Excel para resurtir</button>
-      <button class="btn btn-whatsapp btn-sm" type="button" (click)="abrirResurtir()"><app-icono n="brand-whatsapp" /> Mandar lista por WhatsApp</button>
-    }
-  </div>
-
-  <div class="card tabla-scroll">
-    <table tablaTarjetas>
-      <thead>
-        <tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="der">Costo</th><th class="der">Precio cliente</th><th class="der">Precio locatario</th><th class="der">Existencia</th><th class="der">Mín / Máx</th><th>Acciones</th></tr>
-      </thead>
-      <tbody>
-        @for (p of d.productos; track p.id) {
-          <tr (contextmenu)="abrirMenu($event, p)" [class.fila-activa]="menu()?.p?.id === p.id">
-            <td class="tenue">{{ p.codigo }}</td>
-            <td><strong>{{ p.nombre }}</strong>@if (p.calidad) { <span class="etiqueta-calidad">{{ p.calidad }}</span>}@if (p.marca || p.modelos) {<br /><small class="tenue">{{ p.marca }}{{ p.marca && p.modelos ? ' · ' : '' }}{{ p.modelos }}</small>}</td>
-            <td>{{ p.categoria }}</td>
-            <td class="der">{{ p.costo | dinero }}</td>
-            <td class="der">{{ p.precio | dinero }}</td>
-            <td class="der" [class.tenue]="p.precio_locatario === null">{{ p.precio_locatario !== null ? (p.precio_locatario | dinero) : 'igual' }}</td>
-            <td class="der" [class.debe]="p.hay <= p.minimo && p.minimo > 0"><strong>{{ p.hay }}</strong></td>
-            <td class="der tenue">{{ p.minimo }}@if (p.maximo) { / {{ p.maximo }}}</td>
-            <td class="sin-salto">
-              <div class="iconos">
-                @if (auth.tienePermiso('inventario.editar')) {
-                  <a class="icono-btn" [routerLink]="['/inventario', p.id, 'editar']" title="Editar" aria-label="Editar"><app-icono n="pencil" /></a>
-                }
-                <button class="icono-btn" (click)="abrirMenu($event, p)" title="Movimientos" aria-label="Movimientos">⋮</button>
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr><td colspan="9"><div class="empty-state">Todavía no hay productos. Agrega el primero con "+ Producto".</div></td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <p class="ayuda">Clic derecho sobre un producto para vender, dar entrada, ajustar o traspasar. Las ventas entran a la caja del día.</p>
-}
-
-@if (menu(); as m) {
-  <div class="menu-fondo" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
-  <div class="menu-flotante ancho" role="menu" [style.top.px]="m.y" [style.left.px]="m.x">
-    <div class="menu-titulo">{{ m.p.nombre }} · hay {{ m.p.hay }}</div>
-    @if (auth.tienePermiso('inventario.movimiento')) {
-      <div class="menu-linea">
-        <input class="corto" type="number" min="1" aria-label="Piezas a vender" title="Piezas" [(ngModel)]="venta.piezas" />
-        <input type="number" step="0.01" min="0" aria-label="Total cobrado" title="Total cobrado" [(ngModel)]="venta.importe" />
-        <button class="btn btn-primary btn-sm" (click)="mover(m.p, 'venta', venta)">Vender</button>
-      </div>
-      <div class="menu-linea envuelve">
-        <input class="corto" type="number" min="1" aria-label="Piezas que entran" title="Piezas" [(ngModel)]="entrada.piezas" />
-        <input type="number" step="0.01" min="0" placeholder="Costo total" aria-label="Costo total de la compra" [(ngModel)]="entrada.importe" />
-        <button class="btn btn-secondary btn-sm" (click)="mover(m.p, 'entrada', entrada)">Entrada</button>
-        <label class="check-linea"><input type="checkbox" [(ngModel)]="entrada.de_caja" /> Se pagó con dinero de la caja</label>
-      </div>
-      <div class="menu-linea">
-        <input class="corto" type="number" min="0" aria-label="Piezas contadas" title="Piezas contadas" [(ngModel)]="ajuste.piezas" />
-        <button class="btn btn-secondary btn-sm" (click)="mover(m.p, 'ajuste', ajuste)">Ajustar a lo contado</button>
-      </div>
-      @if (datos()?.sucursales?.length) {
-        <div class="menu-linea">
-          <input class="corto" type="number" min="1" aria-label="Piezas a traspasar" [(ngModel)]="traspaso.piezas" />
-          <select aria-label="Sucursal destino" [(ngModel)]="traspaso.destino">
-            @for (s of datos()?.sucursales; track s.id) {
-              <option [ngValue]="s.id">{{ s.nombre }}</option>
-            }
-          </select>
-          <button class="btn btn-secondary btn-sm" (click)="mover(m.p, 'traspaso', traspaso)">Traspasar</button>
+@if (panel(); as p) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? panel.set(null) : null">
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-mover" (keydown.escape)="panel.set(null)" (ngSubmit)="mover(p)">
+      <div class="modal-header">
+        <div>
+          <h2 id="titulo-mover">{{ p.nombre }}</h2>
+          <span class="tenue">Hay {{ p.hay }} en esta sucursal</span>
         </div>
+        <button class="icono-btn" type="button" (click)="panel.set(null)" aria-label="Cerrar"><app-icono n="x" /></button>
+      </div>
+      <div class="segmentado a-lo-ancho" role="group" aria-label="Tipo de movimiento">
+        <button type="button" [class.activo]="movimiento() === 'entrada'" (click)="movimiento.set('entrada')">Entrada</button>
+        <button type="button" [class.activo]="movimiento() === 'ajuste'" (click)="movimiento.set('ajuste')">Conteo</button>
+        <button type="button" [class.activo]="movimiento() === 'venta'" (click)="movimiento.set('venta')">Venta rápida</button>
+        @if (datos()?.sucursales?.length) {
+          <button type="button" [class.activo]="movimiento() === 'traspaso'" (click)="movimiento.set('traspaso')">Traspaso</button>
+        }
+      </div>
+      @switch (movimiento()) {
+        @case ('entrada') {
+          <p class="ayuda">Piezas que compraste o que llegaron.</p>
+          <div class="rejilla-2">
+            <div class="form-field"><label for="m_piezas">Piezas que entran</label><input id="m_piezas" name="e_piezas" type="number" min="1" [(ngModel)]="entrada.piezas" /></div>
+            <div class="form-field"><label for="m_importe">Costo total $</label><input id="m_importe" name="e_importe" type="number" step="0.01" min="0" placeholder="Opcional" [(ngModel)]="entrada.importe" /></div>
+          </div>
+          <label class="check-linea"><input type="checkbox" name="e_caja" [(ngModel)]="entrada.de_caja" /> Se pagó con dinero de la caja</label>
+        }
+        @case ('ajuste') {
+          <p class="ayuda">Cuenta lo que hay de verdad: la existencia queda en ese número.</p>
+          <div class="form-field campo-corto"><label for="m_contadas">Piezas contadas</label><input id="m_contadas" name="a_piezas" type="number" min="0" [(ngModel)]="ajuste.piezas" /></div>
+        }
+        @case ('venta') {
+          <p class="ayuda">Venta en efectivo de este producto; el dinero entra a la caja del día.</p>
+          <div class="rejilla-2">
+            <div class="form-field"><label for="m_vende">Piezas</label><input id="m_vende" name="v_piezas" type="number" min="1" [(ngModel)]="venta.piezas" (ngModelChange)="venta.importe = $event * +p.precio" /></div>
+            <div class="form-field"><label for="m_cobrado">Total cobrado $</label><input id="m_cobrado" name="v_importe" type="number" step="0.01" min="0" [(ngModel)]="venta.importe" /></div>
+          </div>
+        }
+        @case ('traspaso') {
+          <p class="ayuda">Manda piezas a otra sucursal.</p>
+          <div class="rejilla-2">
+            <div class="form-field"><label for="m_traspasa">Piezas</label><input id="m_traspasa" name="t_piezas" type="number" min="1" [(ngModel)]="traspaso.piezas" /></div>
+            <div class="form-field"><label for="m_destino">Sucursal destino</label>
+              <select id="m_destino" name="t_destino" [(ngModel)]="traspaso.destino">
+                @for (s of datos()?.sucursales; track s.id) {
+                  <option [ngValue]="s.id">{{ s.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
       }
-    }
-    <a class="menu-item" [routerLink]="['/inventario', m.p.id, 'kardex']">Ver movimientos (kárdex)</a>
+      <div class="linea-monto queda"><span>Quedarían</span><b [class.debe]="quedarian(p) < 0">{{ quedarian(p) }} piezas</b></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="guardando() || !puedeMover()">Guardar movimiento</button>
+      </div>
+    </form>
   </div>
 }
 
@@ -146,7 +233,7 @@
         <h2 id="titulo-resurtir"><app-icono n="brand-whatsapp" /> Lista para resurtir</h2>
         <button class="btn btn-secondary" type="button" (click)="resurtir.set(null)" aria-label="Cerrar">✕</button>
       </div>
-      <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para llegar al máximo (o al doble del mínimo si no tiene máximo); puedes cambiar el mensaje antes de mandarlo. Costo estimado: {{ r.costo | dinero }}.</p>
+      <p class="tenue">{{ r.productos }} producto(s) en su mínimo. Se sugiere pedir lo que falta para llegar al máximo (o al doble del mínimo si no tiene máximo); puedes cambiar el mensaje antes de mandarlo.@if (r.costo !== undefined) { Costo estimado: {{ r.costo | dinero }}.}</p>
       <div class="form-field">
         <label for="texto-resurtir">Mensaje</label>
         <textarea id="texto-resurtir" rows="12" [(ngModel)]="r.texto"></textarea>

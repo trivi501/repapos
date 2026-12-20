@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
 
         foreach ([
             ['Administrador', 'admin@tallercelulares.test', 'Administrador'],
+            ['Empleado', 'empleado@tallercelulares.test', 'Empleado'],
             ['Recepcionista', 'recepcion@tallercelulares.test', 'Recepcionista'],
             ['Tecnico', 'tecnico@tallercelulares.test', 'Tecnico'],
         ] as [$nombre, $correo, $rol]) {

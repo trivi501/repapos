@@ -166,6 +166,7 @@ export class ImportarInventario {
 
   valor(campo: string, v: string | number | null): string {
     if (v === null || v === '') return campo === 'Precio locatario' ? 'igual' : '(vacío)';
+    if (v === 'no visible') return v; // costo anterior, para quien no ve costos
     return ['Costo', 'Precio cliente', 'Precio locatario'].includes(campo) ? dinero(v) : String(v);
   }
 }

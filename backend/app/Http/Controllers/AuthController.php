@@ -79,6 +79,7 @@ class AuthController extends Controller
             'es_superadmin' => $user->esSuperadmin(),
             'inactividad_minutos' => self::minutosInactividad($user->taller_id),
             'sucursal_id' => $user->sucursal_id,
+            'pantalla_inicial' => $user->pantalla_inicial,
             'sucursales' => $user->taller_id
                 ? Sucursal::withoutGlobalScopes()->where('taller_id', $user->taller_id)->orderBy('id')->get(['id', 'nombre'])
                 : [],

@@ -49,6 +49,11 @@ export const GRUPOS_AJUSTES: Grupo[] = [
     ],
   },
   {
+    etiqueta: 'Mi inicio', icono: 'home', pestanas: [
+      { ruta: 'inicio', etiqueta: 'Qué ver primero', permisos: [] },
+    ],
+  },
+  {
     etiqueta: 'Descargas', icono: 'download', pestanas: [
       { ruta: 'descargas', etiqueta: 'App Android y conector USB', permisos: ['configuracion.ver'] },
     ],

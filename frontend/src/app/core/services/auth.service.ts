@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginResponse, Usuario } from '../models/auth.model';
+import { PANTALLAS_INICIO } from '../models/pantallas-inicio';
 
 const TOKEN_KEY = 'taller_token';
 const USER_KEY = 'taller_user';
@@ -112,6 +113,9 @@ export class AuthService {
     return this.permisos().has(permiso);
   }
 
+  /** Versión dueño o gerente: ve costos y ganancias. La de empleado no (la API tampoco se los manda). */
+  readonly veCostos = computed(() => this.permisos().has('ordenes.ver_costos'));
+
   tieneAlgunPermiso(permisos: string[]): boolean {
     if (permisos.length === 0) return true;
     return permisos.some((permiso) => this.permisos().has(permiso));
@@ -120,6 +124,14 @@ export class AuthService {
   /** Primera pantalla de trabajo según lo que el usuario puede ver. */
   rutaInicial(): string {
     if (this.usuario()?.taller && !this.usuario()?.taller?.vigente && !this.usuario()?.es_superadmin) return '/ajustes/suscripcion';
+    // la que eligió en Ajustes, si todavía la puede ver
+    const elegida = PANTALLAS_INICIO.find((p) => p.ruta === this.usuario()?.pantalla_inicial);
+    if (elegida && this.tieneAlgunPermiso(elegida.permisos)) return '/' + elegida.ruta;
+    return this.rutaAutomatica();
+  }
+
+  /** La que toca por permisos cuando no eligió ninguna. */
+  rutaAutomatica(): string {
     if (this.tienePermiso('telefonos.ver')) return '/telefonos';
     if (this.tienePermiso('ordenes.ver')) return '/reparaciones';
     return '/dashboard';

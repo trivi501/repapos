@@ -263,6 +263,10 @@ class ImportadorInventario
                 $igual = in_array($campo, ['costo', 'precio', 'precio_locatario'], true)
                     ? ($antes === null ? $nuevo === null : $nuevo !== null && abs((float) $antes - $nuevo) < 0.005)
                     : (string) $antes === (string) $nuevo;
+                // el costo anterior solo lo ve el dueño
+                if (! $igual && $campo === 'costo' && ! auth()->user()?->can('ordenes.ver_costos')) {
+                    $antes = 'no visible';
+                }
                 if (! $igual) {
                     $cambios[] = ['campo' => self::NOMBRES[$campo], 'antes' => $antes, 'despues' => $nuevo];
                 }

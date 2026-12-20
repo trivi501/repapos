@@ -1,0 +1,42 @@
+/* de 4 en fila; si no caben, de 2 en 2 (con 3, la última ocupa todo el renglón) */
+.cifras { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); margin-bottom: 1rem; }
+@media (max-width: 1080px) { .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cifra:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.resurtir { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; > span { flex: 1 1 14rem; } }
+
+.lista { margin-bottom: 1rem; }
+.herramientas {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-border);
+  input, select { padding: 0.55rem 0.7rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: 0.9rem; }
+  .segmentado { flex-wrap: wrap; }
+}
+.busqueda {
+  position: relative; flex: 1 1 17rem;
+  app-icono { position: absolute; left: 0.7rem; top: 50%; translate: 0 -50%; color: var(--color-text-muted); }
+  input { width: 100%; padding-left: 2.2rem; }
+}
+
+thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; &:hover { text-decoration: underline; } }
+td, th { padding-inline: 0.6rem; }
+.nombre { max-width: 12.5rem; white-space: normal; small { display: block; } }
+.etiqueta-calidad { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: var(--tint-primary); color: var(--color-accent); }
+
+.existencia {
+  --nivel: var(--color-success);
+  min-width: 6.5rem;
+  &.bajo { --nivel: var(--color-warning); }
+  &.agotado { --nivel: var(--color-danger); }
+  > span:first-child { color: var(--nivel); font-size: 0.82rem; }
+  strong { font-size: 1.05rem; }
+  small { display: block; }
+}
+.nivel { display: block; height: 4px; margin: 0.25rem 0; border-radius: 999px; background: var(--color-border); overflow: hidden; i { display: block; height: 100%; border-radius: inherit; background: var(--nivel); } }
+.mas { padding: 0.75rem; text-align: center; border-top: 1px solid var(--color-border); }
+
+.a-lo-ancho { display: flex; flex-wrap: wrap; margin-bottom: 0.75rem; button { flex: 1; white-space: nowrap; } }
+.modal .ayuda { margin-bottom: 0.9rem; }
+.queda { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+
+.mas-vendidos-encabezado { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 0.5rem; h2 { margin: 0; } }
+.mas-vendidos-filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; select { padding: 0.45rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; } }
+
+@media (max-width: 640px) { .herramientas > * { width: 100%; } .nombre { max-width: none; } }

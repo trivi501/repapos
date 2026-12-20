@@ -1,12 +1,12 @@
-import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
-import { DineroPipe } from '../../shared/ui';
+import { DialogoService } from '../../core/services/dialogo.service';
+import { DineroPipe, fechaISO } from '../../shared/ui';
 import { AppIcono } from '../../shared/icono';
 
 interface ProductoCatalogo {
@@ -19,24 +19,55 @@ interface ProductoCatalogo {
   existencia: number;
 }
 
+/** Producto conseguido en otro local; pagado: '' = se le debe. */
+interface Externo {
+  local: string;
+  costo: number;
+  pagado: '' | 'caja' | 'otro';
+}
+
+/** Alta exprés: no estaba en el inventario y se da de alta al venderlo. */
+interface Express {
+  codigo: string;
+  costo: number | null;
+  piezas: number;
+}
+
 interface Linea {
-  producto_id: number;
+  clave: string;
+  producto_id: number | null;
   nombre: string;
   cantidad: number;
   precio: number;
+  /** El sistema no lo tenía contado, pero sí estaba en bodega. */
+  bodega?: boolean;
+  express?: Express;
+  externo?: Externo;
 }
+
+function altaVacia() {
+  return {
+    nombre: '', cantidad: 1, precio: null as number | null, costo: null as number | null,
+    local: '', pagado: '' as Externo['pagado'], codigo: '', piezas: null as number | null,
+  };
+}
+
+/** Tarjetas de producto que se pintan de una vez. */
+const POR_TANDA = 48;
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
 
 /** Punto de venta: el catálogo se trae una vez y se busca sin volver al servidor. */
 @Component({
   selector: 'app-venta-nueva',
-  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe],
   templateUrl: './venta-nueva.html',
+  styleUrl: './venta-nueva.scss',
 })
 export class VentaNueva implements OnInit {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
+  private readonly dialogo = inject(DialogoService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
@@ -47,6 +78,12 @@ export class VentaNueva implements OnInit {
   readonly buscar = signal('');
   readonly carrito = signal<Linea[]>([]);
   readonly guardando = signal(false);
+  /** Locales a los que ya se les ha comprado, para elegirlos de la lista. */
+  readonly locales = signal<string[]>([]);
+  /** Captura abierta: algo de otro local o un alta exprés. */
+  readonly alta = signal<'externo' | 'express' | null>(null);
+  private consecutivo = 0;
+  a = altaVacia();
   /** Por qué no se puede vender (caja cerrada o abierta desde otro día); null = sí se puede. */
   readonly sinCaja = signal<string | null>(null);
 
@@ -57,12 +94,23 @@ export class VentaNueva implements OnInit {
   clienteNombre = '';
   clienteTelefono = '';
 
+  private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
+  readonly categoria = signal('');
+  readonly tope = signal(POR_TANDA);
+  readonly categorias = computed(() => [...new Set(this.productos().map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+
+  // ---- abrir la caja sin salir de la venta
+  /** Se quedó abierta de otro día: hay que cerrarla en su pantalla. */
+  readonly cajaPorCerrar = signal(false);
+  readonly abriendo = signal(false);
+  fondo: number | null = null;
+
   readonly resultados = computed(() => {
     const q = this.buscar().trim().toLowerCase();
-    if (!q) return [];
+    const categoria = this.categoria();
     return this.productos()
-      .filter((p) => p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q))
-      .slice(0, 12);
+      // al buscar se busca en todo, aunque haya una categoría elegida
+      .filter((p) => (q ? p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q) : !categoria || p.categoria === categoria));
   });
 
   readonly formas = computed(() => [
@@ -73,16 +121,88 @@ export class VentaNueva implements OnInit {
     ...(this.tipo() === 'LOCATARIO' ? [{ valor: 'CRÉDITO', texto: 'A crédito' }] : []),
   ]);
 
+  readonly visibles = computed(() => this.resultados().slice(0, this.tope()));
+
   ngOnInit(): void {
-    this.api.get<{ productos: ProductoCatalogo[]; locatarios: string[]; sin_caja: string | null }>('ventas/catalogo').subscribe({
+    this.cargar();
+  }
+
+  private cargar(): void {
+    this.api.get<{ productos: ProductoCatalogo[]; locatarios: string[]; locales: string[]; sin_caja: string | null; caja_por_cerrar: boolean }>('ventas/catalogo').subscribe({
       next: (r) => {
         this.sinCaja.set(r.sin_caja);
+        this.cajaPorCerrar.set(r.caja_por_cerrar);
+        if (r.sin_caja && !r.caja_por_cerrar && this.auth.tienePermiso('cortes.ver')) this.sugerirFondo();
         this.productos.set(r.productos);
         this.locatarios.set(r.locatarios);
+        this.locales.set(r.locales);
         this.catalogoVacio.set(r.productos.length === 0);
       },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),
     });
+  }
+
+  /** El último corte dejó este fondo: se propone para no tener que recordarlo. */
+  private sugerirFondo(): void {
+    this.api.get<{ fondo_sugerido: number }>('cortes', { fecha: fechaISO() }).subscribe({
+      next: (r) => (this.fondo ??= r.fondo_sugerido),
+      error: () => undefined,
+    });
+  }
+
+  abrirCaja(): void {
+    this.abriendo.set(true);
+    this.api.post<{ message: string }>('cortes/abrir', { fondo: this.fondo ?? 0 }).subscribe({
+      next: (r) => {
+        this.abriendo.set(false);
+        this.avisos.ok(r.message);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.abriendo.set(false);
+        this.avisos.fallo(e);
+        // si alguien más ya la abrió, con esto se quita el aviso
+        this.cargar();
+      },
+    });
+  }
+
+  elegirCategoria(c: string): void {
+    this.categoria.set(c);
+    this.tope.set(POR_TANDA);
+    this.limpiarBusqueda();
+  }
+
+  /** Vacía también el campo: si se teclea muy rápido (lector de códigos) el valor anterior se quedaba escrito. */
+  private limpiarBusqueda(): void {
+    this.buscar.set('');
+    const campo = this.campo()?.nativeElement;
+    if (campo) campo.value = '';
+  }
+
+  mostrarMas(): void {
+    this.tope.update((t) => t + POR_TANDA);
+  }
+
+  piezasDe(p: ProductoCatalogo): number {
+    return this.carrito().find((l) => l.producto_id === p.id)?.cantidad ?? 0;
+  }
+
+  piezas(): number {
+    return this.carrito().reduce((s, l) => s + Number(l.cantidad), 0);
+  }
+
+  cambiarCantidad(l: Linea, mas: number): void {
+    const cantidad = Number(l.cantidad) + mas;
+    if (cantidad >= 1) this.carrito.update((c) => c.map((x) => (x === l ? { ...x, cantidad } : x)));
+  }
+
+  async vaciar(): Promise<void> {
+    if (await this.dialogo.confirmar('¿Quitar todos los productos de esta venta?')) this.carrito.set([]);
+  }
+
+  irAlCobro(): void {
+    document.getElementById('cobro')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   precioDe(p: ProductoCatalogo): number {
@@ -106,10 +226,9 @@ export class VentaNueva implements OnInit {
       const ya = c.find((l) => l.producto_id === p.id);
       return ya
         ? c.map((l) => (l === ya ? { ...l, cantidad: l.cantidad + 1 } : l))
-        : [...c, { producto_id: p.id, nombre: p.nombre, cantidad: 1, precio: this.precioDe(p) }];
+        : [...c, { clave: `p${p.id}`, producto_id: p.id, nombre: p.nombre, cantidad: 1, precio: this.precioDe(p) }];
     });
-    this.buscar.set('');
-    document.getElementById('buscar')?.focus();
+    this.limpiarBusqueda();
   }
 
   /** Con lector de códigos: Enter agrega el producto con ese código exacto, o el primer resultado. */
@@ -117,11 +236,49 @@ export class VentaNueva implements OnInit {
     const q = this.buscar().trim().toLowerCase();
     const exacto = this.productos().find((p) => p.codigo && p.codigo.toLowerCase() === q);
     const p = exacto ?? this.resultados()[0];
-    if (p) this.agregar(p);
+    if (q && p) this.agregar(p);
+  }
+
+  abrirAlta(cual: 'externo' | 'express'): void {
+    // lo que se buscó y no salió ya es el nombre
+    this.a = { ...altaVacia(), nombre: this.buscar().trim() };
+    this.alta.set(this.alta() === cual ? null : cual);
+    if (this.alta()) setTimeout(() => document.getElementById('a_nombre')?.focus());
+  }
+
+  altaCompleta(): boolean {
+    const a = this.a;
+    if (!a.nombre.trim() || !(Number(a.cantidad) >= 1) || a.precio === null || a.precio < 0) return false;
+    return this.alta() === 'externo' ? !!a.local.trim() && a.costo !== null && a.costo >= 0 : a.piezas === null || a.piezas >= a.cantidad;
+  }
+
+  /** Lo que queda de ganancia con lo que se lleva capturado. */
+  quedaria(): number {
+    return redondear(Number(this.a.cantidad) * (Number(this.a.precio) - Number(this.a.costo)));
+  }
+
+  agregarAlta(): void {
+    if (!this.altaCompleta()) return;
+    const a = this.a;
+    const linea: Linea = { clave: `n${++this.consecutivo}`, producto_id: null, nombre: a.nombre.trim(), cantidad: a.cantidad, precio: a.precio! };
+    if (this.alta() === 'externo') linea.externo = { local: a.local.trim(), costo: a.costo!, pagado: a.pagado };
+    else linea.express = { codigo: a.codigo.trim(), costo: a.costo, piezas: a.piezas ?? a.cantidad };
+    this.carrito.update((c) => [...c, linea]);
+    this.alta.set(null);
+    this.limpiarBusqueda();
   }
 
   quitar(l: Linea): void {
     this.carrito.update((c) => c.filter((x) => x !== l));
+  }
+
+  hay(l: Linea): number {
+    return l.express ? l.express.piezas : this.existencia(l.producto_id ?? 0);
+  }
+
+  /** Dice que las piezas que faltan sí están en bodega: entran al inventario al cobrar. */
+  marcarBodega(l: Linea, si: boolean): void {
+    this.carrito.update((c) => c.map((x) => (x === l ? { ...x, bodega: si } : x)));
   }
 
   existencia(id: number): number {
@@ -129,7 +286,8 @@ export class VentaNueva implements OnInit {
   }
 
   excede(l: Linea): boolean {
-    return Number(l.cantidad) > this.existencia(l.producto_id);
+    if (l.producto_id === null) return !!l.express && Number(l.cantidad) > l.express.piezas;
+    return !l.bodega && Number(l.cantidad) > this.existencia(l.producto_id);
   }
 
   // Son métodos y no computed: cantidad, precio y descuento cambian con ngModel, fuera de los signals.
@@ -158,7 +316,15 @@ export class VentaNueva implements OnInit {
     this.guardando.set(true);
     this.api
       .post<{ message: string; venta: { id: number } }>('ventas', {
-        lineas: this.carrito().map((l) => ({ producto_id: l.producto_id, cantidad: l.cantidad, precio: l.precio })),
+        lineas: this.carrito().map((l) => ({
+          cantidad: l.cantidad,
+          precio: l.precio,
+          ...(l.externo
+            ? { externo: { ...l.externo, nombre: l.nombre, pagado: l.externo.pagado || null } }
+            : l.express
+              ? { express: { ...l.express, nombre: l.nombre } }
+              : { producto_id: l.producto_id, bodega: !!l.bodega }),
+        })),
         descuento: this.descuento || 0,
         metodo: this.metodo,
         tipo: this.tipo(),

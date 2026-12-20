@@ -14,6 +14,7 @@ use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\ModuloController;
 use App\Http\Controllers\OrdenRefaccionController;
 use App\Http\Controllers\OrdenReparacionController;
+use App\Http\Controllers\OtrosLocalesController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ImportarInventarioController;
 use App\Http\Controllers\PerfilController;
@@ -76,6 +77,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/perfil', [PerfilController::class, 'update']);
+    Route::put('/perfil/pantalla-inicial', [PerfilController::class, 'pantallaInicial']);
     Route::get('/suscripcion', [SuscripcionController::class, 'show']);
 
     // dueño del sistema
@@ -178,6 +180,12 @@ Route::middleware('auth:sanctum')->group(function () {
         // punto de venta
         Route::get('ventas', [VentaController::class, 'index'])->middleware('permission:ventas.ver');
         Route::get('ventas/catalogo', [VentaController::class, 'catalogo'])->middleware('permission:ventas.crear');
+        // productos conseguidos en otro local: qué se debe y pagos
+        Route::middleware('permission:salidas.crear')->group(function () {
+            Route::get('ventas/otros-locales', [OtrosLocalesController::class, 'index']);
+            Route::post('ventas/otros-locales/liquidar', [OtrosLocalesController::class, 'liquidar']);
+            Route::post('ventas/otros-locales/{detalle}/deshacer', [OtrosLocalesController::class, 'deshacer'])->whereNumber('detalle');
+        });
         Route::get('ventas/{venta}', [VentaController::class, 'show'])->middleware('permission:ventas.ver');
         Route::get('ventas/{venta}/ticket', [VentaController::class, 'ticket'])->middleware('permission:ventas.ver');
         Route::get('ventas/{venta}/pdf', [VentaController::class, 'pdf'])->middleware('permission:ventas.ver');

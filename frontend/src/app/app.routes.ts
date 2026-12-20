@@ -123,6 +123,7 @@ export const routes: Routes = [
       // ventas e inventario
       { path: 'ventas', ...conPermiso('ventas.ver'), loadComponent: () => import('./features/ventas/ventas').then((m) => m.Ventas) },
       { path: 'ventas/nueva', ...conPermiso('ventas.crear'), loadComponent: () => import('./features/ventas/venta-nueva').then((m) => m.VentaNueva) },
+      { path: 'ventas/otros-locales', ...conPermiso('salidas.crear'), loadComponent: () => import('./features/ventas/otros-locales').then((m) => m.OtrosLocales) },
       { path: 'ventas/:id', ...conPermiso('ventas.ver'), loadComponent: () => import('./features/ventas/venta-detalle').then((m) => m.VentaDetalle) },
       { path: 'inventario', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/inventario').then((m) => m.Inventario) },
       { path: 'autocontestador', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/autocontestador').then((m) => m.Autocontestador) },
@@ -158,6 +159,7 @@ export const routes: Routes = [
           { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },
           { path: 'sucursales', ...conPermiso('sucursales.ver'), loadComponent: () => import('./features/sucursales/sucursales').then((m) => m.Sucursales) },
           { path: 'roles', ...conPermiso('roles.crear'), loadComponent: () => import('./features/roles/roles').then((m) => m.Roles) },
+          { path: 'inicio', loadComponent: () => import('./features/ajustes/pantalla-inicio').then((m) => m.PantallaInicio) },
           { path: 'suscripcion', loadComponent: () => import('./features/suscripcion/suscripcion').then((m) => m.Suscripcion) },
         ],
       },

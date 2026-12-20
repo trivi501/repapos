@@ -27,7 +27,7 @@
       <div class="card tabla-scroll">
         <table>
           <thead>
-            <tr><th>Producto</th><th class="der">Cant.</th><th class="der">Precio</th><th class="der">Importe</th>
+            <tr><th>Producto</th><th class="der">Cantidad</th><th class="der">Importe</th>
               @if (activa()) {
                 <th>Devolver</th>
               }
@@ -41,9 +41,12 @@
                   @if (d.devuelto) {
                     <span class="badge badge-warning">{{ d.devuelto }} devuelta(s)</span>
                   }
+                  @if (d.local_origen) {
+                    <br /><small class="tenue">De {{ d.local_origen }}</small>
+                    <span class="badge" [class.badge-success]="d.local_pagado" [class.badge-warning]="!d.local_pagado">{{ d.local_pagado ? 'cuenta saldada' : 'pendiente con el local' }}</span>
+                  }
                 </td>
-                <td class="der">{{ d.cantidad }}</td>
-                <td class="der">{{ d.precio | dinero }}</td>
+                <td class="der sin-salto">{{ d.cantidad }} × {{ d.precio | dinero }}</td>
                 <td class="der">{{ d.importe | dinero }}</td>
                 @if (activa()) {
                   <td>
@@ -108,6 +111,12 @@
         <div class="linea-monto"><span>Pagado</span><span>{{ v.pagado | dinero }}</span></div>
         @if (v.saldo > 0) {
           <div class="linea-monto debe"><b>Debe</b><b>{{ v.saldo | dinero }}</b></div>
+        }
+        @if (v.ganancia !== undefined && activa()) {
+          <div class="linea-monto a-favor"><b>Ganancia</b><b>{{ v.ganancia | dinero }}</b></div>
+          @if (sinCosto()) {
+            <p class="ayuda">Falta el costo de {{ sinCosto() }}: la ganancia real es menor. Captúralo en Inventario → Por completar.</p>
+          }
         }
         @if (v.recibido !== null) {
           <div class="linea-monto"><span>Pagó con</span><span>{{ v.recibido | dinero }}</span></div>

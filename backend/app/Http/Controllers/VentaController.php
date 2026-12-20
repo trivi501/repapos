@@ -7,8 +7,10 @@ use App\Models\AperturaCaja;
 use App\Models\Locatario;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Models\VentaDetalle;
 use App\Support\Documentos;
 use App\Support\Inventario;
+use App\Support\OtrosLocales;
 use App\Support\WhatsApp;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -31,16 +33,18 @@ class VentaController extends Controller
                 fn ($q) => $q->where('created_at', '>=', $desde)->where('created_at', '<', $hasta->copy()->addDay()))
             ->orderByDesc('id')->get();
         $pagadas = $ventas->where('estatus', '!=', Venta::CANCELADA);
+        // la ganancia solo la ve el dueño (el mismo permiso que los costos de las reparaciones)
+        $verCostos = $r->user()->can('ordenes.ver_costos');
 
         return response()->json([
-            'ventas' => $ventas->map(fn (Venta $v) => $this->formato($v))->values(),
+            'ventas' => $ventas->map(fn (Venta $v) => $this->formato($v) + ($verCostos ? ['ganancia' => $v->ganancia] : []))->values(),
             'desde' => $desde->toDateString(),
             'hasta' => $hasta->toDateString(),
             'resumen' => [
                 'ventas' => $pagadas->count(),
                 'total' => $pagadas->sum(fn ($v) => $v->neto),
                 'por_cobrar' => $pagadas->sum(fn ($v) => $v->saldo),
-                'ganancia' => $pagadas->sum(fn ($v) => $v->ganancia),
+                ...($verCostos ? ['ganancia' => $pagadas->sum(fn ($v) => $v->ganancia)] : []),
                 'cliente' => $pagadas->where('tipo', Venta::CLIENTE)->sum(fn ($v) => $v->neto),
                 'locatario' => $pagadas->where('tipo', Venta::LOCATARIO)->sum(fn ($v) => $v->neto),
                 'metodos' => collect([...Venta::METODOS, Venta::CREDITO])->mapWithKeys(fn ($m) => [$m => $pagadas->where('metodo', $m)->sum(fn ($v) => $v->neto)]),
@@ -62,16 +66,33 @@ class VentaController extends Controller
             'existencia' => $p->existencia->cantidad ?? 0,
         ]);
 
-        return response()->json(['productos' => $productos, 'locatarios' => Locatario::orderBy('nombre')->pluck('nombre'),
+        return response()->json(['productos' => $productos,
+            'locales' => VentaDetalle::deOtroLocal()->distinct()->orderBy('local_origen')->pluck('local_origen'),
+            'locatarios' => Locatario::orderBy('nombre')->pluck('nombre'),
             // null = se puede vender; si no, por qué (caja cerrada o abierta desde otro día)
-            'sin_caja' => AperturaCaja::motivoSinVenta()]);
+            'sin_caja' => AperturaCaja::motivoSinVenta(),
+            // se quedó abierta de otro día: primero se cierra
+            'caja_por_cerrar' => AperturaCaja::motivoSinVenta() !== null && AperturaCaja::actual() !== null]);
     }
 
     public function store(Request $r)
     {
         $d = $r->validate([
             'lineas' => ['required', 'array', 'min:1'],
-            'lineas.*.producto_id' => ['required', 'integer'],
+            // cada renglón: un producto del catálogo, un alta exprés o algo conseguido en otro local
+            'lineas.*.producto_id' => ['nullable', 'integer'],
+            'lineas.*.bodega' => ['nullable', 'boolean'],
+            'lineas.*.express' => ['nullable', 'array'],
+            'lineas.*.express.nombre' => ['required_with:lineas.*.express', 'string', 'max:255'],
+            'lineas.*.express.codigo' => ['nullable', 'string', 'max:60'],
+            'lineas.*.express.categoria' => ['nullable', 'string', 'max:100'],
+            'lineas.*.express.costo' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'lineas.*.express.piezas' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'lineas.*.externo' => ['nullable', 'array'],
+            'lineas.*.externo.nombre' => ['required_with:lineas.*.externo', 'string', 'max:255'],
+            'lineas.*.externo.local' => ['required_with:lineas.*.externo', 'string', 'max:120'],
+            'lineas.*.externo.costo' => ['required_with:lineas.*.externo', 'numeric', 'min:0', 'max:9999999'],
+            'lineas.*.externo.pagado' => ['nullable', Rule::in(OtrosLocales::FORMAS)],
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:10000'],
             'lineas.*.precio' => ['required', 'numeric', 'min:0'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
@@ -83,6 +104,10 @@ class VentaController extends Controller
             'cliente_telefono' => ['nullable', 'regex:/^[\d\s\-\+\(\)]{10,20}$/'],
         ], [
             'lineas.required' => 'Agrega al menos un producto.',
+            'lineas.*.express.nombre.required_with' => 'Escribe el nombre del producto.',
+            'lineas.*.externo.nombre.required_with' => 'Escribe el nombre del producto.',
+            'lineas.*.externo.local.required_with' => 'Escribe de qué local se trajo.',
+            'lineas.*.externo.costo.required_with' => 'Escribe en cuánto se consiguió.',
             'locatario.required_if' => 'Elige a qué locatario se le vende.',
             'cliente_telefono.regex' => 'El teléfono del cliente debe tener al menos 10 dígitos.',
         ]);
@@ -91,9 +116,22 @@ class VentaController extends Controller
         $productos = Producto::whereIn('id', collect($d['lineas'])->pluck('producto_id'))->get()->keyBy('id');
         $lineas = [];
         foreach ($d['lineas'] as $l) {
+            $base = ['cantidad' => (int) $l['cantidad'], 'precio' => (float) $l['precio']];
+            abort_if(count(array_filter([$l['producto_id'] ?? null, $l['express'] ?? null, $l['externo'] ?? null])) !== 1, 422, 'Hay un producto mal capturado en la venta.');
+            if (! empty($l['externo'])) {
+                abort_if(($l['externo']['pagado'] ?? null) && ! $r->user()->can('salidas.crear'), 403, 'No tienes permiso para registrar pagos a otros locales.');
+                $lineas[] = $base + ['externo' => $l['externo']];
+                continue;
+            }
+            // meter piezas al inventario al vender pide el mismo permiso que una entrada
+            abort_if((! empty($l['express']) || ! empty($l['bodega'])) && ! $r->user()->can('inventario.movimiento'), 403, 'No tienes permiso para dar entrada a productos de bodega.');
+            if (! empty($l['express'])) {
+                $lineas[] = $base + ['express' => $l['express']];
+                continue;
+            }
             $p = $productos->get($l['producto_id']);
             abort_unless($p, 404);
-            $lineas[] = ['producto' => $p, 'cantidad' => (int) $l['cantidad'], 'precio' => (float) $l['precio']];
+            $lineas[] = $base + ['producto' => $p, 'bodega' => ! empty($l['bodega'])];
         }
 
         // venta a locatario: tiene que ser uno de la lista del taller
@@ -120,12 +158,19 @@ class VentaController extends Controller
         return response()->json(['message' => $mensaje, 'venta' => ['id' => $venta->id]], 201);
     }
 
-    public function show(Venta $venta)
+    public function show(Request $r, Venta $venta)
     {
         $venta->load('detalles', 'user', 'pagos');
+        $verCostos = $r->user()->can('ordenes.ver_costos');
+        $venta->detalles->each(function (VentaDetalle $d) use ($venta, $verCostos) {
+            $d->setRelation('venta', $venta->withoutRelations());
+            $d->makeVisible(['local_origen', ...($verCostos ? ['costo'] : [])])->makeHidden('venta');
+            if ($d->local_origen !== null) {
+                $d->setAttribute('local_pagado', $d->debe_local == 0);
+            }
+        });
 
-        return response()->json($this->formato($venta) + [
-            'ganancia' => $venta->ganancia,
+        return response()->json($this->formato($venta) + ($verCostos ? ['ganancia' => $venta->ganancia] : []) + [
             'whatsapp' => WhatsApp::enlaceTicketVenta($venta),
             'pdf_publico' => route('venta.pdf', $venta->token),
         ]);
@@ -183,7 +228,7 @@ class VentaController extends Controller
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
-        $msg = 'Devolución registrada por '.dinero($res['valor']).'; las piezas regresaron al inventario.';
+        $msg = 'Devolución registrada por '.dinero($res['valor']).'; '.$this->destinoPiezas($venta).'.';
         $msg .= match ($res['destino']) {
             'efectivo' => ' Se le devuelven '.dinero($res['reembolso']).' en efectivo (salen de la caja).',
             'saldo_favor' => ' Quedan '.dinero($res['reembolso']).' como su saldo a favor.',
@@ -191,6 +236,18 @@ class VentaController extends Controller
         };
 
         return response()->json(['message' => $msg]);
+    }
+
+    /** Lo que se trajo de otro local no entra al inventario: se le regresa a ese local. */
+    private function destinoPiezas(Venta $venta): string
+    {
+        $externos = $venta->detalles()->whereNotNull('local_origen')->count();
+
+        return match (true) {
+            $externos === 0 => 'las piezas regresaron al inventario',
+            $externos === $venta->detalles()->count() => 'regresa las piezas al local de donde se trajeron',
+            default => 'las piezas propias regresaron al inventario; lo de otros locales regrésalo a su local',
+        };
     }
 
     public function cancelar(Venta $venta)
@@ -202,6 +259,6 @@ class VentaController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['message' => "Venta {$venta->folio} cancelada: las piezas regresaron al inventario y se restaron ".dinero($pagado).' de la caja.']);
+        return response()->json(['message' => "Venta {$venta->folio} cancelada: {$this->destinoPiezas($venta)} y se restaron ".dinero($pagado).' de la caja.']);
     }
 }

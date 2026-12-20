@@ -37,6 +37,7 @@ php artisan serve --port=8000
 | Rol           | Correo                         |
 |---------------|--------------------------------|
 | Administrador | admin@tallercelulares.test     |
+| Empleado      | empleado@tallercelulares.test  |
 | Recepcionista | recepcion@tallercelulares.test |
 | Tecnico       | tecnico@tallercelulares.test   |
 
@@ -61,6 +62,8 @@ npm start   # http://localhost:4200
 | **Locatarios** | Teléfonos (con exportar a Excel), resumen por locatario con estado de cuenta, saldos a favor |
 | **Clientes** | Reparaciones (secciones 01–08, ficha, comprobante imprimible y PDF), clientes, equipos |
 | **Ventas** | Punto de venta (a crédito para locatarios, devoluciones, cancelación), ventas del día, inventario con kárdex y traspasos |
+| | Productos traídos de otro local (costo, pago al local y ganancia) y alta exprés de lo que se vende sin estar en el inventario |
+| **Pantalla de inicio** | Cada usuario elige qué ve primero al entrar (Ajustes → Mi inicio) |
 | **Caja** | Corte de caja (solo cuenta efectivo) e historial, salidas de dinero |
 | **Ajustes** | Configuración y textos de WhatsApp, logo, usuarios, sucursales, roles, suscripción |
 | **Sistema** | Panel de talleres (solo el dueño del sistema) |
@@ -82,6 +85,9 @@ Los permisos se validan en el backend (middleware `permission:` en `routes/api.p
 Las gráficas del **Panel** tienen un permiso cada una (`panel.ingresos`, `panel.ventas`, `panel.telefonos`, `panel.reparaciones`, `panel.cobranza`).
 Los administradores las ven todas por su rol. A los demás se les eligen persona por persona en **Usuarios**, y de inicio solo tienen reparaciones y teléfonos.
 `GET /api/panel` entrega únicamente las secciones que el usuario puede ver. Si un rol incluye una gráfica, no se le puede quitar a una sola persona de ese rol.
+
+**Versión dueño y versión empleado:** los costos, las ganancias y el valor del inventario solo los recibe quien tiene `ordenes.ver_costos`
+(Administrador: dueño o gerente). La API no se los manda a los demás roles; no basta con ocultarlos en la pantalla.
 
 ## Separación de datos
 

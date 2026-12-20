@@ -18,6 +18,8 @@ export interface Usuario {
   /** Minutos sin actividad para cerrar la sesión web (0 = nunca); lo elige el taller en Configuración. */
   inactividad_minutos?: number;
   sucursal_id?: number | null;
+  /** Pantalla que eligió ver primero al entrar (null = automática). */
+  pantalla_inicial?: string | null;
   sucursales?: { id: number; nombre: string }[];
   taller?: TallerActual | null;
   /** Módulos que usa el taller (Configuración > Módulos). */

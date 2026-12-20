@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,12 +6,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
+import { DineroPipe, dinero } from '../../shared/ui';
 import { Producto } from './inventario';
 import { DialogoService } from '../../core/services/dialogo.service';
 
 @Component({
   selector: 'app-producto-form',
-  imports: [FormsModule, RouterLink],
+  imports: [DecimalPipe, DineroPipe, FormsModule, RouterLink],
   templateUrl: './producto-form.html',
 })
 export class ProductoForm implements OnInit {
@@ -23,6 +25,8 @@ export class ProductoForm implements OnInit {
 
   readonly id = signal<number | null>(null);
   readonly guardando = signal(false);
+  readonly dinero = dinero;
+  readonly porCompletar = signal(false);
   readonly marcas = ['Motorola', 'Samsung', 'iPhone', 'Xiaomi', 'Redmi', 'Poco', 'Huawei', 'Honor', 'Oppo', 'Vivo', 'Realme', 'ZTE', 'LG', 'Nokia', 'TCL', 'Alcatel', 'Infinix', 'Tecno', 'Google Pixel'];
   readonly calidades = ['Original', 'Original con marco', 'OLED', 'Incell', 'TFT', 'AAA', 'Genérica', 'Service Pack'];
   readonly categorias = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
@@ -38,9 +42,10 @@ export class ProductoForm implements OnInit {
     this.api.get<Producto>(`inventario/${id}`).subscribe({
       next: (p) => {
         this.m = {
-          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, departamento: p.departamento ?? '', marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: Number(p.costo), precio: Number(p.precio),
+          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, departamento: p.departamento ?? '', marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: Number(p.costo ?? 0), precio: Number(p.precio),
           precio_locatario: p.precio_locatario !== null ? Number(p.precio_locatario) : null, minimo: p.minimo, maximo: p.maximo ?? 0, existencia_inicial: 0,
         };
+        this.porCompletar.set(!!p.por_completar);
         this.id.set(id);
         this.guardando.set(false);
       },

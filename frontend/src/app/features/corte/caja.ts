@@ -44,10 +44,10 @@ import { AppIcono } from '../../shared/icono';
             <label for="notas_ap">Notas:</label>
             <input id="notas_ap" maxlength="255" placeholder="Opcional (p. ej. turno de la mañana)" [(ngModel)]="notas" />
           </div>
-          @if (fondo !== x.fondo_sugerido) {
+          @if ((fondo ?? 0) !== x.fondo_sugerido) {
             <p class="ayuda aviso-naranja">El fondo no coincide con lo que dejó el último corte ({{ x.fondo_sugerido | dinero }}).</p>
           }
-          <button class="btn btn-primary separado" (click)="abrir()" [disabled]="enviando() || !(fondo >= 0)">Abrir caja</button>
+          <button class="btn btn-primary separado" (click)="abrir()" [disabled]="enviando() || (fondo ?? 0) < 0">Abrir caja</button>
         </div>
       } @else {
         <!-- cerrar -->
@@ -58,6 +58,9 @@ import { AppIcono } from '../../shared/icono';
             Desde las <strong>{{ hora(a.abierta_at) }}</strong>{{ a.fecha.slice(0, 10) !== hoy ? ' del ' + (a.fecha | fecha) : '' }}
             {{ a.user ? 'por ' + a.user.name : '' }}{{ a.notas ? ' · ' + a.notas : '' }}
           </p>
+          @if (a.fecha.slice(0, 10) !== hoy) {
+            <p class="alert alert-info">Se quedó abierta desde otro día. Cuenta el efectivo y ciérrala para poder abrir la de hoy.</p>
+          }
           <div class="rejilla-2">
             <div class="lista-corte">
               <span>Fondo inicial:</span>
@@ -112,7 +115,10 @@ export class Caja implements OnInit {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
 
-  readonly hoy = fechaISO();
+  /** Se calcula cada vez: la pantalla puede quedarse abierta de un día para otro. */
+  get hoy(): string {
+    return fechaISO();
+  }
   readonly hora = hora;
   readonly textoDiferencia = textoDiferencia;
   readonly d = signal<CorteDatos | null>(null);
@@ -120,7 +126,8 @@ export class Caja implements OnInit {
   /** El corte que se acaba de guardar al cerrar la caja. */
   readonly cerrado = signal<{ turno: number; fecha: string; contado: number; diferencia: number; retiro: number; fondo_siguiente: number } | null>(null);
 
-  fondo = 0;
+  /** Vacío cuenta como 0: se puede abrir sin fondo. */
+  fondo: number | null = 0;
   contado: number | null = null;
   retiro = 0;
   retiroEscrito = false;
@@ -171,7 +178,7 @@ export class Caja implements OnInit {
 
   abrir(): void {
     this.enviando.set(true);
-    this.api.post<{ message: string }>('cortes/abrir', { fondo: this.fondo, notas: this.notas }).subscribe({
+    this.api.post<{ message: string }>('cortes/abrir', { fondo: this.fondo ?? 0, notas: this.notas }).subscribe({
       next: (r) => {
         this.enviando.set(false);
         this.cerrado.set(null);
@@ -181,6 +188,8 @@ export class Caja implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
         this.avisos.fallo(e);
+        // alguien más ya la abrió (otra pestaña u otro usuario): se muestra como está de verdad
+        this.cargar(this.hoy);
       },
     });
   }

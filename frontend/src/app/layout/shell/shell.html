@@ -90,7 +90,7 @@
         <div class="usuario-panel" role="menu">
           <div class="usuario-cabeza">
             <strong>{{ usuario()?.name }}</strong>
-            <small>{{ usuario()?.roles?.join(', ') }}</small>
+            <small>{{ usuario()?.roles?.join(', ') }} · {{ auth.veCostos() ? 'ves costos y ganancias' : 'versión empleado' }}</small>
           </div>
           @if (auth.sucursalesElegibles().length) {
             <label class="usuario-sucursal">

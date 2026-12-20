@@ -9,6 +9,19 @@ use Illuminate\Validation\Rules\Password;
 /** Cada quien cambia su nombre, correo y contraseña. */
 class PerfilController extends Controller
 {
+    /** Pantallas que se pueden elegir para ver primero al entrar. */
+    public const PANTALLAS = ['dashboard', 'ventas/nueva', 'ventas', 'inventario', 'caja', 'corte', 'reparaciones', 'telefonos'];
+
+    /** Qué pantalla quiere ver primero (null = automática). La web revisa que siga teniendo permiso de verla. */
+    public function pantallaInicial(Request $r)
+    {
+        $d = $r->validate(['pantalla' => ['present', 'nullable', Rule::in(self::PANTALLAS)]]);
+        $u = $r->user();
+        $u->forceFill(['pantalla_inicial' => $d['pantalla']])->save();
+
+        return response()->json(['message' => 'Pantalla de inicio guardada.', 'user' => AuthController::formatUser($u)]);
+    }
+
     public function update(Request $r)
     {
         $u = $r->user();

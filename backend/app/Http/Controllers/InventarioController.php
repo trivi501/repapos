@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Movimiento;
 use App\Models\Producto;
 use App\Models\Sucursal;
+use App\Models\VentaDetalle;
 use App\Support\Autocontestador;
 use App\Support\BuscadorPiezas;
 use App\Support\Excel;
@@ -15,6 +16,17 @@ use RuntimeException;
 
 class InventarioController extends Controller
 {
+    /** Costos y valor del inventario: solo el dueño (el mismo permiso que los costos de las reparaciones). */
+    private function verCostos(): bool
+    {
+        return (bool) auth()->user()?->can('ordenes.ver_costos');
+    }
+
+    private function formato(Producto $p): array
+    {
+        return $this->verCostos() ? $p->toArray() : collect($p->toArray())->except('costo')->all();
+    }
+
     public function index(Request $r)
     {
         $productos = Producto::query()
@@ -32,11 +44,16 @@ class InventarioController extends Controller
             $productos = $productos->filter(fn ($p) => ($p->existencia->cantidad ?? 0) <= $p->minimo);
         }
 
+        if ($r->boolean('por_completar')) {
+            $productos = $productos->where('por_completar', true);
+        }
+
         return response()->json([
-            'productos' => $productos->map(fn ($p) => $p->toArray() + ['hay' => $p->existencia->cantidad ?? 0])->values(),
+            'productos' => $productos->map(fn ($p) => $this->formato($p) + ['hay' => $p->existencia->cantidad ?? 0])->values(),
             'categorias' => Producto::query()->distinct()->orderBy('categoria')->pluck('categoria')->filter()->merge(Producto::CATEGORIAS)->unique()->values(),
             'sucursales' => Sucursal::where('id', '!=', Sucursal::actualId())->orderBy('nombre')->get(['id', 'nombre']),
-            'valor' => $productos->sum(fn ($p) => ($p->existencia->cantidad ?? 0) * (float) $p->costo),
+            ...($this->verCostos() ? ['valor' => $productos->sum(fn ($p) => ($p->existencia->cantidad ?? 0) * (float) $p->costo)] : []),
+            'por_completar' => Producto::where('por_completar', true)->count(),
             'bajos' => $productos->filter(fn ($p) => ($p->existencia->cantidad ?? 0) <= $p->minimo && $p->minimo > 0)->count(),
         ]);
     }
@@ -51,10 +68,10 @@ class InventarioController extends Controller
 
     public function show(Producto $inventario)
     {
-        return response()->json($inventario);
+        return response()->json($this->formato($inventario));
     }
 
-    protected function validar(Request $r): array
+    protected function validar(Request $r, bool $pedirCosto = true): array
     {
         return $r->validate([
             'codigo' => ['nullable', 'string', 'max:60'],
@@ -64,7 +81,7 @@ class InventarioController extends Controller
             'marca' => ['nullable', 'string', 'max:60'],
             'calidad' => ['nullable', 'string', 'max:40'],
             'modelos' => ['nullable', 'string', 'max:500'],
-            'costo' => ['required', 'numeric', 'min:0'],
+            'costo' => [$pedirCosto ? 'required' : 'exclude', 'numeric', 'min:0'],
             'precio' => ['required', 'numeric', 'min:0'],
             'precio_locatario' => ['nullable', 'numeric', 'min:0'],
             'minimo' => ['required', 'integer', 'min:0'],
@@ -79,7 +96,7 @@ class InventarioController extends Controller
             'codigo' => trim($d['codigo'] ?? ''), 'nombre' => trim($d['nombre']), 'categoria' => trim($d['categoria'] ?? ''),
             'departamento' => trim($d['departamento'] ?? ''),
             'marca' => trim($d['marca'] ?? ''), 'modelos' => trim($d['modelos'] ?? ''), 'calidad' => trim($d['calidad'] ?? ''),
-            'costo' => $d['costo'], 'precio' => $d['precio'], 'precio_locatario' => $d['precio_locatario'] ?? null, 'minimo' => $d['minimo'],
+            ...(isset($d['costo']) ? ['costo' => $d['costo']] : []), 'precio' => $d['precio'], 'precio_locatario' => $d['precio_locatario'] ?? null, 'minimo' => $d['minimo'],
             'maximo' => (int) ($d['maximo'] ?? 0),
         ];
     }
@@ -92,14 +109,21 @@ class InventarioController extends Controller
             Inventario::ajuste($p, (int) $d['existencia_inicial'], 'Existencia inicial');
         }
 
-        return response()->json(['message' => "Producto {$p->nombre} agregado.", 'producto' => $p], 201);
+        return response()->json(['message' => "Producto {$p->nombre} agregado.", 'producto' => $this->formato($p)], 201);
     }
 
     public function update(Request $r, Producto $inventario)
     {
-        $inventario->update($this->campos($this->validar($r)));
+        // quien no ve el costo edita lo demás, y el costo se queda como estaba
+        $campos = $this->campos($this->validar($r, $this->verCostos()));
+        if ($inventario->por_completar && $this->verCostos()) {
+            $campos['por_completar'] = false;
+            // lo que se vendió antes de saber el costo ya puede calcular su ganancia
+            VentaDetalle::where('producto_id', $inventario->id)->where('costo', 0)->update(['costo' => $campos['costo']]);
+        }
+        $inventario->update($campos);
 
-        return response()->json(['message' => 'Producto actualizado.', 'producto' => $inventario]);
+        return response()->json(['message' => 'Producto actualizado.', 'producto' => $this->formato($inventario)]);
     }
 
     public function destroy(Producto $inventario)
@@ -207,8 +231,9 @@ class InventarioController extends Controller
         $texto = $lista->map(fn ($p) => '• '.$p['nombre'].($p['calidad'] !== '' ? " ({$p['calidad']})" : '')." — *{$p['pedir']}*")
             ->implode("\n");
 
-        return response()->json(['productos' => $lista, 'texto' => $texto,
-            'costo_estimado' => round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)]);
+        return response()->json($this->verCostos()
+            ? ['productos' => $lista, 'texto' => $texto, 'costo_estimado' => round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)]
+            : ['productos' => $lista->map(fn ($p) => collect($p)->except('costo')), 'texto' => $texto]);
     }
 
     public function exportarResurtir()
@@ -222,6 +247,9 @@ class InventarioController extends Controller
         }
         $filas[] = [];
         $filas[] = ['', 'Total', '', '', '', '', '', '', $lista->sum('pedir'), '', round($lista->sum(fn ($p) => $p['pedir'] * $p['costo']), 2)];
+        if (! $this->verCostos()) {
+            $filas = array_map(fn ($f) => array_slice($f, 0, 9), $filas); // sin las dos columnas de costo
+        }
 
         return Excel::descargar(Excel::nombre('resurtir'), [['nombre' => 'Para resurtir', 'filas' => $filas, 'negritas' => [0, count($filas) - 1]]]);
     }
@@ -229,8 +257,11 @@ class InventarioController extends Controller
     public function kardex(Producto $producto)
     {
         return response()->json([
-            'producto' => $producto->load('existencia')->toArray() + ['hay' => $producto->existencia->cantidad ?? 0],
-            'movimientos' => $producto->movimientos()->with('user:id,name')->latest('id')->paginate(100),
+            'producto' => $this->formato($producto->load('existencia')) + ['hay' => $producto->existencia->cantidad ?? 0],
+            // el importe de una entrada o de una refacción es su costo
+            'movimientos' => $producto->movimientos()->with('user:id,name')->latest('id')->paginate(100)
+                ->through(fn (Movimiento $m) => $this->verCostos() || ! in_array($m->tipo, [Movimiento::ENTRADA, Movimiento::REPARACION], true)
+                    ? $m : $m->setAttribute('importe', 0)),
         ]);
     }
 }

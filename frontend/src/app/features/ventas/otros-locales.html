@@ -1,0 +1,90 @@
+<div class="encabezado">
+  <h1>Pagos a otros locales <small class="tenue">· sucursal {{ auth.sucursalActual()?.nombre }}</small></h1>
+  @if (auth.tienePermiso('ventas.crear')) {
+    <a class="btn btn-primary" routerLink="/ventas/nueva">+ Nueva venta</a>
+  }
+</div>
+
+<div class="card filtros">
+  <button class="btn btn-secondary" [class.activo]="pendientes()" (click)="ver(true)">Por pagar</button>
+  <div class="form-field"><label for="desde">Desde</label><input id="desde" type="date" [(ngModel)]="desde" /></div>
+  <div class="form-field"><label for="hasta">Hasta</label><input id="hasta" type="date" [(ngModel)]="hasta" /></div>
+  <button class="btn btn-secondary" [class.activo]="!pendientes()" (click)="ver(false)">Ver todo lo vendido</button>
+</div>
+
+@if (datos(); as d) {
+  <div class="tarjetas">
+    <div class="card dato"><span>{{ d.resumen.debe < 0 ? 'Te deben' : 'Debes a otros locales' }}</span><strong [class.debe]="d.resumen.debe > 0">{{ (d.resumen.debe < 0 ? -d.resumen.debe : d.resumen.debe) | dinero }}</strong></div>
+    <div class="card dato"><span>Se consiguió en</span><strong>{{ d.resumen.costo | dinero }}</strong></div>
+    @if (d.resumen.ganancia !== undefined) {
+      <div class="card dato"><span>Se vendió en</span><strong>{{ d.resumen.cobrado | dinero }}</strong></div>
+      <div class="card dato"><span>Quedó de ganancia</span><strong class="a-favor">{{ d.resumen.ganancia | dinero }}</strong></div>
+    }
+  </div>
+
+  @for (l of d.locales; track l.local) {
+    <div class="card tabla-scroll separado-abajo">
+      <div class="contenido filas-centro">
+        <h2 class="crece">{{ l.local }}
+          @if (l.debe > 0) {
+            <span class="badge badge-warning">se le deben {{ l.debe | dinero }}</span>
+          } @else if (l.debe < 0) {
+            <span class="badge badge-primary">te debe {{ -l.debe | dinero }}</span>
+          } @else {
+            <span class="badge badge-success">a mano</span>
+          }
+        </h2>
+        @if (l.debe > 0) {
+          <button class="btn btn-primary btn-sm" [disabled]="ocupado()" (click)="liquidar(l, l.productos, 'caja')">Pagar todo de la caja</button>
+          <button class="btn btn-secondary btn-sm" [disabled]="ocupado()" (click)="liquidar(l, l.productos, 'otro')">Ya se pagó por otro medio</button>
+        } @else if (l.debe < 0) {
+          <button class="btn btn-secondary btn-sm" [disabled]="ocupado()" (click)="liquidar(l, l.productos, 'otro')">Ya me lo regresó</button>
+        }
+      </div>
+      <table tablaTarjetas>
+        <thead>
+          <tr><th>Venta</th><th>Producto</th><th class="der">Costó</th>
+            @if (auth.veCostos()) {
+              <th class="der">Vendido</th><th class="der">Quedó</th>
+            }
+            <th>Pago al local</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of l.productos; track p.id) {
+            <tr [class.cancelada]="p.cancelada">
+              <td><a [routerLink]="['/ventas', p.venta_id]">N° {{ p.folio }}</a><br /><small class="tenue">{{ p.fecha | fecha }}</small></td>
+              <td>{{ p.piezas }} x <strong>{{ p.nombre }}</strong></td>
+              <td class="der">{{ p.costo | dinero }}</td>
+              @if (auth.veCostos()) {
+                <td class="der">{{ p.cobrado | dinero }}</td>
+                <td class="der" [class.debe]="(p.ganancia ?? 0) < 0"><strong>{{ p.ganancia | dinero }}</strong></td>
+              }
+              <td>
+                @if (p.debe > 0) {
+                  <span class="debe">Debes {{ p.debe | dinero }}</span>
+                } @else if (p.debe < 0) {
+                  Te debe {{ -p.debe | dinero }}
+                } @else if (p.pagado_at && p.piezas) {
+                  Pagado {{ p.pagado_at | fecha }}{{ p.de_caja ? ' · de la caja' : '' }}
+                } @else {
+                  —
+                }
+              </td>
+              <td class="sin-salto">
+                @if (p.debe > 0) {
+                  <button class="btn btn-secondary btn-sm" [disabled]="ocupado()" (click)="liquidar(l, [p], 'caja')">De la caja</button>
+                  <button class="btn btn-secondary btn-sm" [disabled]="ocupado()" (click)="liquidar(l, [p], 'otro')">Otro medio</button>
+                } @else if (p.debe === 0 && p.pagado_at && p.piezas && !p.de_caja) {
+                  <button class="btn btn-secondary btn-sm" [disabled]="ocupado()" (click)="deshacer(p)">No se ha pagado</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @empty {
+    <div class="card"><div class="empty-state">{{ pendientes() ? 'No le debes nada a otros locales.' : 'No se vendió nada de otros locales en estas fechas.' }}</div></div>
+  }
+}

@@ -3,6 +3,10 @@
   <a class="btn btn-secondary" routerLink="/inventario">← Inventario</a>
 </div>
 
+@if (porCompletar()) {
+  <div class="alert alert-info">Se dio de alta exprés al venderlo. Revisa sus datos{{ auth.veCostos() ? ' y su costo; al guardar deja de estar por completar' : '; el dueño le pone el costo' }}.</div>
+}
+
 <form class="card contenido ancho-3xl" (ngSubmit)="guardar()">
   <div class="rejilla-1-2">
     <div class="form-field"><label for="codigo">Código</label><input id="codigo" name="codigo" [(ngModel)]="m.codigo" /></div>
@@ -53,7 +57,9 @@
     </div>
   </div>
   <div class="rejilla-3">
-    <div class="form-field"><label for="costo">Costo $</label><input id="costo" name="costo" type="number" step="0.01" min="0" [(ngModel)]="m.costo" (focus)="$any($event.target).select()" /></div>
+    @if (!id() || auth.veCostos()) {
+      <div class="form-field"><label for="costo">Costo $</label><input id="costo" name="costo" type="number" step="0.01" min="0" [(ngModel)]="m.costo" (focus)="$any($event.target).select()" /></div>
+    }
     <div class="form-field"><label for="minimo">Mínimo (avisar)</label><input id="minimo" name="minimo" type="number" min="0" [(ngModel)]="m.minimo" (focus)="$any($event.target).select()" /></div>
     <div class="form-field">
       <label for="maximo">Máximo</label>
@@ -68,6 +74,9 @@
       <input id="precio_locatario" name="precio_locatario" type="number" step="0.01" min="0" placeholder="Vacío = mismo que cliente final" [(ngModel)]="m.precio_locatario" />
     </div>
   </div>
+  @if ((!id() || auth.veCostos()) && m.costo > 0 && m.precio > 0) {
+    <p class="ayuda separado-abajo">Ganas <b [class.a-favor]="m.precio >= m.costo" [class.debe]="m.precio < m.costo">{{ m.precio - m.costo | dinero }}</b> por pieza ({{ (m.precio - m.costo) / m.precio * 100 | number: '1.0-0' }}% del precio){{ m.precio_locatario ? ' y ' + dinero(m.precio_locatario - m.costo) + ' con locatarios' : '' }}.</p>
+  }
   @if (!id()) {
     <div class="form-field campo-corto">
       <label for="existencia_inicial">Piezas que hay ahorita en esta sucursal</label>

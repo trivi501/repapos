@@ -14,6 +14,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
   selector: 'app-venta-detalle',
   imports: [FormsModule, RouterLink, DineroPipe, FechaPipe],
   templateUrl: './venta-detalle.html',
+  styles: `td, th { padding-inline: 0.6rem; } td:first-child { max-width: 20rem; white-space: normal; } @media (max-width: 1400px) { td:first-child { max-width: 9.5rem; } } td .input-corto { width: 4rem; }`,
 })
 export class VentaDetalle implements OnInit {
   private readonly dialogo = inject(DialogoService);
@@ -25,6 +26,10 @@ export class VentaDetalle implements OnInit {
   readonly venta = signal<Venta | null>(null);
   readonly activa = computed(() => this.venta()?.estatus !== 'CANCELADA');
   readonly puedeDevolver = computed(() => (this.venta()?.detalles ?? []).some((d) => d.cantidad - d.devuelto > 0));
+  /** Productos propios vendidos sin costo capturado (altas exprés): inflan la ganancia. */
+  readonly sinCosto = computed(() =>
+    (this.venta()?.detalles ?? []).filter((d) => d.costo !== undefined && Number(d.costo) === 0 && !d.local_origen).map((d) => d.nombre).join(', '),
+  );
   readonly metodoTexto = metodoTexto;
 
   piezas: Record<number, number> = {};
@@ -67,7 +72,7 @@ export class VentaDetalle implements OnInit {
       this.avisos.fallo('Indica cuántas piezas regresa.');
       return;
     }
-    if (!await this.dialogo.confirmar('¿Registrar la devolución? Las piezas regresan al inventario.')) return;
+    if (!await this.dialogo.confirmar('¿Registrar la devolución? Las piezas propias regresan al inventario; las de otro local, a su local.')) return;
     this.ejecutar(this.api.post(`ventas/${this.id}/devolver`, { piezas: this.piezas, destino: this.destino, nota: this.nota }));
   }
 
@@ -78,7 +83,7 @@ export class VentaDetalle implements OnInit {
   async cancelar(): Promise<void> {
     const v = this.venta()!;
     const dinero_ = Number(v.pagado) > 0 ? ` y se restan ${dinero(v.pagado)} de la caja de hoy` : '';
-    if (!await this.dialogo.confirmar(`¿Cancelar la venta ${v.folio}? Las piezas regresan al inventario${dinero_}.`)) return;
+    if (!await this.dialogo.confirmar(`¿Cancelar la venta ${v.folio}? Las piezas propias regresan al inventario${dinero_}.`)) return;
     this.ejecutar(this.api.post(`ventas/${this.id}/cancelar`));
   }
 }
