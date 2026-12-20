@@ -140,32 +140,19 @@ La página de registro queda abierta: cualquiera puede crear un taller de prueba
 
 ## Subir cambios después
 
-**Compila Angular antes de subir.** Si no, el sitio se quedará con la pantalla anterior.
-
-**PC**
+**Mac** (compila Angular, pide confirmar, sube a `main` y actualiza el servidor)
 ```bash
-npm --prefix frontend run build
+bash deploy/publicar.sh "Describe el cambio" --servidor root@repapos.tech
 ```
 
-**PC**
-```bash
-git add -A
-```
-
-**PC**
-```bash
-git commit -m "Describe el cambio"
-```
-
-**PC**
-```bash
-git push
-```
+Sin `--servidor` solo sube a GitHub; después se aplica en el servidor:
 
 **VPS** (te pedirá usuario y token)
 ```bash
 bash /var/www/repapos/deploy/actualizar.sh
 ```
+
+Si lo haces a mano, **compila Angular antes de subir** (`npm --prefix frontend run build`). Si no, el sitio se quedará con la pantalla anterior.
 
 `actualizar.sh` baja la versión nueva de GitHub, respalda la base en `/var/backups/repapos`, pone RepaPOS en mantenimiento, aplica el código y las migraciones, y lo vuelve a abrir.
 No toca `.env`, las fotos, los logos ni las otras apps.
