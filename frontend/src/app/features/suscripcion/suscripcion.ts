@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
+import { DialogoService } from '../../core/services/dialogo.service';
 import { AppIcono } from '../../shared/icono';
 import { DineroPipe } from '../../shared/ui';
 
@@ -34,13 +36,22 @@ interface Datos {
   datos_pago: string;
   contacto: string | null;
   /** null = sin pago en línea: se paga como dice `datos_pago`. */
-  en_linea: { puede_pagar: boolean; prueba: boolean; automatico: boolean; cobro_fallido: boolean; cancela: boolean } | null;
+  en_linea: {
+    puede_pagar: boolean;
+    /** En pesos se paga con Mercado Pago (si no, con Stripe). */
+    mercado_pago: boolean;
+    dolares: boolean;
+    prueba: boolean;
+    automatico: boolean;
+    cobro_fallido: boolean;
+    cancela: boolean;
+  } | null;
   pagos: Pago[];
 }
 
 @Component({
   selector: 'app-suscripcion',
-  imports: [AppIcono, DatePipe, DineroPipe],
+  imports: [AppIcono, DatePipe, DineroPipe, FormsModule],
   template: `
     @if (d(); as x) {
       <div class="encabezado"><h1>Suscripción de {{ x.taller.nombre }}</h1></div>
@@ -48,7 +59,7 @@ interface Datos {
       <div aria-live="polite">
         @switch (regreso()) {
           @case ('confirmado') { <div class="alert alert-success">Recibimos tu pago. {{ x.estado_texto }}.</div> }
-          @case ('esperando') { <div class="alert alert-info">Estamos esperando la confirmación de tu pago. Con tarjeta tarda unos segundos; con OXXO o transferencia puede tardar un día hábil. Tu plan se activa solo.</div> }
+          @case ('esperando') { <div class="alert alert-info">Estamos esperando la confirmación de tu pago. Con tarjeta suele tardar unos minutos; con OXXO o transferencia, hasta un día hábil. Tu plan se activa solo.</div> }
           @case ('cancelado') { <div class="alert alert-info">No se hizo ningún cobro. Puedes intentarlo cuando quieras.</div> }
         }
       </div>
@@ -71,8 +82,15 @@ interface Datos {
             } @else {
               <p>El cobro automático está activo: tu plan se renueva solo.</p>
             }
-            <button type="button" class="btn btn-primary" [disabled]="abriendo()" (click)="administrar()">{{ x.en_linea?.cobro_fallido ? 'Cambiar mi tarjeta' : 'Administrar mi pago' }}</button>
-            <p class="ayuda">Ahí cambias tu tarjeta, ves tus recibos o cancelas el cobro automático.</p>
+            @if (x.en_linea?.mercado_pago) {
+              <div class="acciones-fila">
+                <button type="button" class="btn" [class.btn-primary]="x.en_linea?.cobro_fallido" [class.btn-secondary]="!x.en_linea?.cobro_fallido" [disabled]="abriendo()" (click)="administrar()">Cambiar mi tarjeta</button>
+                <button type="button" class="btn btn-secondary" [disabled]="abriendo()" (click)="cancelar()">Cancelar cobro automático</button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn-primary" [disabled]="abriendo()" (click)="administrar()">{{ x.en_linea?.cobro_fallido ? 'Cambiar mi tarjeta' : 'Administrar mi pago' }}</button>
+              <p class="ayuda">Ahí cambias tu tarjeta, ves tus recibos o cancelas el cobro automático.</p>
+            }
           }
           <p class="ayuda">Número de cuenta: #{{ x.taller.id }}</p>
         </div>
@@ -84,7 +102,7 @@ interface Datos {
               @if (x.en_linea?.prueba) {
                 <div class="alert alert-info">Modo de prueba: no se cobra dinero real.</div>
               }
-              @if (x.precio_mensual_usd && x.precio_anual_usd) {
+              @if (x.en_linea?.dolares && x.precio_mensual_usd && x.precio_anual_usd) {
                 <div class="monedas" role="group" aria-label="Moneda">
                   <button type="button" class="btn btn-sm" [class.btn-primary]="!usd()" [class.btn-secondary]="usd()" [attr.aria-pressed]="!usd()" (click)="usd.set(false)">Pesos</button>
                   <button type="button" class="btn btn-sm" [class.btn-primary]="usd()" [class.btn-secondary]="!usd()" [attr.aria-pressed]="usd()" (click)="usd.set(true)">Dólares</button>
@@ -98,13 +116,20 @@ interface Datos {
                   <button type="button" class="btn btn-primary" [disabled]="abriendo()" (click)="pagar('anual', true)">Pagar por año</button>
                 </div>
               </div>
-              <p class="ayuda">Se cobra a tu tarjeta y se renueva solo. Lo cancelas cuando quieras desde aquí.</p>
+              @if (conMercadoPago()) {
+                <div class="form-field">
+                  <label for="correo-pago">Correo con el que vas a pagar en Mercado Pago</label>
+                  <input id="correo-pago" type="email" autocomplete="email" aria-describedby="ayuda-correo" [ngModel]="correo()" (ngModelChange)="correo.set($event)" />
+                  <small class="ayuda" id="ayuda-correo">Para pagar por mes o por año debe ser el mismo de tu cuenta de Mercado Pago; si no, rechaza el pago.</small>
+                </div>
+              }
+              <p class="ayuda">Los planes de arriba se cobran a tu tarjeta y se renuevan solos. Los cancelas cuando quieras desde aquí.</p>
               <button type="button" class="btn btn-secondary unico" [disabled]="abriendo()" (click)="pagar('anual', false)">Pagar un año, sin renovación</button>
               <p class="ayuda">{{ usd() ? 'Con tarjeta.' : 'Con tarjeta, OXXO o transferencia.' }} No se vuelve a cobrar.</p>
               @if (x.contacto) {
                 <p class="ayuda">¿Prefieres pagar de otra forma? <a [href]="x.contacto" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>
               }
-              <p class="ayuda seguro"><app-icono n="lock" /> El pago se hace en la página de Stripe. RepaPOS no ve ni guarda tu tarjeta.</p>
+              <p class="ayuda seguro"><app-icono n="lock" /> El pago se hace en la página de {{ conMercadoPago() ? 'Mercado Pago' : 'Stripe' }}. RepaPOS no ve ni guarda tu tarjeta.</p>
             } @else {
               <div class="rejilla-2 separado-abajo">
                 <div class="plan"><span>Mensual</span><strong>{{ x.precio_mensual | dinero }}</strong>@if (x.precio_mensual_usd) {<span>o {{ x.precio_mensual_usd }} dólares</span>}</div>
@@ -155,11 +180,14 @@ export class Suscripcion implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
+  private readonly dialogo = inject(DialogoService);
   private readonly route = inject(ActivatedRoute);
 
   readonly d = signal<Datos | null>(null);
   readonly usd = signal(false);
   readonly abriendo = signal(false);
+  readonly correo = signal(this.auth.usuarioActual()?.email ?? '');
+  readonly conMercadoPago = computed(() => !!this.d()?.en_linea?.mercado_pago && !this.usd());
   /** Cómo volvió de la página de pago (?pago=enviado o cancelado). */
   private readonly vuelta = signal<string | null>(null);
   private reloj?: ReturnType<typeof setTimeout>;
@@ -200,13 +228,13 @@ export class Suscripcion implements OnInit, OnDestroy {
 
   private cargar(): void {
     clearTimeout(this.reloj);
-    this.api.get<Datos>('suscripcion').subscribe({
+    this.api.get<Datos>('suscripcion', this.vuelta() === 'enviado' ? { revisar: 1 } : {}).subscribe({
       next: (d) => {
         const cambio = d.vigente !== this.auth.usuarioActual()?.taller?.vigente;
         this.d.set(d);
         // el resto del sistema debe enterarse de que ya puede (o ya no puede) trabajar
         if (cambio) this.auth.refrescar().subscribe({ error: () => undefined });
-        if (this.regreso() === 'esperando' && this.intentos++ < 10) this.reloj = setTimeout(() => this.cargar(), 3000);
+        if (this.regreso() === 'esperando' && this.intentos++ < 8) this.reloj = setTimeout(() => this.cargar(), 5000);
       },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),
     });
@@ -219,7 +247,30 @@ export class Suscripcion implements OnInit, OnDestroy {
   }
 
   pagar(plan: Plan, automatico: boolean): void {
-    this.abrir('suscripcion/pagar', { plan, automatico, moneda: this.usd() ? 'USD' : 'MXN' });
+    const correo = this.correo().trim();
+    if (automatico && this.conMercadoPago() && !/^\S+@\S+\.\S+$/.test(correo)) {
+      this.avisos.fallo('Escribe el correo con el que vas a pagar en Mercado Pago.');
+      document.getElementById('correo-pago')?.focus();
+      return;
+    }
+    this.abrir('suscripcion/pagar', { plan, automatico, moneda: this.usd() ? 'USD' : 'MXN', correo: correo || null });
+  }
+
+  async cancelar(): Promise<void> {
+    if (!(await this.dialogo.confirmar('¿Cancelar el cobro automático? Conservas lo que ya pagaste y puedes volver a activarlo después.', { aceptar: 'Sí, cancelar el cobro', cancelar: 'Conservarlo' }))) return;
+    this.abriendo.set(true);
+    this.api.post<{ message: string }>('suscripcion/cancelar', {}).subscribe({
+      next: (r) => {
+        this.abriendo.set(false);
+        this.vuelta.set(null);
+        this.avisos.ok(r.message);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.abriendo.set(false);
+        this.avisos.fallo(e);
+      },
+    });
   }
 
   administrar(): void {

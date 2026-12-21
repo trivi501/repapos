@@ -1,5 +1,7 @@
 # Cobrar la suscripción con Stripe
 
+> Los pagos en pesos van por Mercado Pago (MERCADO-PAGO.md). Stripe queda para dólares; en pesos solo se usa si no hay clave de Mercado Pago.
+
 El taller paga desde **Ajustes › Suscripción** y su plan se activa solo. La tarjeta se captura en la página de Stripe: RepaPOS nunca la ve.
 Mientras falten las claves, la pantalla sigue mostrando el pago por WhatsApp.
 

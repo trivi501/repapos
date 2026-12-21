@@ -47,6 +47,8 @@ Route::post('/password/olvide', [\App\Http\Controllers\PasswordResetController::
 Route::post('/password/restablecer', [\App\Http\Controllers\PasswordResetController::class, 'restablecer'])->middleware('throttle:10,1');
 // Stripe avisa aquí de los pagos de suscripción (se valida su firma)
 Route::post('stripe/webhook', \App\Http\Controllers\StripeWebhookController::class);
+// Mercado Pago avisa aquí de los pagos de suscripción (el pago se consulta con ellos antes de abonarlo)
+Route::post('mercadopago/aviso', \App\Http\Controllers\MercadoPagoAvisoController::class)->name('mercadopago.aviso')->middleware('throttle:240,1');
 Route::get('/producto', [RegistroController::class, 'producto']);
 
 // Consulta pública del cliente: por folio (sección 08) o con el enlace de su comprobante.
@@ -82,6 +84,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/perfil/pantalla-inicial', [PerfilController::class, 'pantallaInicial']);
     Route::get('/suscripcion', [SuscripcionController::class, 'show']);
     Route::post('/suscripcion/pagar', [SuscripcionController::class, 'pagar'])->middleware('throttle:10,1');
+    Route::post('/suscripcion/cancelar', [SuscripcionController::class, 'cancelar'])->middleware('throttle:10,1');
     Route::post('/suscripcion/portal', [SuscripcionController::class, 'portal'])->middleware('throttle:10,1');
 
     // dueño del sistema

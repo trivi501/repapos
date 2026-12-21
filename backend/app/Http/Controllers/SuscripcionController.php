@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SuscripcionPago;
 use App\Models\Taller;
 use App\Models\User;
+use App\Support\MercadoPago;
 use App\Support\Stripe;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -17,6 +18,16 @@ class SuscripcionController extends Controller
     public function show(Request $r)
     {
         $taller = $r->user()->taller;
+        // al volver de pagar no se espera el aviso; y si está por vencer se revisa por si algún aviso se perdió
+        if (MercadoPago::configurado() && $r->user()->hasRole(User::ROL_ADMIN)
+            && ($r->boolean('revisar') || ($taller->mp_suscripcion && $taller->diasRestantes() <= 3))) {
+            try {
+                MercadoPago::revisar($taller);
+                $taller->refresh();
+            } catch (RequestException|ConnectionException $e) {
+                $this->registrar($e);
+            }
+        }
         $mensaje = 'Hola, quiero activar mi plan de '.config('venta.producto')." para el taller \"{$taller->nombre}\" (cuenta #{$taller->id}).";
 
         return response()->json([
@@ -44,57 +55,93 @@ class SuscripcionController extends Controller
     /** null = no hay pago en línea para este usuario (sin configurar, no es administrador, o su cuenta no paga). */
     private function pagoEnLinea(User $u, Taller $t): ?array
     {
-        $puedePagar = Stripe::disponiblePara($t) && ! in_array($t->estado, [Taller::CORTESIA, Taller::SUSPENDIDO], true);
+        $automatico = $t->mp_suscripcion || $t->stripe_suscripcion;
+        $paga = ! in_array($t->estado, [Taller::CORTESIA, Taller::SUSPENDIDO], true);
+        $mp = $paga && MercadoPago::disponiblePara($t);
+        $stripe = $paga && Stripe::disponiblePara($t);
         // con un cobro automático vivo siempre se muestra, para que lo pueda cancelar
-        if (! $u->hasRole(User::ROL_ADMIN) || ! Stripe::configurado() || (! $puedePagar && ! $t->stripe_suscripcion)) {
+        if (! $u->hasRole(User::ROL_ADMIN) || (! $mp && ! $stripe && ! $automatico)) {
             return null;
         }
 
         return [
-            'puede_pagar' => $puedePagar && ! $t->stripe_suscripcion,
-            'prueba' => Stripe::dePrueba(),
-            'automatico' => (bool) $t->stripe_suscripcion,
-            'cobro_fallido' => in_array($t->stripe_estado, ['past_due', 'unpaid'], true),
-            'cancela' => (bool) $t->stripe_cancela,
+            'puede_pagar' => ($mp || $stripe) && ! $automatico,
+            // con quién se paga en pesos; los dólares siempre van por Stripe
+            'mercado_pago' => $t->mp_suscripcion ? true : ($t->stripe_suscripcion ? false : $mp),
+            'dolares' => $stripe,
+            'prueba' => $mp ? MercadoPago::dePrueba() : ($stripe && Stripe::dePrueba()),
+            'automatico' => (bool) $automatico,
+            'cobro_fallido' => $t->mp_suscripcion ? $t->mp_fallido : in_array($t->stripe_estado, ['past_due', 'unpaid'], true),
+            'cancela' => ! $t->mp_suscripcion && $t->stripe_cancela,
         ];
     }
 
-    /** Abre la página de pago de Stripe. */
+    /** Abre la página de pago: Mercado Pago en pesos, Stripe en dólares (o en pesos si no hay Mercado Pago). */
     public function pagar(Request $r)
     {
         $d = $r->validate([
             'plan' => ['required', 'in:mensual,anual'],
             'automatico' => ['required', 'boolean'],
             'moneda' => ['required', Rule::in(['MXN', 'USD'])],
+            'correo' => ['nullable', 'email', 'max:255'],
         ]);
         $t = $r->user()->taller;
         $enLinea = $this->pagoEnLinea($r->user(), $t);
         abort_if($enLinea['automatico'] ?? false, 422, 'Ya tienes el cobro automático activo. Adminístralo desde tu suscripción.');
         abort_unless($enLinea['puede_pagar'] ?? false, 403, 'El pago en línea no está disponible para esta cuenta.');
         abort_if(! $d['automatico'] && $d['plan'] === 'mensual', 422, 'El plan mensual se paga con cobro automático.');
-        abort_if($d['moneda'] === 'USD' && ! config("venta.precio_{$d['plan']}_usd"), 422, 'Este plan no se cobra en dólares.');
+        abort_if($d['moneda'] === 'USD' && (! $enLinea['dolares'] || ! config("venta.precio_{$d['plan']}_usd")), 422, 'Este plan no se cobra en dólares.');
 
-        return $this->abrir(fn () => Stripe::urlDePago($t, $r->user(), $d['plan'], $d['automatico'], $d['moneda']));
+        return $this->abrir(fn () => match (true) {
+            $d['moneda'] === 'USD' || ! $enLinea['mercado_pago'] => Stripe::urlDePago($t, $r->user(), $d['plan'], $d['automatico'], $d['moneda']),
+            $d['automatico'] => MercadoPago::urlDeSuscripcion($t, $d['plan'], $d['correo'] ?? $r->user()->email),
+            default => MercadoPago::urlDePagoUnico($t),
+        });
     }
 
-    /** Página de Stripe para cambiar la tarjeta, ver recibos o cancelar el cobro automático. */
+    /** Página para cambiar la tarjeta (con Stripe, también recibos y cancelar). */
     public function portal(Request $r)
     {
         $t = $r->user()->taller;
         // aunque esté suspendido o en cortesía: siempre debe poder cancelar un cobro que sigue activo
-        abort_unless($r->user()->hasRole(User::ROL_ADMIN) && Stripe::configurado() && $t->stripe_cliente, 403, 'Esta cuenta no tiene pagos en línea.');
+        abort_unless($r->user()->hasRole(User::ROL_ADMIN) && ($t->mp_suscripcion || (Stripe::configurado() && $t->stripe_cliente)), 403, 'Esta cuenta no tiene pagos en línea.');
 
-        return $this->abrir(fn () => Stripe::urlDelPortal($t));
+        return $this->abrir(fn () => $t->mp_suscripcion ? MercadoPago::urlDeTarjeta($t) : Stripe::urlDelPortal($t));
+    }
+
+    /** Cancela el cobro automático de Mercado Pago (el de Stripe se cancela en su portal). */
+    public function cancelar(Request $r)
+    {
+        $t = $r->user()->taller;
+        abort_unless($r->user()->hasRole(User::ROL_ADMIN) && $t->mp_suscripcion, 403, 'Esta cuenta no tiene un cobro automático que cancelar.');
+
+        return $this->intentar(function () use ($t) {
+            MercadoPago::cancelar($t);
+
+            return ['message' => 'Cancelaste el cobro automático. Ya no se te cobrará.'];
+        }, 'No se pudo cancelar el cobro automático. Intenta de nuevo o escríbenos por WhatsApp.');
     }
 
     private function abrir(\Closure $url)
     {
-        try {
-            return response()->json(['url' => $url()]);
-        } catch (RequestException|ConnectionException $e) {
-            Log::error('Stripe: '.($e instanceof RequestException ? $e->response->json('error.message') : $e->getMessage()));
+        return $this->intentar(fn () => ['url' => $url()], 'No se pudo abrir la página de pago. Intenta de nuevo o escríbenos por WhatsApp.');
+    }
 
-            return response()->json(['message' => 'No se pudo abrir la página de pago. Intenta de nuevo o escríbenos por WhatsApp.'], 502);
+    private function intentar(\Closure $accion, string $siFalla)
+    {
+        try {
+            return response()->json($accion());
+        } catch (RequestException|ConnectionException $e) {
+            $this->registrar($e);
+
+            return response()->json(['message' => $siFalla], 502);
         }
+    }
+
+    private function registrar(\Throwable $e): void
+    {
+        Log::error('Pago en línea: '.($e instanceof RequestException
+            ? $e->response->status().' '.($e->response->json('error.message') ?? $e->response->json('message'))
+            : $e->getMessage()));
     }
 }

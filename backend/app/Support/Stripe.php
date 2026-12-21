@@ -176,25 +176,8 @@ class Stripe
     {
         DB::transaction(function () use ($o, $ref, $plan, $centavos, $moneda, $suscripcion, $minimo) {
             $t = self::taller($o);
-            if (! $t || SuscripcionPago::where('stripe_ref', $ref)->exists()) {
+            if (! $t || ! SuscripcionPago::abonar($t, $ref, $plan, $centavos / 100, $moneda, (bool) $suscripcion, $minimo, $o['hosted_invoice_url'] ?? null)) {
                 return;
-            }
-            // se suma a lo que le queda pagado o de prueba, para que no pierda días por pagar antes
-            $vence = $t->pagado_hasta?->gte(today()) ? $t->pagado_hasta : ($t->estado === Taller::PRUEBA ? $t->prueba_hasta : null);
-            $base = $vence?->gte(today()) ? $vence->copy() : today();
-            $hasta = $plan === 'anual' ? $base->addYearNoOverflow() : $base->addMonthNoOverflow();
-            if ($minimo?->gt($hasta)) {
-                $hasta = $minimo;
-            }
-
-            SuscripcionPago::create([
-                'taller_id' => $t->id, 'plan' => $plan, 'importe' => $centavos / 100, 'moneda' => strtoupper($moneda),
-                'automatico' => (bool) $suscripcion, 'hasta' => $hasta, 'stripe_ref' => $ref, 'recibo_url' => $o['hosted_invoice_url'] ?? null,
-            ]);
-            $t->pagado_hasta = $hasta;
-            // suspender y dar cortesía son decisiones del dueño del sistema: un pago no las cambia
-            if (! in_array($t->estado, [Taller::SUSPENDIDO, Taller::CORTESIA], true)) {
-                $t->estado = Taller::ACTIVO;
             }
             if ($suscripcion) {
                 if ($t->stripe_suscripcion !== $suscripcion) {

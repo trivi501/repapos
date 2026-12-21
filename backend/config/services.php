@@ -42,7 +42,14 @@ return [
         'webhook_url' => env('EVOLUTION_WEBHOOK_URL'),
     ],
 
-    // Cobro de la suscripción de los talleres. Sin las dos claves no se muestra el pago en línea. Ver deploy/STRIPE.md
+    // Cobro en pesos de la suscripción de los talleres. Sin la clave no se muestra. Ver deploy/MERCADO-PAGO.md
+    'mercadopago' => [
+        'token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+        // mientras se prueba: el único taller (número de cuenta) que ve los botones de pago
+        'taller_prueba' => env('MERCADOPAGO_TALLER_PRUEBA'),
+    ],
+
+    // Cobro en dólares (y en pesos si no hay Mercado Pago). Sin las dos claves no se muestra. Ver deploy/STRIPE.md
     'stripe' => [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
