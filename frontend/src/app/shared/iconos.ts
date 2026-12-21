@@ -65,6 +65,7 @@ export const ICONOS: Record<string, string> = {
   "temperature": "<path d=\"M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5\"/><path d=\"M10 9l4 0\"/>",
   "circle-x": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M10 10l4 4m0 -4l-4 4\"/>",
   "x": "<path d=\"M18 6l-12 12\"/><path d=\"M6 6l12 12\"/>",
+  "clock": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 7v5l3 3\"/>",
   "chevron-left": "<path d=\"M15 6l-6 6l6 6\"/>",
   "chevron-right": "<path d=\"M9 6l6 6l-6 6\"/>",
   "brand-whatsapp": "<path d=\"M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9\"/><path d=\"M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1\"/>",

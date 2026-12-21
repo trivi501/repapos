@@ -20,6 +20,7 @@ class Venta extends Model
     public const TRANSFERENCIA = 'TRANSFERENCIA';
     public const METODOS = [self::EFECTIVO, self::TARJETA, self::TRANSFERENCIA];   // con los que entra dinero
     public const CREDITO = 'CRÉDITO';                                                // se paga después (solo locatarios)
+    public const MIXTO = 'MIXTO';                                                    // con dos o más formas en el mismo cobro
 
     public const PAGADA = 'PAGADA';
     public const PENDIENTE = 'CRÉDITO';     // a crédito, todavía debe
@@ -89,7 +90,39 @@ class Venta extends Model
 
     public function getCambioAttribute(): float
     {
-        return $this->recibido !== null ? max(0, round((float) $this->recibido - (float) $this->total, 2)) : 0.0;
+        if ($this->recibido === null) {
+            return 0.0;
+        }
+        // en pago mixto el cambio sale solo de la parte en efectivo
+        $base = $this->metodo === self::MIXTO ? ($this->desglose()[self::EFECTIVO] ?? 0) : (float) $this->total;
+
+        return max(0, round((float) $this->recibido - $base, 2));
+    }
+
+    /**
+     * Cuánto se pagó con cada forma al cobrar (sin abonos ni devoluciones posteriores).
+     *
+     * @return array<string, float>
+     */
+    public function desglose(): array
+    {
+        if ($this->metodo !== self::MIXTO) {
+            return in_array($this->metodo, self::METODOS, true) ? [$this->metodo => (float) $this->total] : [];
+        }
+
+        return $this->pagos->filter(fn (Pago $p) => (float) $p->monto > 0 && str_starts_with((string) $p->concepto, 'Venta'))
+            ->groupBy('metodo')->map(fn ($g) => round((float) $g->sum('monto'), 2))->all();
+    }
+
+    /** Forma de pago para el ticket: "Efectivo", o en mixto "Efectivo $300.00 + Tarjeta $500.00". */
+    public function formaDePago(): string
+    {
+        $texto = fn (string $m) => ucfirst(mb_strtolower($m));
+        if ($this->metodo !== self::MIXTO) {
+            return $texto($this->metodo);
+        }
+
+        return collect($this->desglose())->map(fn ($monto, $m) => $texto($m).' '.dinero($monto))->implode(' + ');
     }
 
     public function getGananciaAttribute(): float

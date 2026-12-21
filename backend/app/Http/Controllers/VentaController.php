@@ -32,6 +32,7 @@ class VentaController extends Controller
             ->when($r->boolean('credito'), fn ($q) => $q->conSaldo(),
                 fn ($q) => $q->where('created_at', '>=', $desde)->where('created_at', '<', $hasta->copy()->addDay()))
             ->orderByDesc('id')->get();
+        $ventas->where('metodo', Venta::MIXTO)->load('pagos');
         $pagadas = $ventas->where('estatus', '!=', Venta::CANCELADA);
         // la ganancia solo la ve el dueño (el mismo permiso que los costos de las reparaciones)
         $verCostos = $r->user()->can('ordenes.ver_costos');
@@ -47,14 +48,17 @@ class VentaController extends Controller
                 ...($verCostos ? ['ganancia' => $pagadas->sum(fn ($v) => $v->ganancia)] : []),
                 'cliente' => $pagadas->where('tipo', Venta::CLIENTE)->sum(fn ($v) => $v->neto),
                 'locatario' => $pagadas->where('tipo', Venta::LOCATARIO)->sum(fn ($v) => $v->neto),
-                'metodos' => collect([...Venta::METODOS, Venta::CREDITO])->mapWithKeys(fn ($m) => [$m => $pagadas->where('metodo', $m)->sum(fn ($v) => $v->neto)]),
+                // las de pago mixto se reparten en cada forma; lo devuelto sale del efectivo
+                'metodos' => collect([...Venta::METODOS, Venta::CREDITO])->mapWithKeys(fn ($m) => [$m => round($pagadas->where('metodo', $m)->sum(fn ($v) => $v->neto)
+                    + $pagadas->where('metodo', Venta::MIXTO)->sum(fn ($v) => ($v->desglose()[$m] ?? 0) - ($m === Venta::EFECTIVO ? (float) $v->devuelto : 0)), 2)]),
             ],
         ]);
     }
 
     private function formato(Venta $v): array
     {
-        return $v->toArray() + ['neto' => $v->neto, 'saldo' => $v->saldo, 'cambio' => $v->cambio];
+        return $v->toArray() + ['neto' => $v->neto, 'saldo' => $v->saldo, 'cambio' => $v->cambio]
+            + ($v->metodo === Venta::MIXTO ? ['desglose' => $v->desglose()] : []);
     }
 
     /** Catálogo con la existencia de la sucursal actual, para buscar sin volver a preguntar al servidor. */
@@ -96,7 +100,11 @@ class VentaController extends Controller
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:10000'],
             'lineas.*.precio' => ['required', 'numeric', 'min:0'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
-            'metodo' => ['required', Rule::in([...Venta::METODOS, Venta::CREDITO])],
+            'metodo' => ['required', Rule::in([...Venta::METODOS, Venta::CREDITO, Venta::MIXTO])],
+            // pago mixto: cuánto con cada forma
+            'pagos' => ['required_if:metodo,'.Venta::MIXTO, 'nullable', 'array'],
+            'pagos.*.metodo' => ['required', Rule::in(Venta::METODOS)],
+            'pagos.*.monto' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'tipo' => ['nullable', Rule::in([Venta::CLIENTE, Venta::LOCATARIO])],
             'locatario' => ['required_if:tipo,'.Venta::LOCATARIO, 'nullable', 'string', 'max:255'],
             'recibido' => ['nullable', 'numeric', 'min:0'],
@@ -146,7 +154,8 @@ class VentaController extends Controller
         try {
             $venta = Inventario::vender($lineas, (float) ($d['descuento'] ?? 0), $d['metodo'],
                 isset($d['recibido']) && $d['recibido'] !== '' ? (float) $d['recibido'] : null,
-                $d['cliente_nombre'] ?? '', $d['cliente_telefono'] ?? '', $locatario);
+                $d['cliente_nombre'] ?? '', $d['cliente_telefono'] ?? '', $locatario,
+                collect($d['pagos'] ?? [])->groupBy('metodo')->map(fn ($g) => $g->sum('monto'))->all());
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -179,7 +188,7 @@ class VentaController extends Controller
     /** Datos del ticket para impresora de 58/80 mm o carta. */
     public function ticket(Venta $venta)
     {
-        $venta->load('detalles', 'sucursal', 'taller', 'user');
+        $venta->load('detalles', 'sucursal', 'taller', 'user', 'pagos');
 
         return response()->json([
             'venta' => $this->formato($venta),

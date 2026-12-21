@@ -210,7 +210,7 @@ class WhatsApp
             '{productos}' => $lineas,
             '{descuento}' => (float) $v->descuento > 0 ? "\nDescuento: -".dinero($v->descuento) : '',
             '{total}' => dinero($v->total),
-            '{metodo}' => ucfirst(mb_strtolower($v->metodo)),
+            '{metodo}' => $v->formaDePago(),
             '{pie}' => Ajuste::valor('pie_ticket_venta', Ajuste::PIE_TICKET_VENTA),
             '{pdf}' => route('venta.pdf', $v->token),
         ]);

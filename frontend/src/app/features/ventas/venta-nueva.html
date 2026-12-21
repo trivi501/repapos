@@ -24,7 +24,7 @@
   <section class="catalogo" aria-label="Productos">
     <div class="busqueda">
       <app-icono n="search" />
-      <input #campo id="buscar" type="search" autocomplete="off" aria-label="Buscar producto" placeholder="Busca o escanea un código y presiona Enter"
+      <input #campo id="buscar" type="search" autocomplete="off" aria-label="Buscar producto" placeholder="Busca o escanea un código y presiona Enter (F2)"
              [ngModel]="buscar()" (ngModelChange)="buscar.set($event)" (keydown.enter)="$event.preventDefault(); agregarPrimero()" />
     </div>
     <div class="extras">
@@ -70,9 +70,26 @@
     <div class="titulo-tarjeta">
       <h2>Venta <small class="tenue">· {{ piezas() }} {{ piezas() === 1 ? 'pieza' : 'piezas' }}</small></h2>
       @if (carrito().length) {
-        <button class="enlace" type="button" (click)="vaciar()">Vaciar</button>
+        <span class="acciones-venta">
+          <button class="enlace" type="button" (click)="apartar()" title="Apartar esta venta y atender a otro cliente (F6)">Apartar</button>
+          <button class="enlace" type="button" (click)="vaciar()">Vaciar</button>
+        </span>
       }
     </div>
+
+    @if (apartadas().length) {
+      <div class="apartadas" role="group" aria-label="Ventas apartadas">
+        <small class="tenue">Apartadas <kbd>F7</kbd></small>
+        @for (a of apartadas(); track a.id) {
+          <span class="apartada">
+            <button type="button" (click)="retomar(a)" [title]="'Retomar la venta de ' + a.nombre">
+              <app-icono n="clock" /> {{ a.nombre }} · <b>{{ totalDe(a) | dinero }}</b>
+            </button>
+            <button type="button" class="borrar" (click)="descartar(a)" [attr.aria-label]="'Borrar la venta apartada de ' + a.nombre"><app-icono n="x" /></button>
+          </span>
+        }
+      </div>
+    }
 
     <div class="bloque-ticket">
       <div class="segmentado a-lo-ancho" role="radiogroup" aria-label="A quién se le vende">
@@ -100,7 +117,7 @@
 
     <ul class="lineas">
       @for (l of carrito(); track l.clave) {
-        <li>
+        <li [class.elegida]="elegida() === l.clave && carrito().length > 1" (click)="elegida.set(l.clave)">
           <div class="linea-nombre">
             <strong>{{ l.nombre }}</strong>
             <button class="icono-btn" type="button" (click)="quitar(l)" title="Quitar" [attr.aria-label]="'Quitar ' + l.nombre"><app-icono n="trash" /></button>
@@ -150,7 +167,7 @@
       <div class="form-field">
         <div class="opciones-pago" role="group" aria-label="Forma de pago">
           @for (f of formas(); track f.valor) {
-            <button type="button" [class.activo]="metodo === f.valor" [attr.aria-pressed]="metodo === f.valor" (click)="metodo = f.valor">{{ f.texto }}</button>
+            <button type="button" [class.activo]="metodo === f.valor" [attr.aria-pressed]="metodo === f.valor" (click)="elegirMetodo(f.valor)">{{ f.texto }}</button>
           }
         </div>
         @if (metodo === 'CRÉDITO') {
@@ -158,7 +175,24 @@
         }
       </div>
 
-      @if (metodo === 'EFECTIVO') {
+      @if (metodo === 'MIXTO') {
+        <div class="mixto">
+          <div class="form-field">
+            <label for="mixto-tarjeta">Tarjeta $</label>
+            <input id="mixto-tarjeta" type="number" min="0" step="0.01" placeholder="0.00" [(ngModel)]="tarjeta" (focus)="$any($event.target).select()" />
+          </div>
+          <div class="form-field">
+            <label for="mixto-transferencia">Transferencia $</label>
+            <input id="mixto-transferencia" type="number" min="0" step="0.01" placeholder="0.00" [(ngModel)]="transferencia" (focus)="$any($event.target).select()" />
+          </div>
+          <div class="mixto-efectivo"><small>Efectivo</small><b [class.debe]="efectivo() < 0">{{ efectivo() | dinero }}</b></div>
+        </div>
+        @if (problemaMixto(); as p) {
+          <p class="ayuda">{{ p }}</p>
+        }
+      }
+
+      @if (metodo === 'EFECTIVO' || (metodo === 'MIXTO' && efectivo() > 0)) {
         <div class="paga-con">
           <div class="form-field">
             <label for="recibido">Pagó con $</label>
@@ -172,8 +206,16 @@
       }
 
       <button class="btn btn-primary btn-grande bloque" [disabled]="!puedeCobrar() || guardando()" (click)="cobrar()">
-        {{ metodo === 'CRÉDITO' ? 'Vender a crédito ' : 'Cobrar ' }}{{ total() | dinero }}
+        {{ metodo === 'CRÉDITO' ? 'Vender a crédito ' : 'Cobrar ' }}{{ total() | dinero }} <kbd>F12</kbd>
       </button>
+      <details class="ayuda-teclas">
+        <summary><app-icono n="keyboard" /> Teclas rápidas</summary>
+        <dl>
+          @for (t of teclas; track t.tecla) {
+            <div><dt><kbd>{{ t.tecla }}</kbd></dt><dd>{{ t.que }}</dd></div>
+          }
+        </dl>
+      </details>
     </div>
   </section>
 </div>

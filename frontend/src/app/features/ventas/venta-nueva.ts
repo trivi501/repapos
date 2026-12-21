@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -44,6 +44,33 @@ interface Linea {
   express?: Express;
   externo?: Externo;
 }
+
+/** Venta apartada para atender a otro cliente mientras tanto; se guarda en el navegador. */
+interface VentaApartada {
+  id: string;
+  nombre: string;
+  guardada: string;
+  carrito: Linea[];
+  tipo: 'CLIENTE' | 'LOCATARIO';
+  locatario: string;
+  descuento: number;
+  clienteNombre: string;
+  clienteTelefono: string;
+}
+
+/** Teclas del punto de venta (la ayuda se arma con esta misma lista). */
+export const TECLAS: { tecla: string; que: string }[] = [
+  { tecla: 'F2', que: 'Buscar producto' },
+  { tecla: '3*código', que: 'Agregar varias piezas' },
+  { tecla: '↑ ↓', que: 'Elegir renglón' },
+  { tecla: '+ −', que: 'Piezas del renglón' },
+  { tecla: 'Supr', que: 'Quitar renglón' },
+  { tecla: 'F4', que: 'Pagó con (efectivo)' },
+  { tecla: 'F8', que: 'Pago mixto' },
+  { tecla: 'F6', que: 'Apartar venta' },
+  { tecla: 'F7', que: 'Cambiar de venta' },
+  { tecla: 'F12', que: 'Cobrar' },
+];
 
 function altaVacia() {
   return {
@@ -93,6 +120,14 @@ export class VentaNueva implements OnInit {
   recibido: number | null = null;
   clienteNombre = '';
   clienteTelefono = '';
+  /** Pago mixto: lo que va con tarjeta y transferencia; el resto es efectivo. */
+  tarjeta: number | null = null;
+  transferencia: number | null = null;
+
+  readonly teclas = TECLAS;
+  /** Renglón elegido con las flechas (o el último que se agregó). */
+  readonly elegida = signal<string | null>(null);
+  readonly apartadas = signal<VentaApartada[]>([]);
 
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
   readonly categoria = signal('');
@@ -117,6 +152,7 @@ export class VentaNueva implements OnInit {
     { valor: 'EFECTIVO', texto: 'Efectivo' },
     { valor: 'TARJETA', texto: 'Tarjeta' },
     { valor: 'TRANSFERENCIA', texto: 'Transferencia' },
+    { valor: 'MIXTO', texto: 'Mixto' },
     // a crédito: solo a locatarios
     ...(this.tipo() === 'LOCATARIO' ? [{ valor: 'CRÉDITO', texto: 'A crédito' }] : []),
   ]);
@@ -125,6 +161,7 @@ export class VentaNueva implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.apartadas.set(this.leerApartadas());
   }
 
   private cargar(): void {
@@ -221,22 +258,31 @@ export class VentaNueva implements OnInit {
     );
   }
 
-  agregar(p: ProductoCatalogo): void {
+  agregar(p: ProductoCatalogo, piezas = 1): void {
     this.carrito.update((c) => {
       const ya = c.find((l) => l.producto_id === p.id);
       return ya
-        ? c.map((l) => (l === ya ? { ...l, cantidad: l.cantidad + 1 } : l))
-        : [...c, { clave: `p${p.id}`, producto_id: p.id, nombre: p.nombre, cantidad: 1, precio: this.precioDe(p) }];
+        ? c.map((l) => (l === ya ? { ...l, cantidad: Number(l.cantidad) + piezas } : l))
+        : [...c, { clave: `p${p.id}`, producto_id: p.id, nombre: p.nombre, cantidad: piezas, precio: this.precioDe(p) }];
     });
+    this.elegida.set(`p${p.id}`);
     this.limpiarBusqueda();
   }
 
-  /** Con lector de códigos: Enter agrega el producto con ese código exacto, o el primer resultado. */
+  /**
+   * Con lector de códigos: Enter agrega el producto con ese código exacto, o el primer resultado.
+   * "3*código" agrega 3 piezas de golpe.
+   */
   agregarPrimero(): void {
-    const q = this.buscar().trim().toLowerCase();
+    const texto = this.buscar().trim();
+    const varias = /^(\d{1,4})\s*\*\s*(.+)$/.exec(texto);
+    const piezas = varias ? Number(varias[1]) : 1;
+    const q = (varias ? varias[2] : texto).toLowerCase();
+    if (!q || piezas < 1) return;
     const exacto = this.productos().find((p) => p.codigo && p.codigo.toLowerCase() === q);
-    const p = exacto ?? this.resultados()[0];
-    if (q && p) this.agregar(p);
+    const p = exacto ?? this.productos().find((x) => x.nombre.toLowerCase().includes(q) || x.codigo.toLowerCase().includes(q));
+    if (p) this.agregar(p, piezas);
+    else if (varias) this.avisos.fallo(`No encontré «${varias[2]}» en tu inventario.`);
   }
 
   abrirAlta(cual: 'externo' | 'express'): void {
@@ -264,6 +310,7 @@ export class VentaNueva implements OnInit {
     if (this.alta() === 'externo') linea.externo = { local: a.local.trim(), costo: a.costo!, pagado: a.pagado };
     else linea.express = { codigo: a.codigo.trim(), costo: a.costo, piezas: a.piezas ?? a.cantidad };
     this.carrito.update((c) => [...c, linea]);
+    this.elegida.set(linea.clave);
     this.alta.set(null);
     this.limpiarBusqueda();
   }
@@ -299,17 +346,223 @@ export class VentaNueva implements OnInit {
     return redondear(Math.max(0, this.subtotal() - Number(this.descuento || 0)));
   }
 
+  /** Lo que se paga en efectivo: todo, o en mixto lo que no va con tarjeta ni transferencia. */
+  efectivo(): number {
+    if (this.metodo === 'MIXTO') return redondear(this.total() - Number(this.tarjeta || 0) - Number(this.transferencia || 0));
+    return this.metodo === 'EFECTIVO' ? this.total() : 0;
+  }
+
   cambio(): number {
-    return this.recibido ? Math.max(0, redondear(Number(this.recibido) - this.total())) : 0;
+    return this.recibido ? Math.max(0, redondear(Number(this.recibido) - this.efectivo())) : 0;
   }
 
   falta(): boolean {
-    return this.metodo === 'EFECTIVO' && !!this.recibido && Number(this.recibido) < this.total();
+    return (this.metodo === 'EFECTIVO' || this.metodo === 'MIXTO') && !!this.recibido && Number(this.recibido) < this.efectivo();
+  }
+
+  /** Por qué el pago mixto no cuadra; null = está bien. */
+  problemaMixto(): string | null {
+    if (this.metodo !== 'MIXTO') return null;
+    if (this.efectivo() < 0) return 'La tarjeta y la transferencia suman más que el total.';
+    const formas = [this.efectivo(), Number(this.tarjeta || 0), Number(this.transferencia || 0)].filter((m) => m > 0).length;
+    return formas < 2 ? 'Escribe cuánto paga con tarjeta o transferencia; lo demás es efectivo.' : null;
+  }
+
+  /** Por qué todavía no se puede cobrar; null = ya se puede. */
+  porQueNoCobrar(): string | null {
+    if (this.sinCaja()) return this.sinCaja();
+    if (!this.carrito().length) return 'Agrega al menos un producto.';
+    if (this.carrito().some((l) => this.excede(l) || Number(l.cantidad) < 1)) return 'Hay un producto sin piezas suficientes.';
+    if (this.tipo() === 'LOCATARIO' && !this.locatario.trim()) return 'Elige a qué locatario se le vende.';
+    if (this.falta()) return 'El efectivo no alcanza.';
+    return this.problemaMixto();
   }
 
   puedeCobrar(): boolean {
-    if (this.sinCaja() || !this.carrito().length || this.falta() || this.carrito().some((l) => this.excede(l) || Number(l.cantidad) < 1)) return false;
-    return this.tipo() === 'CLIENTE' || !!this.locatario.trim();
+    return this.porQueNoCobrar() === null;
+  }
+
+  elegirMetodo(m: string): void {
+    this.metodo = m;
+    if (m === 'MIXTO') setTimeout(() => document.getElementById('mixto-tarjeta')?.focus());
+  }
+
+  // ---- teclas rápidas
+
+  @HostListener('document:keydown', ['$event'])
+  alPresionar(e: KeyboardEvent): void {
+    // con una ventana abierta (alta exprés o una confirmación) las teclas son de esa ventana
+    if (this.alta() || this.dialogo.abierto() || this.guardando()) return;
+    const t = e.target as HTMLElement | null;
+    const enBuscador = t?.id === 'buscar';
+    const escribiendo = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    // las teclas de renglón funcionan fuera de los campos, o en el buscador cuando está vacío
+    const libre = !escribiendo || (enBuscador && !this.buscar().trim());
+    const accion: Record<string, () => void> = {
+      F2: () => this.enfocarBuscador(),
+      F4: () => {
+        if (this.metodo !== 'MIXTO') this.metodo = 'EFECTIVO';
+        setTimeout(() => (document.getElementById('recibido') as HTMLInputElement | null)?.select());
+      },
+      F6: () => this.apartar(),
+      F7: () => this.siguienteApartada(),
+      F8: () => this.elegirMetodo(this.metodo === 'MIXTO' ? 'EFECTIVO' : 'MIXTO'),
+      F12: () => this.cobrarConTecla(),
+      ...(e.ctrlKey ? { Enter: () => this.cobrarConTecla() } : {}),
+      Escape: () => (enBuscador && this.buscar() ? this.limpiarBusqueda() : this.enfocarBuscador()),
+      ...(libre && this.carrito().length
+        ? {
+            ArrowDown: () => this.moverElegida(1),
+            ArrowUp: () => this.moverElegida(-1),
+            Delete: () => this.quitarElegida(),
+            '+': () => this.sumarElegida(1),
+            '-': () => this.sumarElegida(-1),
+          }
+        : {}),
+    };
+    const hacer = accion[e.key];
+    if (!hacer) return;
+    e.preventDefault();
+    hacer();
+  }
+
+  enfocarBuscador(): void {
+    const campo = this.campo()?.nativeElement;
+    campo?.focus();
+    campo?.select();
+  }
+
+  private lineaElegida(): Linea | undefined {
+    const c = this.carrito();
+    return c.find((l) => l.clave === this.elegida()) ?? c[c.length - 1];
+  }
+
+  private moverElegida(paso: number): void {
+    const c = this.carrito();
+    const i = c.indexOf(this.lineaElegida()!);
+    this.elegida.set(c[Math.min(c.length - 1, Math.max(0, i + paso))].clave);
+  }
+
+  private quitarElegida(): void {
+    const l = this.lineaElegida();
+    if (!l) return;
+    const c = this.carrito();
+    const i = c.indexOf(l);
+    this.quitar(l);
+    // queda elegido el de abajo (o el de arriba si era el último)
+    this.elegida.set((c[i + 1] ?? c[i - 1])?.clave ?? null);
+  }
+
+  private sumarElegida(mas: number): void {
+    const l = this.lineaElegida();
+    if (l) {
+      this.cambiarCantidad(l, mas);
+      this.elegida.set(l.clave);
+    }
+  }
+
+  private cobrarConTecla(): void {
+    const motivo = this.porQueNoCobrar();
+    if (motivo) this.avisos.fallo(motivo);
+    else this.cobrar();
+  }
+
+  // ---- ventas apartadas (atender a otro mientras tanto)
+
+  private claveApartadas(): string {
+    return `repapos.ventas-apartadas.${this.auth.sucursalActual()?.id ?? 0}`;
+  }
+
+  private leerApartadas(): VentaApartada[] {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.claveApartadas()) ?? '[]');
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private guardarApartadas(lista: VentaApartada[]): void {
+    this.apartadas.set(lista);
+    try {
+      if (lista.length) localStorage.setItem(this.claveApartadas(), JSON.stringify(lista));
+      else localStorage.removeItem(this.claveApartadas());
+    } catch {
+      // sin espacio en el navegador: siguen en memoria mientras no se recargue
+    }
+  }
+
+  private nombreApartada(): string {
+    const nombre = (this.tipo() === 'LOCATARIO' ? this.locatario : this.clienteNombre).trim();
+    if (nombre) return nombre;
+    const usados = new Set(this.apartadas().map((a) => a.nombre));
+    let n = 1;
+    while (usados.has(`Cliente ${n}`)) n++;
+    return `Cliente ${n}`;
+  }
+
+  /** Guarda la venta actual a un lado y deja el ticket en blanco para el siguiente cliente. */
+  apartar(avisar = true): void {
+    if (!this.carrito().length) {
+      if (avisar) this.avisos.fallo('No hay productos en esta venta para apartarla.');
+      return;
+    }
+    const a: VentaApartada = {
+      id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, nombre: this.nombreApartada(), guardada: new Date().toISOString(),
+      carrito: this.carrito(), tipo: this.tipo(), locatario: this.locatario, descuento: Number(this.descuento || 0),
+      clienteNombre: this.clienteNombre, clienteTelefono: this.clienteTelefono,
+    };
+    this.guardarApartadas([...this.apartadas(), a]);
+    this.ventaEnBlanco();
+    if (avisar) this.avisos.ok(`Venta de ${a.nombre} apartada. Retómala cuando regrese.`);
+    this.enfocarBuscador();
+  }
+
+  /** Trae una venta apartada; si había algo en el ticket, se aparta en su lugar. */
+  retomar(a: VentaApartada): void {
+    this.guardarApartadas(this.apartadas().filter((x) => x.id !== a.id));
+    this.apartar(false);
+    this.ventaEnBlanco();
+    this.tipo.set(a.tipo);
+    this.locatario = a.locatario;
+    this.descuento = a.descuento;
+    this.clienteNombre = a.clienteNombre;
+    this.clienteTelefono = a.clienteTelefono;
+    // el consecutivo sigue después de las claves que trae, para que no se repitan
+    for (const l of a.carrito) this.consecutivo = Math.max(this.consecutivo, Number(l.clave.slice(1)) || 0);
+    this.carrito.set(a.carrito);
+    this.elegida.set(a.carrito[a.carrito.length - 1]?.clave ?? null);
+    this.enfocarBuscador();
+  }
+
+  private siguienteApartada(): void {
+    const a = this.apartadas()[0];
+    if (a) this.retomar(a);
+    else this.avisos.fallo('No hay ventas apartadas.');
+  }
+
+  async descartar(a: VentaApartada): Promise<void> {
+    if (await this.dialogo.confirmar(`¿Borrar la venta apartada de ${a.nombre}? Los productos no se cobran.`)) {
+      this.guardarApartadas(this.apartadas().filter((x) => x.id !== a.id));
+    }
+  }
+
+  totalDe(a: VentaApartada): number {
+    return redondear(Math.max(0, a.carrito.reduce((s, l) => s + Number(l.cantidad) * Number(l.precio), 0) - a.descuento));
+  }
+
+  private ventaEnBlanco(): void {
+    this.carrito.set([]);
+    this.elegida.set(null);
+    this.tipo.set('CLIENTE');
+    this.locatario = '';
+    this.descuento = 0;
+    this.metodo = 'EFECTIVO';
+    this.recibido = null;
+    this.tarjeta = null;
+    this.transferencia = null;
+    this.clienteNombre = '';
+    this.clienteTelefono = '';
   }
 
   cobrar(): void {
@@ -329,7 +582,16 @@ export class VentaNueva implements OnInit {
         metodo: this.metodo,
         tipo: this.tipo(),
         locatario: this.tipo() === 'LOCATARIO' ? this.locatario : null,
-        recibido: this.metodo === 'EFECTIVO' ? this.recibido : null,
+        recibido: this.metodo === 'EFECTIVO' || (this.metodo === 'MIXTO' && this.efectivo() > 0) ? this.recibido : null,
+        ...(this.metodo === 'MIXTO'
+          ? {
+              pagos: [
+                { metodo: 'EFECTIVO', monto: this.efectivo() },
+                { metodo: 'TARJETA', monto: Number(this.tarjeta || 0) },
+                { metodo: 'TRANSFERENCIA', monto: Number(this.transferencia || 0) },
+              ].filter((p) => p.monto > 0),
+            }
+          : {}),
         cliente_nombre: this.tipo() === 'CLIENTE' ? this.clienteNombre : null,
         cliente_telefono: this.tipo() === 'CLIENTE' ? this.clienteTelefono || null : null,
       })

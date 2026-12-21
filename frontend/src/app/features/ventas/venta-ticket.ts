@@ -1,3 +1,4 @@
+import { KeyValuePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -13,7 +14,7 @@ interface Ticket {
 /** Ticket para impresora de 80 mm (también se ve bien en 58 mm y en hoja carta). */
 @Component({
   selector: 'app-venta-ticket',
-  imports: [RouterLink, DineroPipe, FechaPipe],
+  imports: [KeyValuePipe, RouterLink, DineroPipe, FechaPipe],
   styleUrl: './venta-ticket.scss',
   template: `
     @if (t(); as d) {
@@ -57,7 +58,16 @@ interface Ticket {
             <tr><td>Descuento</td><td class="der">-{{ d.venta.descuento | dinero }}</td></tr>
           }
           <tr class="grande"><td>TOTAL</td><td class="der">{{ d.venta.total | dinero }}</td></tr>
-          <tr><td>{{ metodoTexto(d.venta.metodo) }}</td><td class="der">{{ d.venta.recibido !== null ? (d.venta.recibido | dinero) : '' }}</td></tr>
+          @if (d.venta.desglose) {
+            @for (p of d.venta.desglose | keyvalue; track p.key) {
+              <tr><td>{{ metodoTexto(p.key) }}</td><td class="der">{{ p.value | dinero }}</td></tr>
+            }
+            @if (d.venta.recibido !== null) {
+              <tr><td>Pagó con</td><td class="der">{{ d.venta.recibido | dinero }}</td></tr>
+            }
+          } @else {
+            <tr><td>{{ metodoTexto(d.venta.metodo) }}</td><td class="der">{{ d.venta.recibido !== null ? (d.venta.recibido | dinero) : '' }}</td></tr>
+          }
           @if (d.venta.recibido !== null) {
             <tr><td>Cambio</td><td class="der">{{ d.venta.cambio | dinero }}</td></tr>
           }

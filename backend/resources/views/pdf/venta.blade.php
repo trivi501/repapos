@@ -82,7 +82,12 @@
                 </table>
                 <table class="total"><tr><td>{{ $e['total'] }}</td><td class="der">{{ dinero($venta->total) }}</td></tr></table>
                 <table style="margin-top: 2px;">
+                    @if ($venta->metodo === \App\Models\Venta::MIXTO)
+                        @foreach ($venta->desglose() as $forma => $monto)<tr><td>{{ ucfirst(mb_strtolower($forma)) }}</td><td class="der">{{ dinero($monto) }}</td></tr>@endforeach
+                        @if ($venta->recibido !== null)<tr><td>Pagó con</td><td class="der">{{ dinero($venta->recibido) }}</td></tr>@endif
+                    @else
                     <tr><td>{{ ucfirst(mb_strtolower($venta->metodo)) }}</td><td class="der">{{ $venta->recibido !== null ? dinero($venta->recibido) : '' }}</td></tr>
+                    @endif
                     @if ($venta->recibido !== null)<tr><td>{{ $e['cambio'] }}</td><td class="der"><b>{{ dinero($venta->cambio) }}</b></td></tr>@endif
                 </table>
                 @break

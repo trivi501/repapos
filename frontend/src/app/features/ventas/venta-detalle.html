@@ -108,6 +108,9 @@
           <div class="linea-monto"><b>Vale ahora</b><b>{{ v.neto | dinero }}</b></div>
         }
         <div class="linea-monto"><span>Forma de pago</span><span>{{ metodoTexto(v.metodo) }}</span></div>
+        @for (p of v.desglose ?? {} | keyvalue; track p.key) {
+          <div class="linea-monto"><span class="tenue">· {{ metodoTexto(p.key) }}</span><span>{{ p.value | dinero }}</span></div>
+        }
         <div class="linea-monto"><span>Pagado</span><span>{{ v.pagado | dinero }}</span></div>
         @if (v.saldo > 0) {
           <div class="linea-monto debe"><b>Debe</b><b>{{ v.saldo | dinero }}</b></div>

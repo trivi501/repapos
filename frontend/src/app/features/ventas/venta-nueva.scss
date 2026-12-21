@@ -64,6 +64,36 @@
 .precio { padding-left: 0.5rem; span { color: var(--color-text-muted); } input { width: 4.8rem; height: 2.1rem; padding: 0 0.4rem; } }
 .no-alcanza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.45rem; color: var(--color-danger); font-size: 0.85rem; font-weight: 600; }
 
+/* teclas rápidas, ventas apartadas y pago mixto */
+kbd { display: inline-block; min-width: 1.6em; padding: 0.05rem 0.35rem; border: 1px solid var(--color-border-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--color-surface-2); color: var(--color-text-muted); font: 600 0.7rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; text-align: center; vertical-align: middle; }
+.btn-primary kbd { border-color: rgb(255 255 255 / 0.35); background: rgb(255 255 255 / 0.15); color: inherit; margin-left: 0.35rem; }
+.acciones-venta { display: flex; gap: 0.9rem; }
+.apartadas {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-top: 1px solid var(--color-border); background: var(--color-surface-2);
+  > small { margin-right: 0.15rem; }
+}
+.apartada {
+  display: inline-flex; align-items: stretch; border: 1px solid var(--color-border-strong); border-radius: 999px; background: var(--color-surface); overflow: hidden; font-size: 0.8rem;
+  button { display: inline-flex; align-items: center; gap: 0.3rem; border: 0; background: none; color: var(--color-text); font: inherit; cursor: pointer; padding: 0.3rem 0.4rem 0.3rem 0.7rem; &:hover { background: var(--color-surface-hover); } }
+  .borrar { padding: 0.3rem 0.5rem; color: var(--color-text-muted); border-left: 1px solid var(--color-border); }
+}
+.lineas li { cursor: default; }
+.lineas li.elegida { background: var(--color-surface-2); box-shadow: inset 3px 0 0 var(--color-accent); }
+.mixto {
+  display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 0.6rem;
+  input { width: 100%; padding-block: 0.45rem; }
+  label { font-size: 0.8rem; }
+  .mixto-efectivo { text-align: right; padding-bottom: 0.35rem; small { display: block; color: var(--color-text-muted); } b { font-size: 1.05rem; } }
+}
+.ayuda-teclas {
+  margin-top: 0.5rem; font-size: 0.8rem;
+  summary { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; color: var(--color-text-muted); }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.8rem; margin: 0.5rem 0 0; }
+  dl > div { display: flex; align-items: center; gap: 0.4rem; }
+  dt, dd { margin: 0; }
+  dd { color: var(--color-text-muted); }
+}
+
 .barra-cobro { display: none; }
 @media (max-width: 1080px) {
   .pos { grid-template-columns: minmax(0, 1fr) 320px; }

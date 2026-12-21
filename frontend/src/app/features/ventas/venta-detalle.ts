@@ -1,3 +1,4 @@
+import { KeyValuePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { DialogoService } from '../../core/services/dialogo.service';
 
 @Component({
   selector: 'app-venta-detalle',
-  imports: [FormsModule, RouterLink, DineroPipe, FechaPipe],
+  imports: [FormsModule, KeyValuePipe, RouterLink, DineroPipe, FechaPipe],
   templateUrl: './venta-detalle.html',
   styles: `td, th { padding-inline: 0.6rem; } td:first-child { max-width: 20rem; white-space: normal; } @media (max-width: 1400px) { td:first-child { max-width: 9.5rem; } } td .input-corto { width: 4rem; }`,
 })

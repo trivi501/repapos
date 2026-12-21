@@ -91,8 +91,15 @@ class Inventario
      *
      * @param  array<int, array{producto?: Producto, bodega?: bool, express?: array, externo?: array, cantidad: int, precio: float}>  $lineas
      */
-    public static function vender(array $lineas, float $descuento, string $metodo, ?float $recibido, string $clienteNombre = '', string $clienteTelefono = '', ?Locatario $locatario = null): Venta
+    public static function vender(array $lineas, float $descuento, string $metodo, ?float $recibido, string $clienteNombre = '', string $clienteTelefono = '', ?Locatario $locatario = null, array $partes = []): Venta
     {
+        // pago mixto: cada forma con su monto (EFECTIVO => 300, TARJETA => 500)
+        $partes = $metodo === Venta::MIXTO
+            ? array_filter(array_map(fn ($m) => round((float) $m, 2), array_intersect_key($partes, array_flip(Venta::METODOS))), fn ($m) => $m > 0)
+            : [];
+        if ($metodo === Venta::MIXTO && count($partes) < 2) {
+            throw new RuntimeException('En el pago mixto usa al menos dos formas de pago con su monto.');
+        }
         if (! $lineas) {
             throw new RuntimeException('Agrega al menos un producto.');
         }
@@ -104,7 +111,7 @@ class Inventario
             $clienteNombre = $locatario->nombre;
             $clienteTelefono = $clienteTelefono !== '' ? $clienteTelefono : (string) $locatario->whatsapp;
         }
-        return DB::transaction(function () use ($lineas, $descuento, $metodo, $recibido, $clienteNombre, $clienteTelefono, $locatario) {
+        return DB::transaction(function () use ($lineas, $descuento, $metodo, $recibido, $clienteNombre, $clienteTelefono, $locatario, $partes) {
             $sucursal = Sucursal::actualId();
 
             foreach ($lineas as $i => $l) {
@@ -141,6 +148,17 @@ class Inventario
             if ($metodo === Venta::EFECTIVO && $recibido !== null && $recibido < $total) {
                 throw new RuntimeException('El efectivo recibido (' . dinero($recibido) . ') no alcanza para el total (' . dinero($total) . ').');
             }
+            if ($partes) {
+                $suma = round(array_sum($partes), 2);
+                if (abs($suma - $total) > 0.009) {
+                    throw new RuntimeException('Las formas de pago suman ' . dinero($suma) . ' y el total es ' . dinero($total) . '.');
+                }
+                $efectivo = $partes[Venta::EFECTIVO] ?? 0;
+                if ($recibido !== null && $efectivo > 0 && $recibido < $efectivo) {
+                    throw new RuntimeException('El efectivo recibido (' . dinero($recibido) . ') no alcanza para la parte en efectivo (' . dinero($efectivo) . ').');
+                }
+            }
+            $conEfectivo = $metodo === Venta::EFECTIVO || isset($partes[Venta::EFECTIVO]);
 
             $venta = Venta::create([
                 'tipo' => $locatario ? Venta::LOCATARIO : Venta::CLIENTE, 'locatario_id' => $locatario?->id,
@@ -149,11 +167,15 @@ class Inventario
                 // a crédito no entra dinero: queda debiendo hasta que abone
                 'pagado' => $credito ? 0 : $total,
                 'estatus' => $credito && $total > 0 ? Venta::PENDIENTE : Venta::PAGADA,
-                'recibido' => $metodo === Venta::EFECTIVO ? $recibido : null, 'user_id' => auth()->id(),
+                'recibido' => $conEfectivo ? $recibido : null, 'user_id' => auth()->id(),
             ]);
             $pago = null;
             if (! $credito && $total > 0) {
-                $pago = static::movimientoCaja($venta, $total, $locatario ? 'Venta a locatario' : 'Venta', $metodo);
+                // en pago mixto queda un cobro por forma, para que el corte cuente cada una donde va
+                foreach ($partes ?: [$metodo => $total] as $forma => $monto) {
+                    $p = static::movimientoCaja($venta, $monto, $locatario ? 'Venta a locatario' : 'Venta', $forma);
+                    $pago ??= $p;
+                }
                 $venta->update(['pago_id' => $pago->id]);
             }
             foreach ($lineas as $l) {
@@ -318,7 +340,21 @@ class Inventario
                         ['nota' => "Cancelación venta {$venta->folio}", 'venta_id' => $venta->id]);
                 }
             }
-            if ((float) $venta->pagado > 0) {
+            if ((float) $venta->pagado > 0 && $venta->metodo === Venta::MIXTO) {
+                // se regresa por la misma forma con la que entró: primero tarjeta y transferencia, lo demás en efectivo
+                $porForma = $venta->pagos()->get()->groupBy('metodo')->map(fn ($g) => round((float) $g->sum('monto'), 2));
+                $restante = (float) $venta->pagado;
+                foreach ($porForma->except(Venta::EFECTIVO) as $forma => $neto) {
+                    $monto = min($neto, $restante);
+                    if ($monto > 0) {
+                        static::movimientoCaja($venta, -$monto, 'Cancelación de venta', $forma);
+                        $restante = round($restante - $monto, 2);
+                    }
+                }
+                if ($restante > 0) {
+                    static::movimientoCaja($venta, -$restante, 'Cancelación de venta', Venta::EFECTIVO);
+                }
+            } elseif ((float) $venta->pagado > 0) {
                 static::movimientoCaja($venta, -(float) $venta->pagado, 'Cancelación de venta', $venta->metodo);
             }
             $venta->update(['estatus' => Venta::CANCELADA, 'cancelada_at' => now()]);

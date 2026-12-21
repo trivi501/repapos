@@ -40,6 +40,8 @@ export interface Venta {
   neto: number;
   saldo: number;
   cambio: number;
+  /** Pago mixto: cuánto entró con cada forma. */
+  desglose?: Record<string, number>;
   ganancia?: number;
   locatario_id: number | null;
   created_at: string;
