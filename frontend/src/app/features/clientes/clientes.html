@@ -48,7 +48,16 @@
               @if (cargando()) {
                 Cargando clientes…
               } @else {
-                No hay clientes registrados todavía.
+                @if (termino()) {
+                  <p>Ningún cliente coincide con «{{ termino() }}».</p>
+                  <button class="btn btn-secondary" type="button" (click)="buscar('')">Ver todos</button>
+                } @else {
+                  <h2>Todavía no hay clientes</h2>
+                  <p>También se guardan solos cuando recibes un equipo.</p>
+                  @if (authService.tienePermiso('clientes.crear')) {
+                    <button class="btn btn-primary" type="button" (click)="abrirCrear()">Agregar un cliente</button>
+                  }
+                }
               }
             </div>
           </td>

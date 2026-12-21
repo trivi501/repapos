@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService, AvisoWhatsapp } from '../../core/services/avisos.service';
@@ -71,7 +71,7 @@ interface Cuenta {
 
 @Component({
   selector: 'app-telefonos',
-  imports: [AppIcono, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario, BuscarAlEscribir],
+  imports: [AppIcono, RouterLink, TablaTarjetas, FormsModule, DineroPipe, FechaPipe, Estatus, TelefonoForm, TelefonoDetalle, DetectarUsb, AbonoLocatario, BuscarAlEscribir],
   templateUrl: './telefonos.html',
   // tabla compacta: caben más teléfonos en pantalla sin desplazarse a los lados
   styles: `
@@ -126,6 +126,8 @@ export class Telefonos implements OnInit {
   readonly locatarios = signal<Respuesta['locatarios']>([]);
   readonly resumen = signal<Respuesta['resumen'] | null>(null);
   readonly cargando = signal(true);
+  /** La lista que se ve salió de una búsqueda o un filtro (si está vacía, no es que el taller no tenga teléfonos). */
+  readonly conFiltros = signal(false);
   readonly paginaActual = signal(1);
   readonly ultimaPagina = signal(1);
   readonly menu = signal<{ t: Telefono; x: number; y: number } | null>(null);
@@ -200,9 +202,12 @@ export class Telefonos implements OnInit {
 
   cargar(): void {
     this.cargando.set(true);
+    const f = this.filtros;
+    const conFiltros = !!(f.locatario || f.estado || f.prioridad || f.q.trim() || f.ident);
     this.api.get<Respuesta>('telefonos', { ...this.filtros, page: this.paginaActual() }).subscribe({
       next: (r) => {
         this.telefonos.set(r.data);
+        this.conFiltros.set(conFiltros);
         this.resumen.set(r.resumen);
         this.locatarios.set(r.locatarios);
         this.cuenta.set(r.cuenta ?? null);
@@ -261,6 +266,12 @@ export class Telefonos implements OnInit {
       },
       error: (er: HttpErrorResponse) => this.avisos.fallo(er),
     });
+  }
+
+  quitarFiltros(): void {
+    this.buscandoUsb.set(null);
+    this.filtros = { locatario: '', estado: '', prioridad: '', q: '', urgentes: this.filtros.urgentes, ident: '' };
+    this.filtrar();
   }
 
   filtrar(): void {

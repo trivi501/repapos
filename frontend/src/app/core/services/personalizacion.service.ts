@@ -170,9 +170,13 @@ export class PersonalizacionService {
 
   /** Lo que falta de los campos propios obligatorios (para avisar antes de mandar). */
   faltanExtras(form: 'orden' | 'consola', valores: Record<string, unknown>): string[] {
-    return this.extras(form)
-      .filter((e) => e.obligatorio && (valores[e.clave!] === undefined || valores[e.clave!] === null || valores[e.clave!] === ''))
-      .map((e) => `Falta: ${e.etiqueta}.`);
+    return this.extrasSinLlenar(form, valores).map((e) => `Falta: ${e.etiqueta}.`);
+  }
+
+  extrasSinLlenar(form: 'orden' | 'consola', valores: Record<string, unknown>): CampoExtra[] {
+    return this.extras(form).filter(
+      (e) => e.obligatorio && (valores[e.clave!] === undefined || valores[e.clave!] === null || valores[e.clave!] === ''),
+    );
   }
 
   /** Valor para mostrar (Sí/No, fecha dd/mm/aaaa). */

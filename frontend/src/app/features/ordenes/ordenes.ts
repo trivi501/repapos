@@ -39,7 +39,7 @@ export class Ordenes implements OnInit {
   readonly pagina = signal(1);
   readonly totalPaginas = signal(1);
   readonly filtroEstado = signal('abiertas');
-  private termino = '';
+  readonly termino = signal('');
 
   /** Menú del clic derecho (o del botón ⋮) sobre una reparación. */
   readonly menu = signal<{ o: OrdenReparacion; x: number; y: number } | null>(null);
@@ -57,7 +57,7 @@ export class Ordenes implements OnInit {
 
   cargar(): void {
     this.cargando.set(true);
-    this.ordenService.listar(this.pagina(), this.filtroEstado(), this.termino).subscribe({
+    this.ordenService.listar(this.pagina(), this.filtroEstado(), this.termino()).subscribe({
       next: (respuesta) => {
         this.ordenes.set(respuesta.data);
         this.totalPaginas.set(respuesta.last_page);
@@ -74,9 +74,14 @@ export class Ordenes implements OnInit {
   }
 
   buscar(texto: string): void {
-    this.termino = texto;
+    this.termino.set(texto.trim());
     this.pagina.set(1);
     this.cargar();
+  }
+
+  verTodas(): void {
+    this.filtroEstado.set('');
+    this.buscar('');
   }
 
   cambiarPagina(delta: number): void {

@@ -8,10 +8,10 @@
 <div class="card filtros">
   <div class="form-field">
     <label for="f_estado">Ver</label>
-    <select id="f_estado" (change)="filtrarPorEstado($any($event.target).value)">
+    <select id="f_estado" #selEstado (change)="filtrarPorEstado($any($event.target).value)">
       <option value="abiertas" [selected]="filtroEstado() === 'abiertas'">Pendientes de entregar</option>
       <option value="entregadas" [selected]="filtroEstado() === 'entregadas'">Ya entregadas</option>
-      <option value="">Todas</option>
+      <option value="" [selected]="filtroEstado() === ''">Todas</option>
       @for (estado of estados; track estado.valor) {
         <option [value]="estado.valor">{{ estado.etiqueta }}</option>
       }
@@ -19,7 +19,7 @@
   </div>
   <div class="form-field">
     <label for="f_q">Buscar</label>
-    <input id="f_q" type="search" placeholder="Folio, cliente, teléfono, modelo, IMEI" buscarAlEscribir (buscar)="buscar($event)" (keyup.enter)="buscar($any($event.target).value)" />
+    <input id="f_q" #campoBuscar type="search" placeholder="Folio, cliente, teléfono, modelo, IMEI" buscarAlEscribir (buscar)="buscar($event)" (keyup.enter)="buscar($any($event.target).value)" />
   </div>
 </div>
 
@@ -71,7 +71,20 @@
       } @empty {
         <tr>
           <td colspan="11">
-            <div class="empty-state">{{ cargando() ? 'Cargando reparaciones…' : 'No hay reparaciones con este filtro.' }}</div>
+            <div class="empty-state">
+              @if (cargando()) {
+                Cargando reparaciones…
+              } @else if (termino() || !['abiertas', ''].includes(filtroEstado())) {
+                <p>{{ termino() ? 'Ninguna reparación coincide con «' + termino() + '»' + (filtroEstado() ? ' en este filtro.' : '.') : 'No hay reparaciones con este filtro.' }}</p>
+                <button class="btn btn-secondary" type="button" (click)="campoBuscar.value = ''; selEstado.value = ''; verTodas()">Ver todas</button>
+              } @else {
+                <h2>{{ filtroEstado() ? 'No hay reparaciones pendientes' : 'Todavía no hay reparaciones' }}</h2>
+                <p>Recibe un equipo: anotas la falla y el anticipo, y el cliente se lleva su comprobante.</p>
+                @if (authService.tienePermiso('ordenes.crear')) {
+                  <a class="btn btn-primary" routerLink="/reparaciones/crear">Recibir un equipo</a>
+                }
+              }
+            </div>
           </td>
         </tr>
       }

@@ -71,7 +71,7 @@
   </div>
 }
 
-@if (resumen(); as r) {
+@if (telefonos().length || conFiltros() ? resumen() : null; as r) {
   <!-- las mismas cifras del Panel: una tarjeta con divisiones finas; cuentan solo los teléfonos de estos filtros -->
   <div class="cifras resumen-telefonos">
     <div class="cifra">
@@ -200,7 +200,25 @@
           </td>
         </tr>
       } @empty {
-        <tr><td [attr.colspan]="verCostos ? 11 : 9"><div class="empty-state">{{ cargando() ? 'Cargando…' : 'No hay teléfonos con estos filtros.' }}</div></td></tr>
+        <tr><td [attr.colspan]="verCostos ? 11 : 9"><div class="empty-state">
+          @if (cargando()) {
+            Cargando…
+          } @else if (conFiltros()) {
+            <p>No hay teléfonos con estos filtros.</p>
+            <button class="btn btn-secondary" type="button" (click)="quitarFiltros()">Quitar filtros</button>
+          } @else {
+            <h2>Todavía no hay teléfonos de locatarios</h2>
+            <p>Aquí van los equipos que te mandan otros locales para reparar. Los de tus propios clientes van en Reparaciones.</p>
+            <div class="acciones-fila">
+              @if (auth.tienePermiso('telefonos.crear')) {
+                <button class="btn btn-primary" type="button" (click)="abrirFormulario(null)">Dar de alta un teléfono</button>
+              }
+              @if (auth.tienePermiso('ordenes.crear')) {
+                <a class="btn btn-secondary" routerLink="/reparaciones/crear">Recibir equipo de un cliente</a>
+              }
+            </div>
+          }
+        </div></td></tr>
       }
     </tbody>
   </table>

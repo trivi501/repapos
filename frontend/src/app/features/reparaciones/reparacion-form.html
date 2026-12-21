@@ -16,14 +16,19 @@
 </nav>
 
 @if (errores().length) {
-  <div class="alert alert-error">
+  <div class="alert alert-error" id="resumen-errores" role="alert" tabindex="-1">
     @for (error of errores(); track error) {
-      <div>{{ error }}</div>
+      @if (error.campo) {
+        <button type="button" class="error-ir" (click)="irACampo(error.campo)">{{ error.texto }}</button>
+      } @else {
+        <div>{{ error.texto }}</div>
+      }
     }
   </div>
 }
 
-<form class="layout" [formGroup]="formulario" (ngSubmit)="guardar()">
+<form class="layout" [formGroup]="formulario" [erroresCampo]="errores()" (ngSubmit)="guardar()"
+      (input)="corregido($any($event.target).id)" (change)="corregido($any($event.target).id)">
   <div class="columna-principal">
     <!-- 01 Datos del cliente -->
     <section class="card seccion" id="sec-cliente">
@@ -34,6 +39,9 @@
         @if (esEdicion()) {
           <p class="resumen"><strong>{{ resumenEdicion()?.cliente }}</strong></p>
         } @else {
+          @if (sinClientes() && modoCliente() === 'nuevo') {
+            <p class="sub primer-cliente">Es tu primer cliente: queda guardado para la próxima vez.</p>
+          } @else {
           <div class="segmentado">
             <button type="button" [class.activo]="modoCliente() === 'registrado'" (click)="cambiarModoCliente('registrado')">
               <app-icono n="user" /> Cliente registrado
@@ -44,12 +52,13 @@
               </button>
             }
           </div>
+          }
 
           @if (modoCliente() === 'registrado') {
             <div class="form-field">
               <label for="cliente_id">Cliente <span class="req">*</span></label>
               <select id="cliente_id" formControlName="cliente_id">
-                <option [ngValue]="null">Seleccione una opción</option>
+                <option [ngValue]="null">{{ sinClientes() ? 'Todavía no hay clientes registrados' : 'Seleccione una opción' }}</option>
                 @for (cliente of clientes(); track cliente.id) {
                   <option [ngValue]="cliente.id">{{ cliente.nombre }} {{ cliente.apellido }} ({{ cliente.telefono }})</option>
                 }
@@ -726,6 +735,11 @@
   </aside>
 
   <div class="barra-acciones">
+    @if (primerCampoConError(); as campo) {
+      <button type="button" class="barra-errores" (click)="irACampo(campo)">
+        <app-icono n="alert-triangle" /> {{ errores().length === 1 ? '1 campo por corregir' : errores().length + ' campos por corregir' }}
+      </button>
+    }
     <button type="submit" class="btn btn-primary" [disabled]="guardando()">
       {{ esEdicion() ? 'Guardar cambios' : 'Crear' }}
     </button>

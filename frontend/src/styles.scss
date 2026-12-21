@@ -565,6 +565,27 @@ tbody tr:hover {
   text-align: center;
   color: var(--color-text-muted);
   padding: 2.5rem 1rem;
+
+  h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.1rem;
+    color: var(--color-text);
+  }
+
+  p {
+    max-width: 46ch;
+    margin: 0 auto 1rem;
+    text-wrap: pretty;
+  }
+
+  .acciones-fila {
+    justify-content: center;
+  }
+}
+
+/* campo por corregir (lo marca la directiva erroresCampo) */
+.form-field [aria-invalid='true'] {
+  border-color: var(--color-danger);
 }
 
 .pagination {

@@ -673,3 +673,45 @@
     }
   }
 }
+
+/* lo que falta: en el aviso de arriba y junto al botón Crear, cada uno lleva a su campo */
+.error-ir,
+.barra-errores {
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.error-ir {
+  display: block;
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.barra-errores {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  padding: 0.4rem 0.5rem;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .barra-errores {
+    order: -1;
+    flex: 1 0 100%;
+    justify-content: center;
+    margin: 0;
+    min-height: 2.75rem;
+  }
+}
+
+.primer-cliente {
+  margin: 0 0 0.75rem;
+}

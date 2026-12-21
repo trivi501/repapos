@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import { ZonaFotos } from '../../shared/zona-fotos/zona-fotos';
 import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detectar-usb/detectar-usb';
 import { AppIcono } from '../../shared/icono';
+import { ErrorCampo, ErroresCampo } from '../../shared/errores-campo';
 
 const ZONAS_FOTOS: { categoria: CategoriaFoto; titulo: string; descripcion: string }[] = [
   { categoria: 'antes', titulo: 'Fotos antes', descripcion: 'Estado inicial al recibir el equipo' },
@@ -120,7 +121,7 @@ function estimadoPorDefecto(): string {
 @Component({
   selector: 'app-reparacion-form',
   standalone: true,
-  imports: [AppIcono, ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb],
+  imports: [AppIcono, ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb, ErroresCampo],
   templateUrl: './reparacion-form.html',
   styleUrl: './reparacion-form.scss',
 })
@@ -165,6 +166,8 @@ export class ReparacionForm implements OnInit {
   readonly tiposEquipo = ['celular', 'tablet', 'laptop', 'otro'];
 
   readonly clientes = signal<Cliente[]>([]);
+  /** El taller todavía no tiene ningún cliente (ya se consultó). */
+  readonly sinClientes = signal(false);
   readonly equiposCliente = signal<Equipo[]>([]);
   readonly tecnicos = signal<{ id: number; name: string }[]>([]);
   readonly sucursales = signal<Sucursal[]>([]);
@@ -219,7 +222,46 @@ export class ReparacionForm implements OnInit {
   });
 
   readonly guardando = signal(false);
-  readonly errores = signal<string[]>([]);
+  readonly errores = signal<ErrorCampo[]>([]);
+  readonly primerCampoConError = computed(() => this.errores().find((e) => e.campo)?.campo);
+  private readonly injector = inject(Injector);
+
+  /** Muestra lo que falta en el orden de la pantalla y lleva al primer campo por corregir. */
+  private mostrarErrores(errores: ErrorCampo[]): void {
+    const lista = errores.map((e) => ({ e, el: e.campo ? document.getElementById(e.campo) : null }));
+    // lo que no tiene campo en pantalla va primero: solo se puede leer en el aviso de arriba
+    lista.sort((a, b) => {
+      if (!a.el || !b.el) return (a.el ? 1 : 0) - (b.el ? 1 : 0);
+      return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    this.errores.set(lista.map(({ e, el }) => (el ? e : { texto: e.texto })));
+    if (lista.length) {
+      afterNextRender(() => this.irACampo(lista[0].el?.id ?? 'resumen-errores'), { injector: this.injector });
+    }
+  }
+
+  irACampo(id: string): void {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+  }
+
+  /** Al corregir un campo se quita su aviso. */
+  corregido(id: string | undefined): void {
+    if (id && this.errores().some((e) => e.campo === id)) this.errores.update((l) => l.filter((e) => e.campo !== id));
+  }
+
+  /** Id del control que corresponde al campo que rechazó el servidor ("cliente_nuevo.telefono", "otros.0.marca"…). */
+  private idDeCampo(clave: string): string {
+    const [grupo, a, b] = clave.split('.');
+    if (grupo === 'cliente_nuevo' && a) return 'cn_' + a;
+    if (grupo === 'equipo_nuevo' && a) return 'en_' + a;
+    if (grupo === 'extras' && a) return 'x_' + a;
+    if (grupo === 'otros' && b) return 'ot_' + (b === 'falla_reportada' ? 'falla' : b === 'costo_estimado' ? 'costo' : b) + a;
+    return clave;
+  }
 
   readonly formulario = this.fb.group({
     numero_orden: [numeroTicket(), Validators.required],
@@ -294,6 +336,7 @@ export class ReparacionForm implements OnInit {
   }
 
   quitarOtro(i: number): void {
+    this.errores.set([]);
     this.otros.removeAt(i);
   }
 
@@ -301,6 +344,8 @@ export class ReparacionForm implements OnInit {
   usarTelefonoEnOtro(i: number, t: TelefonoUsb): void {
     const identificador = t.imei || t.serial || '';
     const modelo = nombreTelefonoUsb(t, false);
+    if (t.marca) this.corregido('ot_marca' + i);
+    if (modelo) this.corregido('ot_modelo' + i);
     this.otros.at(i).patchValue({
       tipo: t.tipo === 'ipad' ? 'tablet' : 'celular',
       ...(t.marca ? { marca: t.marca } : {}),
@@ -403,7 +448,7 @@ export class ReparacionForm implements OnInit {
 
   ngOnInit(): void {
     this.pers.cargar().subscribe({ error: () => undefined });
-    this.clienteService.listarTodos().subscribe((r) => this.clientes.set(r.data));
+    this.cargarClientes();
     this.ordenService.listarTecnicos().subscribe((t) => this.tecnicos.set(t));
     this.ordenService.listarSucursales().subscribe((s) => {
       this.sucursales.set(s);
@@ -416,7 +461,11 @@ export class ReparacionForm implements OnInit {
       this.formulario.controls.equipo_id.setValue(null);
       this.equiposCliente.set([]);
       if (clienteId) {
-        this.equipoService.listarPorCliente(clienteId).subscribe((r) => this.equiposCliente.set(r.data));
+        this.equipoService.listarPorCliente(clienteId).subscribe((r) => {
+          this.equiposCliente.set(r.data);
+          // no tiene equipos que elegir: se captura uno nuevo
+          if (!r.data.length && !this.esEdicion() && this.authService.tienePermiso('equipos.crear')) this.cambiarModoEquipo('nuevo');
+        });
       }
     });
 
@@ -484,6 +533,7 @@ export class ReparacionForm implements OnInit {
   }
 
   cambiarModoCliente(modo: 'registrado' | 'nuevo'): void {
+    this.errores.set([]);
     this.modoCliente.set(modo);
     if (modo === 'nuevo') {
       this.formulario.controls.cliente_id.setValue(null);
@@ -495,6 +545,7 @@ export class ReparacionForm implements OnInit {
 
   cambiarModoEquipo(modo: 'previo' | 'nuevo'): void {
     if (modo === 'previo' && this.modoCliente() === 'nuevo') return;
+    this.errores.set([]);
     this.modoEquipo.set(modo);
   }
 
@@ -503,6 +554,9 @@ export class ReparacionForm implements OnInit {
     // el campo es "IMEI / Serie": el IMEI si se pudo leer, si no la serie
     const identificador = t.imei || t.serial || '';
     const modelo = nombreTelefonoUsb(t, false);
+    if (t.marca) this.corregido('en_marca');
+    if (modelo) this.corregido('en_modelo');
+    if (identificador) this.corregido('en_imei');
     this.formulario.controls.equipo_nuevo.patchValue({
       tipo: t.tipo === 'ipad' ? 'tablet' : 'celular',
       ...(t.marca ? { marca: t.marca } : {}),
@@ -516,6 +570,7 @@ export class ReparacionForm implements OnInit {
     const actual = (control.value ?? '').trim();
     if (actual.includes(texto)) return;
     control.setValue(actual ? `${actual}; ${texto}` : texto);
+    this.corregido('falla_reportada');
   }
 
   alternarBloqueo(clave: string, activo: boolean): void {
@@ -592,49 +647,53 @@ export class ReparacionForm implements OnInit {
 
   private construirPayload(): Record<string, unknown> | null {
     const v = this.formulario.getRawValue();
-    const errores: string[] = [];
+    const errores: ErrorCampo[] = [];
+    const falta = (campo: string, texto: string) => errores.push({ campo, texto });
 
     if (!this.esEdicion()) {
-      if (this.modoCliente() === 'registrado' && !v.cliente_id) errores.push('Selecciona un cliente.');
-      if (this.modoCliente() === 'nuevo' && (!v.cliente_nuevo.nombre || !v.cliente_nuevo.telefono)) {
-        errores.push('El nombre y teléfono del nuevo cliente son obligatorios.');
+      if (this.modoCliente() === 'registrado' && !v.cliente_id) falta('cliente_id', 'Selecciona un cliente.');
+      if (this.modoCliente() === 'nuevo') {
+        if (!v.cliente_nuevo.nombre?.trim()) falta('cn_nombre', 'Escribe el nombre del cliente.');
+        if (!v.cliente_nuevo.telefono?.trim()) falta('cn_telefono', 'Escribe el teléfono del cliente.');
       }
-      if (this.modoEquipo() === 'previo' && !v.equipo_id) errores.push('Selecciona el equipo del cliente.');
-      if (this.modoEquipo() === 'nuevo' && (!v.equipo_nuevo.marca || !v.equipo_nuevo.modelo)) {
-        errores.push('La marca y el modelo del dispositivo son obligatorios.');
+      if (this.modoEquipo() === 'previo' && !v.equipo_id) falta('equipo_id', 'Selecciona el equipo del cliente.');
+      if (this.modoEquipo() === 'nuevo') {
+        if (!v.equipo_nuevo.marca?.trim()) falta('en_marca', 'Escribe la marca del equipo.');
+        if (!v.equipo_nuevo.modelo?.trim()) falta('en_modelo', 'Escribe el modelo del equipo.');
       }
       v.otros.forEach((o, i) => {
-        if (!o.marca?.trim() || !o.modelo?.trim()) errores.push(`Teléfono ${i + 2}: escribe la marca y el modelo.`);
-        if (!o.falla_reportada?.trim()) errores.push(`Teléfono ${i + 2}: escribe la falla.`);
+        if (!o.marca?.trim()) falta('ot_marca' + i, `Teléfono ${i + 2}: escribe la marca.`);
+        if (!o.modelo?.trim()) falta('ot_modelo' + i, `Teléfono ${i + 2}: escribe el modelo.`);
+        if (!o.falla_reportada?.trim()) falta('ot_falla' + i, `Teléfono ${i + 2}: escribe la falla.`);
       });
     }
-    if (!v.falla_reportada?.trim()) errores.push('Describe el problema reportado.');
+    if (!v.falla_reportada?.trim()) falta('falla_reportada', 'Describe el problema reportado.');
     // lo que el taller marcó como obligatorio
     const pide = (c: string) => this.pers.pide('orden', c);
     const vacio = (x: unknown) => x === null || x === undefined || String(x).trim() === '';
     if (!this.esEdicion() && this.modoCliente() === 'nuevo') {
-      if (pide('cliente_apellido') && vacio(v.cliente_nuevo.apellido)) errores.push('Falta: apellido del cliente.');
-      if (pide('cliente_telefono2') && vacio(v.cliente_nuevo.telefono2)) errores.push('Falta: otro teléfono del cliente.');
-      if (pide('cliente_email') && vacio(v.cliente_nuevo.email)) errores.push('Falta: correo del cliente.');
+      if (pide('cliente_apellido') && vacio(v.cliente_nuevo.apellido)) falta('cn_apellido', 'Falta: apellido del cliente.');
+      if (pide('cliente_telefono2') && vacio(v.cliente_nuevo.telefono2)) falta('cn_telefono2', 'Falta: otro teléfono del cliente.');
+      if (pide('cliente_email') && vacio(v.cliente_nuevo.email)) falta('cn_email', 'Falta: correo del cliente.');
     }
     if (!this.esEdicion() && this.modoEquipo() === 'nuevo') {
-      if (pide('equipo_imei') && vacio(v.equipo_nuevo.imei)) errores.push('Falta: IMEI / serie.');
-      if (pide('equipo_color') && vacio(v.equipo_nuevo.color)) errores.push('Falta: color del equipo.');
-      if (pide('equipo_accesorios') && vacio(v.equipo_nuevo.accesorios)) errores.push('Falta: accesorios.');
+      if (pide('equipo_imei') && vacio(v.equipo_nuevo.imei)) falta('en_imei', 'Falta: IMEI / serie.');
+      if (pide('equipo_color') && vacio(v.equipo_nuevo.color)) falta('en_color', 'Falta: color del equipo.');
+      if (pide('equipo_accesorios') && vacio(v.equipo_nuevo.accesorios)) falta('en_accesorios', 'Falta: accesorios.');
     }
-    if (pide('observaciones') && vacio(v.observaciones)) errores.push('Falta: observación.');
-    if (pide('tecnico') && vacio(v.tecnico_id)) errores.push('Falta: técnico.');
-    if (pide('estimado_listo') && vacio(v.estimado_listo_at)) errores.push('Falta: fecha estimada.');
-    if (pide('costo_estimado') && vacio(v.costo_estimado)) errores.push('Falta: costo estimado.');
-    errores.push(...this.pers.faltanExtras('orden', this.extras()));
+    if (pide('observaciones') && vacio(v.observaciones)) falta('observaciones', 'Falta: observación.');
+    if (pide('tecnico') && vacio(v.tecnico_id)) falta('tecnico_id', 'Falta: técnico.');
+    if (pide('estimado_listo') && vacio(v.estimado_listo_at)) falta('estimado_listo_at', 'Falta: fecha estimada.');
+    if (pide('costo_estimado') && vacio(v.costo_estimado)) falta('costo_estimado', 'Falta: costo estimado.');
+    for (const e of this.pers.extrasSinLlenar('orden', this.extras())) falta('x_' + e.clave, `Falta: ${e.etiqueta}.`);
     if (this.esEdicion() && v.estado === 'rechazado' && !v.motivo_rechazo?.trim()) {
-      errores.push('Escribe por qué se rechazó la liberación.');
+      falta('motivo_rechazo', 'Escribe por qué se rechazó la liberación.');
     }
     if (this.esEdicion() && v.estado === 'no_quedo' && !v.motivo_rechazo?.trim()) {
-      errores.push('Escribe por qué no quedó.');
+      falta('motivo_rechazo', 'Escribe por qué no quedó.');
     }
 
-    this.errores.set(errores);
+    this.mostrarErrores(errores);
     if (errores.length) return null;
 
     const base: Record<string, unknown> = {
@@ -727,10 +786,12 @@ export class ReparacionForm implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         this.guardando.set(false);
-        const detalle = error.error?.errors
-          ? (Object.values(error.error.errors) as string[][]).flat()
-          : [error.error?.message ?? 'No se pudo guardar la reparación.'];
-        this.errores.set(detalle);
+        const detalle: ErrorCampo[] = error.error?.errors
+          ? (Object.entries(error.error.errors) as [string, string[]][]).flatMap(([clave, textos]) =>
+              textos.map((texto) => ({ texto, campo: this.idDeCampo(clave) })),
+            )
+          : [{ texto: error.error?.message ?? 'No se pudo guardar la reparación.' }];
+        this.mostrarErrores(detalle);
       },
     });
   }
@@ -758,7 +819,16 @@ export class ReparacionForm implements OnInit {
     this.modoCliente.set('registrado');
     this.modoEquipo.set('previo');
     this.errores.set([]);
-    this.clienteService.listarTodos().subscribe((r) => this.clientes.set(r.data));
+    this.cargarClientes();
+  }
+
+  /** Sin clientes que elegir, el formulario abre directo en "nuevo cliente". */
+  private cargarClientes(): void {
+    this.clienteService.listarTodos().subscribe((r) => {
+      this.clientes.set(r.data);
+      this.sinClientes.set(!r.data.length);
+      if (!r.data.length && !this.esEdicion() && this.authService.tienePermiso('clientes.crear')) this.cambiarModoCliente('nuevo');
+    });
   }
 
   cancelar(): void {
