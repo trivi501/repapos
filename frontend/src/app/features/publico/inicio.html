@@ -16,56 +16,54 @@
   </header>
 
   <main>
-    <!-- portada: la frase, una línea y la acción; al lado, el Panel de verdad -->
+    <!-- portada: la frase a todo lo ancho sobre el naranja; el Panel de verdad se sale del bloque -->
     <section class="portada">
       <div class="contenedor portada-rejilla">
-        <div class="portada-texto">
-          <h1>Tu taller, <span class="acento">sin cuaderno.</span></h1>
+        <h1>Tu taller,<br />sin cuaderno.</h1>
+        <div class="portada-lado">
           <p class="entrada">Recibe equipos, avisa por WhatsApp cuando están listos y cuadra tu caja.</p>
-          <div class="portada-acciones">
-            <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
-            <p class="nota">Sin tarjeta. Sin instalar nada.<br />En la PC o en el celular.</p>
-          </div>
+          <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ dias() }}</a>
+          <p class="nota">Sin tarjeta. Sin instalar nada. En la PC o en el celular.</p>
         </div>
-        <figure class="portada-captura">
-          <span class="portada-fondo" aria-hidden="true"></span>
-          <img src="inicio/panel.webp" width="1192" height="584" alt="El Panel de RepaPOS: equipos listos para entregar, cuánto te deben los locatarios y lo cobrado en 90 días" fetchpriority="high" />
-        </figure>
+        <img class="portada-captura" src="inicio/panel.webp" width="2044" height="1449" alt="El Panel de RepaPOS: lo cobrado en 90 días, los teléfonos en taller, los listos por entregar y lo que deben los locatarios" fetchpriority="high" />
       </div>
     </section>
 
-    <!-- el trabajo del taller, en el orden en que pasa, como rejilla -->
+    <!-- el trabajo del taller, en el orden en que pasa -->
     <section id="como" class="como" aria-labelledby="como-titulo">
-      <div class="contenedor">
-        <header class="seccion-cabeza">
-          <h2 id="como-titulo">Cómo funciona</h2>
-          <p>Así pasa el trabajo en tu taller, de que llega el equipo a que cuadras la caja.</p>
-        </header>
+      <header class="contenedor como-cabeza">
+        <h2 id="como-titulo">Cómo funciona</h2>
+        <p>Así pasa el trabajo en tu taller, de que llega el equipo a que cuadras la caja.</p>
+      </header>
 
-        <ol class="bento">
-          <li class="bento-tarjeta bento-ancha">
-            <div class="bento-texto">
-              <h3><span class="paso">1</span>Recibes el equipo.</h3>
+      <ol class="etapas">
+        <li class="etapa etapa-sangrado">
+          <div class="contenedor etapa-interior">
+            <div class="etapa-texto">
+              <span class="etapa-numero" aria-hidden="true">1</span>
+              <h3>Recibes el equipo.</h3>
               <p>Modelo, falla, IMEI, patrón de bloqueo, anticipo y técnico, en una sola pantalla. El cliente se lleva su nota.</p>
             </div>
-            <div class="bento-captura">
-              <img src="inicio/recibir.webp" width="1192" height="760" alt="Pantalla para crear una reparación, con el índice de secciones y el control de la orden" loading="lazy" />
-            </div>
-          </li>
+            <img class="captura" src="inicio/recibir.webp" width="2044" height="1225" alt="Pantalla para crear una reparación: datos del cliente, equipo y control de la orden" loading="lazy" />
+          </div>
+        </li>
 
-          <li class="bento-tarjeta">
-            <div class="bento-texto">
-              <h3><span class="paso">2</span>Sabes cómo va cada uno.</h3>
+        <li class="etapa etapa-completo">
+          <div class="contenedor etapa-interior">
+            <div class="etapa-texto">
+              <span class="etapa-numero" aria-hidden="true">2</span>
+              <h3>Sabes cómo va cada uno.</h3>
               <p>En taller, listo, no quedó o entregado. Quién debe y cuánto, sin sumar a mano.</p>
             </div>
-            <div class="bento-captura">
-              <img src="inicio/telefonos.webp" width="1192" height="840" alt="Lista de teléfonos de locatarios con lo cobrado, lo que se debe y el estatus de cada equipo" loading="lazy" />
-            </div>
-          </li>
+            <img class="captura" src="inicio/telefonos.webp" width="1970" height="1071" alt="Lista de teléfonos de locatarios con lo pagado, lo que se debe y el estatus de cada equipo" loading="lazy" />
+          </div>
+        </li>
 
-          <li class="bento-tarjeta bento-grafito">
-            <div class="bento-texto">
-              <h3><span class="paso">3</span>Avisas por WhatsApp.</h3>
+        <li class="etapa etapa-aviso">
+          <div class="contenedor etapa-interior">
+            <div class="etapa-texto">
+              <span class="etapa-numero" aria-hidden="true">3</span>
+              <h3>Avisas por WhatsApp.</h3>
               <p>Al marcarlo como listo, el mensaje ya va escrito con su saldo. Solo presionas Enviar, desde tu mismo número.</p>
             </div>
             <div class="mensaje" role="img" aria-label="Ejemplo del mensaje que se manda por WhatsApp cuando el equipo está listo">
@@ -73,56 +71,64 @@
               <p class="mensaje-texto">Hola Cel Center Local 4<br />Tu equipo <b>SAMSUNG A15</b> ya está LISTO<br />Trabajo: FRP<br />Saldo pendiente: $250.00<br />¡Ya puedes pasar por él!<br /><span class="mensaje-firma">Taller de ejemplo</span></p>
               <span class="sello" aria-hidden="true">Listo</span>
             </div>
-          </li>
+          </div>
+        </li>
 
-          <li class="bento-tarjeta bento-ancha">
-            <div class="bento-texto">
-              <h3><span class="paso">4</span>Cobras y cuadras la caja.</h3>
+        <li class="etapa etapa-completo">
+          <div class="contenedor etapa-interior">
+            <div class="etapa-texto">
+              <span class="etapa-numero" aria-hidden="true">4</span>
+              <h3>Cobras y cuadras la caja.</h3>
               <p>Abonos y liquidaciones con fecha y hora. La cuenta de cada locatario se le manda por WhatsApp, y el corte te dice si sobra o falta.</p>
             </div>
-            <div class="bento-captura bento-captura-completa">
-              <img src="inicio/resumen.webp" width="1192" height="408" alt="Resumen por locatario: teléfonos, lo pagado, lo que debe y el botón para enviarle su cuenta" loading="lazy" />
-            </div>
-          </li>
-        </ol>
-      </div>
+            <img class="captura" src="inicio/resumen.webp" width="1970" height="549" alt="Resumen por locatario: teléfonos, lo pagado, lo que debe y el botón para enviarle su cuenta" loading="lazy" />
+          </div>
+        </li>
+      </ol>
     </section>
 
     <!-- también en el celular -->
-    <section class="contenedor celular">
-      <figure class="celular-captura">
-        <span class="celular-fondo" aria-hidden="true"></span>
-        <img src="inicio/telefonos-celular.webp" width="390" height="784" alt="La lista de teléfonos vista en un celular" loading="lazy" />
-      </figure>
-      <div class="celular-texto">
-        <h2>Desde el mostrador o desde tu celular.</h2>
-        <p>Entras con tu correo desde cualquier navegador. Tú y tus empleados, cada quien con su usuario. Tus datos se respaldan todos los días.</p>
-        <a class="enlace" href="apk/"><app-icono n="download" />Descargar la app para Android</a>
+    <section class="celular">
+      <div class="contenedor celular-rejilla">
+        <div class="celular-texto">
+          <h2>Desde el mostrador o desde tu celular.</h2>
+          <p>Entras con tu correo desde cualquier navegador. Tú y tus empleados, cada quien con su usuario. Tus datos se respaldan todos los días.</p>
+          <a class="enlace" href="apk/"><app-icono n="download" />Descargar la app para Android</a>
+        </div>
+        <img class="celular-captura" src="inicio/telefonos-celular.webp" width="390" height="784" alt="La lista de teléfonos vista en un celular" loading="lazy" />
       </div>
     </section>
 
-    <!-- el precio, en el bloque grafito -->
-    <section id="precio" class="precio">
-      <div class="contenedor precio-rejilla">
-        <div>
-          <h2 class="visualmente-oculto">Precio</h2>
-          <p class="precio-cifra">{{ p()?.precio_mensual | dinero }}<span class="precio-unidad">{{ p()?.moneda }} al mes</span></p>
-          <p class="precio-anual">O {{ p()?.precio_anual | dinero }} al año: ahorras dos meses y el precio se queda igual doce meses.</p>
-          <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
+    <!-- el precio: el argumento más fuerte de la página, al tamaño que merece -->
+    <section id="precio" class="precio" aria-labelledby="precio-titulo">
+      <div class="contenedor">
+        <h2 id="precio-titulo" class="visualmente-oculto">Precio</h2>
+        <p class="precio-mes">
+          <span class="precio-cifra">{{ pesos(p()?.precio_mensual) }}</span>
+          <span class="precio-unidad">al mes</span>
+        </p>
+        <div class="precio-rejilla">
+          <div class="precio-ano">
+            <p class="precio-ano-cifra">{{ pesos(p()?.precio_anual) }} al año</p>
+            <p>{{ ahorro() }} El precio se queda igual doce meses. Pesos mexicanos.</p>
+          </div>
+          <div class="precio-accion">
+            <a class="boton boton-grande boton-naranja" routerLink="/registro">Probar gratis {{ dias() }}</a>
+            <p>Empiezas gratis; pagas solo si te sirve.</p>
+          </div>
         </div>
         <ul class="precio-lista">
           <li><app-icono n="check" />Todas las funciones</li>
           <li><app-icono n="check" />Usuarios ilimitados</li>
           <li><app-icono n="check" />Respaldo diario</li>
           <li><app-icono n="check" />Soporte por WhatsApp</li>
-          <li><app-icono n="check" />Empiezas gratis; pagas solo si te sirve</li>
         </ul>
       </div>
     </section>
 
     <!-- preguntas -->
     <section class="preguntas" aria-labelledby="preguntas-titulo">
-      <div class="contenedor-angosto">
+      <div class="contenedor preguntas-rejilla">
         <h2 id="preguntas-titulo">Preguntas</h2>
         <div class="preguntas-lista">
           @for (q of preguntas; track q[0]) {
@@ -135,10 +141,12 @@
       </div>
     </section>
 
-    <!-- cierre: la acción de la portada otra vez -->
-    <section class="contenedor cierre">
-      <h2>Pruébalo con los equipos de hoy.</h2>
-      <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ p()?.dias_prueba }} días</a>
+    <!-- cierre: el naranja de la portada otra vez, con la misma acción -->
+    <section class="cierre">
+      <div class="contenedor cierre-interior">
+        <h2>Pruébalo con los equipos de hoy.</h2>
+        <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ dias() }}</a>
+      </div>
     </section>
   </main>
 
