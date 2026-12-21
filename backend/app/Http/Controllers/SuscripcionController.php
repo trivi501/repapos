@@ -70,6 +70,8 @@ class SuscripcionController extends Controller
             'mercado_pago' => $t->mp_suscripcion ? true : ($t->stripe_suscripcion ? false : $mp),
             'dolares' => $stripe,
             'prueba' => $mp ? MercadoPago::dePrueba() : ($stripe && Stripe::dePrueba()),
+            // en pruebas no se propone el correo del usuario: es real y Mercado Pago lo rechaza
+            'correo' => $mp && MercadoPago::dePrueba() ? (string) config('services.mercadopago.correo_prueba') : $u->email,
             'automatico' => (bool) $automatico,
             'cobro_fallido' => $t->mp_suscripcion ? $t->mp_fallido : in_array($t->stripe_estado, ['past_due', 'unpaid'], true),
             'cancela' => ! $t->mp_suscripcion && $t->stripe_cancela,
@@ -92,9 +94,15 @@ class SuscripcionController extends Controller
         abort_if(! $d['automatico'] && $d['plan'] === 'mensual', 422, 'El plan mensual se paga con cobro automático.');
         abort_if($d['moneda'] === 'USD' && (! $enLinea['dolares'] || ! config("venta.precio_{$d['plan']}_usd")), 422, 'Este plan no se cobra en dólares.');
 
+        $correo = ($d['correo'] ?? null) ?: $enLinea['correo'];
+        $conCorreo = $d['automatico'] && $d['moneda'] === 'MXN' && $enLinea['mercado_pago'];
+        abort_if($conCorreo && ! $correo, 422, 'Escribe el correo con el que vas a pagar en Mercado Pago.');
+        abort_if($conCorreo && MercadoPago::dePrueba() && strcasecmp($correo, $r->user()->email) === 0, 422,
+            'Estás en modo de prueba: escribe el correo de tu cuenta de comprador de prueba de Mercado Pago, no el tuyo.');
+
         return $this->abrir(fn () => match (true) {
             $d['moneda'] === 'USD' || ! $enLinea['mercado_pago'] => Stripe::urlDePago($t, $r->user(), $d['plan'], $d['automatico'], $d['moneda']),
-            $d['automatico'] => MercadoPago::urlDeSuscripcion($t, $d['plan'], $d['correo'] ?? $r->user()->email),
+            $d['automatico'] => MercadoPago::urlDeSuscripcion($t, $d['plan'], $correo),
             default => MercadoPago::urlDePagoUnico($t),
         });
     }
@@ -133,6 +141,10 @@ class SuscripcionController extends Controller
             return response()->json($accion());
         } catch (RequestException|ConnectionException $e) {
             $this->registrar($e);
+            // en pruebas solo lo ve el taller de prueba, y así se sabe qué corregir
+            if (MercadoPago::configurado() && MercadoPago::dePrueba() && $e instanceof RequestException && ($detalle = $e->response->json('message'))) {
+                $siFalla .= " (Modo de prueba. Respuesta: {$e->response->status()} {$detalle})";
+            }
 
             return response()->json(['message' => $siFalla], 502);
         }

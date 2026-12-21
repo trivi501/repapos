@@ -42,6 +42,8 @@ interface Datos {
     mercado_pago: boolean;
     dolares: boolean;
     prueba: boolean;
+    /** Correo que se propone para pagar en Mercado Pago. */
+    correo: string;
     automatico: boolean;
     cobro_fallido: boolean;
     cancela: boolean;
@@ -100,7 +102,12 @@ interface Datos {
             <h2>Activar o renovar tu plan</h2>
             @if (x.en_linea?.puede_pagar) {
               @if (x.en_linea?.prueba) {
-                <div class="alert alert-info">Modo de prueba: no se cobra dinero real.</div>
+                <div class="alert alert-info">
+                  Modo de prueba: no se cobra dinero real.
+                  @if (conMercadoPago()) {
+                    Antes de pagar, inicia sesión en Mercado Pago con tu cuenta de comprador de prueba en este mismo navegador. Con tu cuenta real lo rechaza.
+                  }
+                </div>
               }
               @if (x.en_linea?.dolares && x.precio_mensual_usd && x.precio_anual_usd) {
                 <div class="monedas" role="group" aria-label="Moneda">
@@ -118,7 +125,7 @@ interface Datos {
               </div>
               @if (conMercadoPago()) {
                 <div class="form-field">
-                  <label for="correo-pago">Correo con el que vas a pagar en Mercado Pago</label>
+                  <label for="correo-pago">{{ x.en_linea?.prueba ? 'Correo del comprador de prueba de Mercado Pago' : 'Correo con el que vas a pagar en Mercado Pago' }}</label>
                   <input id="correo-pago" type="email" autocomplete="email" aria-describedby="ayuda-correo" [ngModel]="correo()" (ngModelChange)="correo.set($event)" />
                   <small class="ayuda" id="ayuda-correo">Para pagar por mes o por año debe ser el mismo de tu cuenta de Mercado Pago; si no, rechaza el pago.</small>
                 </div>
@@ -186,7 +193,7 @@ export class Suscripcion implements OnInit, OnDestroy {
   readonly d = signal<Datos | null>(null);
   readonly usd = signal(false);
   readonly abriendo = signal(false);
-  readonly correo = signal(this.auth.usuarioActual()?.email ?? '');
+  readonly correo = signal('');
   readonly conMercadoPago = computed(() => !!this.d()?.en_linea?.mercado_pago && !this.usd());
   /** Cómo volvió de la página de pago (?pago=enviado o cancelado). */
   private readonly vuelta = signal<string | null>(null);
@@ -231,6 +238,8 @@ export class Suscripcion implements OnInit, OnDestroy {
     this.api.get<Datos>('suscripcion', this.vuelta() === 'enviado' ? { revisar: 1 } : {}).subscribe({
       next: (d) => {
         const cambio = d.vigente !== this.auth.usuarioActual()?.taller?.vigente;
+        // solo la primera vez, para no borrar lo que esté escribiendo
+        if (!this.d()) this.correo.set(d.en_linea?.correo ?? '');
         this.d.set(d);
         // el resto del sistema debe enterarse de que ya puede (o ya no puede) trabajar
         if (cambio) this.auth.refrescar().subscribe({ error: () => undefined });

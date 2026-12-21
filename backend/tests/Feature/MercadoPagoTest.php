@@ -115,7 +115,25 @@ class MercadoPagoTest extends TestCase
         config(['services.mercadopago.taller_prueba' => null, 'services.mercadopago.token' => 'TEST-x']);
         $this->pagar()->assertForbidden();
         config(['services.mercadopago.taller_prueba' => (string) $this->taller->id]);
+        $this->pagar(['correo' => 'comprador@testuser.com'])->assertOk();
+    }
+
+    public function test_en_pruebas_se_usa_el_correo_del_comprador_de_prueba(): void
+    {
+        $this->mp['POST preapproval'] = ['id' => 'pre1', 'init_point' => 'https://x'];
+        config(['services.mercadopago.taller_prueba' => (string) $this->taller->id, 'services.mercadopago.correo_prueba' => null]);
+        $this->pagar()->assertStatus(422);
+        $this->pagar(['correo' => 'DUENO@taller.test'])->assertStatus(422);
+        Http::assertNothingSent();
+
+        config(['services.mercadopago.correo_prueba' => 'comprador@testuser.com']);
+        $this->getJson('/api/suscripcion')->assertJsonPath('en_linea.correo', 'comprador@testuser.com');
         $this->pagar()->assertOk();
+        Http::assertSent(fn ($p) => $p['payer_email'] === 'comprador@testuser.com');
+
+        $this->taller->forceFill(['mp_pendiente' => null])->save();
+        $this->mp['POST preapproval'] = ['_estado' => 400, 'message' => 'Both payer and collector must be real or test users'];
+        $this->assertStringContainsString('Both payer', $this->pagar()->assertStatus(502)->json('message'));
     }
 
     public function test_el_pago_unico_se_abona_una_sola_vez_y_no_pierde_dias(): void

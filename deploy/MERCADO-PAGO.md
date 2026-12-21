@@ -19,22 +19,26 @@ Stripe solo se usaría para dólares (ver STRIPE.md). Los precios salen de `VENT
 
 ## 2. Probar sin dinero real
 
-1. En la aplicación, abre las credenciales **de prueba** y copia el **Access Token**.
-2. En **Cuentas de prueba** ten una cuenta de **comprador** de México.
-3. En `/var/www/repapos/backend/.env`:
+Las dos partes deben ser cuentas de prueba: el **vendedor** (de quien es el token) y el **comprador** (quien paga). Si una es real sale "Una de las partes con la que intentas hacer el pago es de prueba".
+
+1. En **Cuentas de prueba** ten un vendedor (seller) y un comprador (buyer), los dos de México.
+2. En la aplicación abre **Credenciales de prueba** y copia el **Access Token** (no la Public Key ni el usuario `TESTUSER…`). Si las suscripciones lo rechazan, entra al panel con la cuenta del vendedor de prueba, crea ahí una aplicación y usa su Access Token de producción: esa cuenta es ficticia.
+3. En una ventana de incógnito entra a mercadopago.com.mx con la cuenta del **comprador de prueba** y copia de su perfil el correo.
+4. En `/var/www/repapos/backend/.env`:
 
    ```
    MERCADOPAGO_ACCESS_TOKEN=
    MERCADOPAGO_TALLER_PRUEBA=
+   MERCADOPAGO_CORREO_PRUEBA=
    ```
 
-   En `MERCADOPAGO_TALLER_PRUEBA` va el número de cuenta del taller de prueba (nunca uno en cortesía). **No lo dejes vacío mientras uses credenciales de prueba**: cualquier taller podría activar su plan con una tarjeta de prueba.
-4. `cd /var/www/repapos/backend && sudo -u repapos php artisan config:cache`
-5. En una ventana de incógnito entra con ese taller, escribe como correo de pago el de la **cuenta de comprador de prueba** y paga con una tarjeta de prueba, por ejemplo `5474 9254 3267 0366`, vencimiento `11/30`, CVV `123`, titular `APRO`. Con titular `FUND` se rechaza por fondos.
+   En `MERCADOPAGO_TALLER_PRUEBA` va el número de cuenta del taller de prueba (nunca uno en cortesía). **No lo dejes vacío mientras uses credenciales de prueba**: cualquier taller podría activar su plan con una tarjeta de prueba. En `MERCADOPAGO_CORREO_PRUEBA` va el correo del comprador de prueba.
+5. `cd /var/www/repapos/backend && sudo -u repapos php artisan config:cache`
+6. En **la misma ventana de incógnito**, con la sesión del comprador abierta, entra a RepaPOS con el taller de prueba y paga con una tarjeta de prueba, por ejemplo `5474 9254 3267 0366`, vencimiento `11/30`, CVV `123`, titular `APRO`. Con titular `FUND` se rechaza por fondos.
 
 ## 3. Cobrar de verdad
 
-1. Cambia el Access Token por el de **producción**, vacía `MERCADOPAGO_TALLER_PRUEBA` y corre `config:cache`.
+1. Cambia el Access Token por el de **producción**, vacía `MERCADOPAGO_TALLER_PRUEBA` y `MERCADOPAGO_CORREO_PRUEBA` y corre `config:cache`.
 2. Antes, cancela el cobro automático de prueba desde la pantalla del taller de prueba.
 3. Haz un pago real con otra cuenta (no puedes pagarte a ti mismo) y reembólsalo desde Mercado Pago.
 

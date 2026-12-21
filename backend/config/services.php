@@ -47,6 +47,8 @@ return [
         'token' => env('MERCADOPAGO_ACCESS_TOKEN'),
         // mientras se prueba: el único taller (número de cuenta) que ve los botones de pago
         'taller_prueba' => env('MERCADOPAGO_TALLER_PRUEBA'),
+        // correo de la cuenta de comprador de prueba (con uno real, Mercado Pago rechaza el pago de prueba)
+        'correo_prueba' => env('MERCADOPAGO_CORREO_PRUEBA'),
     ],
 
     // Cobro en dólares (y en pesos si no hay Mercado Pago). Sin las dos claves no se muestra. Ver deploy/STRIPE.md
