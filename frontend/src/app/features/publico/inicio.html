@@ -1,175 +1,206 @@
-<div class="pagina">
-  <!-- barra: la marca, adónde ir y la única acción -->
-  <header class="barra">
-    <nav class="contenedor barra-interior" aria-label="Principal">
-      <a routerLink="/" class="barra-marca" aria-label="RepaPOS, inicio"><app-logo tamano="sm" /></a>
-      <div class="barra-enlaces">
-        <a href="#como" (click)="irA($event, 'como')">Cómo funciona</a>
-        <a href="#precio" (click)="irA($event, 'precio')">Precio</a>
+<div class="ld">
+  <a class="ld-saltar" href="#contenido" (click)="irA($event, 'contenido')">Ir al contenido</a>
+
+  <header class="ld-barra">
+    <nav class="ld-ancho" aria-label="Principal">
+      <a routerLink="/" class="ld-marca" aria-label="RepaPOS, inicio"><app-logo tamano="sm" /></a>
+      <div class="ld-barra-enlaces">
+        <a href="#por-dentro" (click)="irA($event, 'por-dentro')">Por dentro</a>
+        <a href="#precios" (click)="irA($event, 'precios')">Precios</a>
         <a routerLink="/consulta">Consultar reparación</a>
       </div>
-      <div class="barra-acciones">
-        <a class="enlace-entrar" routerLink="/login">Entrar</a>
-        <a class="boton boton-chico" routerLink="/registro">Probar gratis</a>
-      </div>
+      <a class="ld-entrar" routerLink="/login">Entrar</a>
+      <a class="ld-boton ld-boton-chico" routerLink="/registro">Probar gratis</a>
     </nav>
   </header>
 
-  <main>
-    <!-- portada: la frase a todo lo ancho sobre el naranja; el Panel de verdad se sale del bloque -->
-    <section class="portada">
-      <div class="contenedor portada-rejilla">
-        <h1>Tu taller,<br />sin cuaderno.</h1>
-        <div class="portada-lado">
-          <p class="entrada">Recibe equipos, avisa por WhatsApp cuando están listos y cuadra tu caja.</p>
-          <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ dias() }}</a>
-          <p class="nota">Sin tarjeta. Sin instalar nada. En la PC o en el celular.</p>
+  <main id="contenido" tabindex="-1">
+    <!-- portada: la promesa y una orden de ejemplo que el visitante mueve de principio a fin -->
+    <section class="ld-portada">
+      <div class="ld-ancho ld-portada-rejilla">
+        <div class="ld-portada-texto">
+          <h1>Todo tu taller, en orden.</h1>
+          <p>Anota el equipo, avisa por WhatsApp y cobra sin perder una cuenta.</p>
+          <div class="ld-acciones">
+            <a class="ld-boton" routerLink="/registro">Probar gratis {{ dias() }}</a>
+            <a class="ld-enlace" href="#precios" (click)="irA($event, 'precios')">Ver precios</a>
+          </div>
+          <p class="ld-nota">Sin tarjeta y sin instalar nada.</p>
         </div>
-        <img class="portada-captura" src="inicio/panel.webp" width="2044" height="1449" alt="El Panel de RepaPOS: lo cobrado en 90 días, los teléfonos en taller, los listos por entregar y lo que deben los locatarios" fetchpriority="high" />
-      </div>
-    </section>
 
-    <!-- el trabajo del taller, en el orden en que pasa -->
-    <section id="como" class="como" aria-labelledby="como-titulo">
-      <header class="contenedor como-cabeza">
-        <h2 id="como-titulo">Cómo funciona</h2>
-        <p>Así pasa el trabajo en tu taller, de que llega el equipo a que cuadras la caja.</p>
-      </header>
-
-      <ol class="etapas">
-        <li class="etapa etapa-sangrado">
-          <div class="contenedor etapa-interior">
-            <div class="etapa-texto">
-              <span class="etapa-numero" aria-hidden="true">1</span>
-              <h3>Recibes el equipo.</h3>
-              <p>Modelo, falla, IMEI, patrón de bloqueo, anticipo y técnico, en una sola pantalla. El cliente se lleva su nota.</p>
-            </div>
-            <img class="captura" src="inicio/recibir.webp" width="2044" height="1225" alt="Pantalla para crear una reparación: datos del cliente, equipo y control de la orden" loading="lazy" />
-          </div>
-        </li>
-
-        <li class="etapa etapa-completo">
-          <div class="contenedor etapa-interior">
-            <div class="etapa-texto">
-              <span class="etapa-numero" aria-hidden="true">2</span>
-              <h3>Sabes cómo va cada uno.</h3>
-              <p>En taller, listo, no quedó o entregado. Quién debe y cuánto, sin sumar a mano.</p>
-            </div>
-            <img class="captura" src="inicio/telefonos.webp" width="1970" height="1071" alt="Lista de teléfonos de locatarios con lo pagado, lo que se debe y el estatus de cada equipo" loading="lazy" />
-          </div>
-        </li>
-
-        <li class="etapa etapa-aviso">
-          <div class="contenedor etapa-interior">
-            <div class="etapa-texto">
-              <span class="etapa-numero" aria-hidden="true">3</span>
-              <h3>Avisas por WhatsApp.</h3>
-              <p>Al marcarlo como listo, el mensaje ya va escrito con su saldo. Solo presionas Enviar, desde tu mismo número.</p>
-            </div>
-            <div class="mensaje" role="img" aria-label="Ejemplo del mensaje que se manda por WhatsApp cuando el equipo está listo">
-              <p class="mensaje-para">Para Cel Center Local 4</p>
-              <p class="mensaje-texto">Hola Cel Center Local 4<br />Tu equipo <b>SAMSUNG A15</b> ya está LISTO<br />Trabajo: FRP<br />Saldo pendiente: $250.00<br />¡Ya puedes pasar por él!<br /><span class="mensaje-firma">Taller de ejemplo</span></p>
-              <span class="sello" aria-hidden="true">Listo</span>
-            </div>
-          </div>
-        </li>
-
-        <li class="etapa etapa-completo">
-          <div class="contenedor etapa-interior">
-            <div class="etapa-texto">
-              <span class="etapa-numero" aria-hidden="true">4</span>
-              <h3>Cobras y cuadras la caja.</h3>
-              <p>Abonos y liquidaciones con fecha y hora. La cuenta de cada locatario se le manda por WhatsApp, y el corte te dice si sobra o falta.</p>
-            </div>
-            <img class="captura" src="inicio/resumen.webp" width="1970" height="549" alt="Resumen por locatario: teléfonos, lo pagado, lo que debe y el botón para enviarle su cuenta" loading="lazy" />
-          </div>
-        </li>
-      </ol>
-    </section>
-
-    <!-- también en el celular -->
-    <section class="celular">
-      <div class="contenedor celular-rejilla">
-        <div class="celular-texto">
-          <h2>Desde el mostrador o desde tu celular.</h2>
-          <p>Entras con tu correo desde cualquier navegador. Tú y tus empleados, cada quien con su usuario. Tus datos se respaldan todos los días.</p>
-          <a class="enlace" href="apk/"><app-icono n="download" />Descargar la app para Android</a>
-        </div>
-        <img class="celular-captura" src="inicio/telefonos-celular.webp" width="390" height="784" alt="La lista de teléfonos vista en un celular" loading="lazy" />
-      </div>
-    </section>
-
-    <!-- el precio: el argumento más fuerte de la página, al tamaño que merece -->
-    <section id="precio" class="precio" aria-labelledby="precio-titulo">
-      <div class="contenedor">
-        <h2 id="precio-titulo" class="visualmente-oculto">Precio</h2>
-        <p class="precio-mes">
-          <span class="precio-cifra">{{ pesos(p()?.precio_mensual) }}</span>
-          <span class="precio-unidad">al mes
-            @if (p()?.precio_mensual_usd) {
-              <span class="precio-usd">o {{ p()?.precio_mensual_usd }} dólares</span>
+        <div class="ld-demo" role="group" aria-labelledby="demo-titulo">
+          <p id="demo-titulo" class="ld-demo-titulo">Muévelo tú: así avanza una orden</p>
+          <ol class="ld-demo-pasos">
+            @for (e of etapas; track e.estado; let i = $index) {
+              <li>
+                <button type="button" [class.hecho]="i <= etapa()" [attr.aria-current]="i === etapa() ? 'step' : null" (click)="etapa.set(i)">
+                  {{ e.estado }}
+                </button>
+              </li>
             }
-          </span>
-        </p>
-        <div class="precio-rejilla">
-          <div class="precio-ano">
-            <p class="precio-ano-cifra">{{ pesos(p()?.precio_anual) }} al año
-              @if (p()?.precio_anual_usd) {
-                <span class="precio-usd">o {{ p()?.precio_anual_usd }} dólares</span>
+          </ol>
+
+          <div class="ld-orden">
+            <div class="ld-orden-cabeza">
+              <div>
+                <p class="ld-orden-equipo">Samsung A15</p>
+                <p>Lupita, no carga</p>
+              </div>
+              <p class="ld-orden-resta"><span>Resta</span>{{ etapa() === 3 ? '$0' : '$250' }}</p>
+            </div>
+            <div class="ld-orden-cuerpo" aria-live="polite">
+              <p class="ld-orden-que">{{ etapas[etapa()].texto }}</p>
+              @switch (etapa()) {
+                @case (0) {
+                  <dl class="ld-recibo">
+                    <div><dt>Total</dt><dd>$450</dd></div>
+                    <div><dt>Anticipo</dt><dd>$200</dd></div>
+                    <div><dt>Resta</dt><dd>$250</dd></div>
+                  </dl>
+                }
+                @case (1) {
+                  <dl class="ld-recibo">
+                    <div><dt>Técnico</dt><dd>Toño</dd></div>
+                    <div><dt>Trabajo</dt><dd>Centro de carga</dd></div>
+                    <div><dt>Prometido</dt><dd>Hoy, 6:00 pm</dd></div>
+                  </dl>
+                }
+                @case (2) {
+                  <p class="ld-mensaje">Hola Lupita. Tu equipo <b>Samsung A15</b> ya está LISTO. Saldo pendiente: $250.00. ¡Ya puedes pasar por él!</p>
+                }
+                @case (3) {
+                  <dl class="ld-recibo">
+                    <div><dt>Cobrado hoy</dt><dd>$250</dd></div>
+                    <div><dt>Pago</dt><dd>Efectivo</dd></div>
+                    <div><dt>Saldo</dt><dd>$0</dd></div>
+                  </dl>
+                }
               }
-            </p>
-            <p>{{ ahorro() }} El precio se queda igual doce meses. Precios en pesos mexicanos o dólares de Estados Unidos.</p>
+            </div>
           </div>
-          <div class="precio-accion">
-            <a class="boton boton-grande boton-naranja" routerLink="/registro">Probar gratis {{ dias() }}</a>
-            <p>Empiezas gratis; pagas solo si te sirve.</p>
-          </div>
+
+          <button type="button" class="ld-demo-siguiente" (click)="avanzar()">
+            <app-icono [n]="etapas[etapa()].icono" />{{ etapas[etapa()].boton }}
+          </button>
+          <p class="ld-demo-pie">Orden de ejemplo.</p>
         </div>
-        <ul class="precio-lista">
-          <li><app-icono n="check" />Todas las funciones</li>
-          <li><app-icono n="check" />Usuarios ilimitados</li>
-          <li><app-icono n="check" />Respaldo diario</li>
-          <li><app-icono n="check" />Soporte por WhatsApp</li>
-        </ul>
       </div>
     </section>
 
-    <!-- preguntas -->
-    <section class="preguntas" aria-labelledby="preguntas-titulo">
-      <div class="contenedor preguntas-rejilla">
-        <h2 id="preguntas-titulo">Preguntas</h2>
-        <div class="preguntas-lista">
+    <!-- lo que se pregunta en el mostrador, y quién lo contesta -->
+    <section class="ld-dudas" aria-labelledby="dudas-titulo">
+      <div class="ld-ancho">
+        <h2 id="dudas-titulo">Lo que te preguntan todo el día, ya contestado.</h2>
+        <dl>
+          @for (d of dudas; track d[0]) {
+            <div>
+              <dt>{{ d[0] }}</dt>
+              <dd>{{ d[1] }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </section>
+
+    <!-- pantallas reales, una a la vez -->
+    <section id="por-dentro" class="ld-dentro" aria-labelledby="dentro-titulo">
+      <div class="ld-ancho">
+        <h2 id="dentro-titulo">Míralo por dentro.</h2>
+        <div class="ld-dentro-rejilla">
+          <div class="ld-pestanas" role="tablist" aria-labelledby="dentro-titulo" (keydown)="moverPestana($event)">
+            @for (v of vistas; track v.id; let i = $index) {
+              <button type="button" role="tab" [id]="'tab-' + v.id" aria-controls="vista" [attr.aria-selected]="i === vista()" [tabindex]="i === vista() ? 0 : -1" (click)="vista.set(i)">
+                <b>{{ v.nombre }}</b>
+                <span>{{ v.texto }}</span>
+              </button>
+            }
+          </div>
+          <div id="vista" class="ld-vista" role="tabpanel" [attr.aria-labelledby]="'tab-' + vistas[vista()].id" tabindex="0">
+            @for (v of vistas; track v.id; let i = $index) {
+              <img [src]="'inicio/' + v.id + '.webp'" [hidden]="i !== vista()" [width]="v.ancho" [height]="v.alto" [alt]="v.alt" loading="lazy" />
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- precios: los mismos montos, en dos planes -->
+    <section id="precios" class="ld-precios" aria-labelledby="precios-titulo">
+      <div class="ld-ancho">
+        <h2 id="precios-titulo">Un plan con todo.<br />Tú eliges cómo pagarlo.</h2>
+        <div class="ld-planes">
+          <article class="ld-plan">
+            <h3>Por mes</h3>
+            <p class="ld-cifra">{{ pesos(p()?.precio_mensual) }}</p>
+            @if (p()?.precio_mensual_usd) {
+              <p class="ld-usd">o {{ p()?.precio_mensual_usd }} dólares</p>
+            }
+            <p class="ld-plan-nota">Pagas mes a mes.</p>
+            <a class="ld-boton ld-boton-azul" routerLink="/registro">Empezar gratis</a>
+          </article>
+          <article class="ld-plan ld-plan-anual">
+            <h3>Por año</h3>
+            <p class="ld-cifra">{{ pesos(p()?.precio_anual) }}</p>
+            @if (p()?.precio_anual_usd) {
+              <p class="ld-usd">o {{ p()?.precio_anual_usd }} dólares</p>
+            }
+            <p class="ld-plan-nota">{{ ahorro() }} El precio se queda igual doce meses.</p>
+            <a class="ld-boton" routerLink="/registro">Empezar gratis</a>
+          </article>
+          <div class="ld-incluye">
+            <h3>Los dos incluyen</h3>
+            <ul>
+              @for (f of incluye; track f) {
+                <li><app-icono n="check" />{{ f }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+        <p class="ld-precios-nota">Primero lo pruebas {{ dias() }} gratis. Pagas solo si te sirve. Precios en pesos mexicanos o dólares de Estados Unidos.</p>
+      </div>
+    </section>
+
+    <section class="ld-preguntas" aria-labelledby="preguntas-titulo">
+      <div class="ld-ancho">
+        <h2 id="preguntas-titulo">Antes de empezar</h2>
+        <div class="ld-preguntas-rejilla">
           @for (q of preguntas; track q[0]) {
-            <details>
-              <summary>{{ q[0] }}<app-icono n="chevron-down" /></summary>
+            <div>
+              <h3>{{ q[0] }}</h3>
               <p>{{ q[1] }}</p>
-            </details>
+            </div>
           }
         </div>
       </div>
     </section>
 
-    <!-- cierre: el naranja de la portada otra vez, con la misma acción -->
-    <section class="cierre">
-      <div class="contenedor cierre-interior">
-        <h2>Pruébalo con los equipos de hoy.</h2>
-        <a class="boton boton-grande" routerLink="/registro">Probar gratis {{ dias() }}</a>
+    <section class="ld-cierre">
+      <div class="ld-ancho ld-cierre-rejilla">
+        <div>
+          <h2>Empieza con el próximo equipo que recibas.</h2>
+          <p>En la PC del mostrador o en tu celular, con el mismo correo.</p>
+          <div class="ld-acciones">
+            <a class="ld-boton" routerLink="/registro">Probar gratis {{ dias() }}</a>
+            <a class="ld-enlace" href="apk/"><app-icono n="download" />App para Android</a>
+          </div>
+        </div>
+        <img src="inicio/telefonos-celular.webp" width="390" height="784" alt="La lista de teléfonos de RepaPOS vista en un celular" loading="lazy" />
       </div>
     </section>
   </main>
 
-  <footer class="pie">
-    <div class="contenedor pie-interior">
-      <p class="pie-marca"><app-logo tamano="sm" /></p>
-      <div class="pie-enlaces">
+  <footer class="ld-pie">
+    <div class="ld-ancho">
+      <app-logo tamano="sm" />
+      <nav aria-label="Pie de página">
         <a routerLink="/login">Entrar</a>
         <a routerLink="/consulta">Consultar reparación</a>
         <a href="apk/">App para Android</a>
         @if (p()?.whatsapp) {
           <a [href]="contacto()" target="_blank" rel="noopener"><app-icono n="brand-whatsapp" />WhatsApp {{ numeroVisible() }}</a>
         }
-      </div>
-      <span class="pie-anio">© {{ anio }} {{ p()?.producto || 'RepaPOS' }}</span>
+      </nav>
+      <p>© {{ anio }} {{ p()?.producto || 'RepaPOS' }}</p>
     </div>
   </footer>
 </div>
