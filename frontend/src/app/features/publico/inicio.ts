@@ -9,6 +9,8 @@ export interface Producto {
   dias_prueba: number;
   precio_mensual: number;
   precio_anual: number;
+  precio_mensual_usd: number;
+  precio_anual_usd: number;
   moneda: string;
   whatsapp: string;
 }
@@ -27,11 +29,11 @@ export class Inicio implements OnInit {
   readonly anio = new Date().getFullYear();
   /** «15 días»; vacío mientras carga, para que el botón se lea completo. */
   readonly dias = computed(() => (this.p() ? `${this.p()!.dias_prueba} días` : ''));
-  /** Cuántos meses se ahorra quien paga el año, según los precios configurados. */
+  /** Cuánto se ahorra quien paga el año, según los precios configurados. */
   readonly ahorro = computed(() => {
     const p = this.p();
-    const meses = p && p.precio_mensual > 0 ? Math.floor(12 - p.precio_anual / p.precio_mensual) : 0;
-    return meses > 0 ? `Ahorras ${meses === 1 ? 'un mes' : meses === 2 ? 'dos meses' : meses + ' meses'}.` : '';
+    const pesos = p ? p.precio_mensual * 12 - p.precio_anual : 0;
+    return pesos > 0 ? `Ahorras ${this.pesos(pesos)} contra pagar mes a mes.` : '';
   });
 
   readonly preguntas = [

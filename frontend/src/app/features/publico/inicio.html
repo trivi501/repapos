@@ -105,12 +105,20 @@
         <h2 id="precio-titulo" class="visualmente-oculto">Precio</h2>
         <p class="precio-mes">
           <span class="precio-cifra">{{ pesos(p()?.precio_mensual) }}</span>
-          <span class="precio-unidad">al mes</span>
+          <span class="precio-unidad">al mes
+            @if (p()?.precio_mensual_usd) {
+              <span class="precio-usd">o {{ p()?.precio_mensual_usd }} dólares</span>
+            }
+          </span>
         </p>
         <div class="precio-rejilla">
           <div class="precio-ano">
-            <p class="precio-ano-cifra">{{ pesos(p()?.precio_anual) }} al año</p>
-            <p>{{ ahorro() }} El precio se queda igual doce meses. Pesos mexicanos.</p>
+            <p class="precio-ano-cifra">{{ pesos(p()?.precio_anual) }} al año
+              @if (p()?.precio_anual_usd) {
+                <span class="precio-usd">o {{ p()?.precio_anual_usd }} dólares</span>
+              }
+            </p>
+            <p>{{ ahorro() }} El precio se queda igual doce meses. Precios en pesos mexicanos o dólares de Estados Unidos.</p>
           </div>
           <div class="precio-accion">
             <a class="boton boton-grande boton-naranja" routerLink="/registro">Probar gratis {{ dias() }}</a>

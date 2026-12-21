@@ -518,6 +518,15 @@ summary:focus-visible {
 .precio-unidad {
   font-size: clamp(2rem, 1.2rem + 3.4vw, 4.5rem);
   letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.precio-usd {
+  display: block;
+  margin-top: 0.35em;
+  font-size: max(1.35rem, 0.5em);
+  letter-spacing: -0.02em;
+  color: var(--tp-grafito-suave);
 }
 
 .precio-rejilla {

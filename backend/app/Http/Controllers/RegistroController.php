@@ -49,6 +49,6 @@ class RegistroController extends Controller
     /** Datos públicos del producto para la página de venta. */
     public function producto()
     {
-        return response()->json(collect(config('venta'))->only(['producto', 'dias_prueba', 'precio_mensual', 'precio_anual', 'moneda', 'whatsapp']));
+        return response()->json(collect(config('venta'))->only(['producto', 'dias_prueba', 'precio_mensual', 'precio_anual', 'precio_mensual_usd', 'precio_anual_usd', 'moneda', 'whatsapp']));
     }
 }

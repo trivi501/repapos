@@ -11,6 +11,8 @@ interface Datos {
   dias_restantes: number | null;
   precio_mensual: number;
   precio_anual: number;
+  precio_mensual_usd: number;
+  precio_anual_usd: number;
   moneda: string;
   datos_pago: string;
   contacto: string | null;
@@ -37,8 +39,8 @@ interface Datos {
         <div class="card contenido">
           <h2>Activar o renovar tu plan</h2>
           <div class="rejilla-2 separado-abajo">
-            <div class="plan"><span>Mensual</span><strong>{{ x.precio_mensual | dinero }}</strong></div>
-            <div class="plan destacado"><span>Anual</span><strong>{{ x.precio_anual | dinero }}</strong></div>
+            <div class="plan"><span>Mensual</span><strong>{{ x.precio_mensual | dinero }}</strong>@if (x.precio_mensual_usd) {<span>o {{ x.precio_mensual_usd }} dólares</span>}</div>
+            <div class="plan destacado"><span>Anual</span><strong>{{ x.precio_anual | dinero }}</strong>@if (x.precio_anual_usd) {<span>o {{ x.precio_anual_usd }} dólares</span>}</div>
           </div>
           <p class="etiqueta-campo">Cómo pagar:</p>
           <p class="texto-renglones">{{ x.datos_pago }}</p>

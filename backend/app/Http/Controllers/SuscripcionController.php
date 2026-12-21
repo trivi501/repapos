@@ -18,6 +18,8 @@ class SuscripcionController extends Controller
             'dias_restantes' => $taller->diasRestantes(),
             'precio_mensual' => config('venta.precio_mensual'),
             'precio_anual' => config('venta.precio_anual'),
+            'precio_mensual_usd' => config('venta.precio_mensual_usd'),
+            'precio_anual_usd' => config('venta.precio_anual_usd'),
             'moneda' => config('venta.moneda'),
             'datos_pago' => config('venta.datos_pago'),
             'contacto' => config('venta.whatsapp')
