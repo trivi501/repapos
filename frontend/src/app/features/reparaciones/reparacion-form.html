@@ -649,7 +649,7 @@
 
         <!-- Comprobante -->
         <div class="ticket" aria-label="Vista previa del comprobante">
-          <p class="ticket-titulo">SISTEMA TALLER</p>
+          <p class="ticket-titulo">{{ authService.usuarioActual()?.taller?.nombre || 'Tu taller' }}</p>
           <p class="ticket-centro">COMPROBANTE DE INGRESO (VISTA PREVIA)</p>
           <p class="ticket-centro"><strong>FOLIO: #{{ comprobante().folio }}</strong></p>
           <p class="ticket-centro">{{ comprobante().fecha.toLocaleString('es') }}</p>
