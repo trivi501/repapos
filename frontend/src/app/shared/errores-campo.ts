@@ -6,6 +6,15 @@ export interface ErrorCampo {
   campo?: string;
 }
 
+/** Lleva la vista y el cursor a un campo (o a un aviso con tabindex="-1"). */
+export function irAlCampo(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+}
+
 /**
  * Marca en el formulario los campos con error: borde rojo, el texto debajo del campo y el aviso para lectores de pantalla.
  *
@@ -31,11 +40,14 @@ export class ErroresCampo {
         nota.textContent = e.texto;
         (control.closest('.form-field') ?? control.parentElement)?.append(nota);
         control.setAttribute('aria-invalid', 'true');
-        control.setAttribute('aria-describedby', nota.id);
+        // conserva la ayuda que ya describía al campo
+        const ayuda = control.getAttribute('aria-describedby');
+        control.setAttribute('aria-describedby', [nota.id, ayuda].filter(Boolean).join(' '));
         this.limpiar.push(() => {
           nota.remove();
           control.removeAttribute('aria-invalid');
-          control.removeAttribute('aria-describedby');
+          if (ayuda) control.setAttribute('aria-describedby', ayuda);
+          else control.removeAttribute('aria-describedby');
         });
       }
     });

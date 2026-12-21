@@ -14,7 +14,7 @@ import { ZonaFotos } from '../../shared/zona-fotos/zona-fotos';
 import { PersonalizacionService } from '../../core/services/personalizacion.service';
 import { DetectarUsb, TelefonoUsb, nombreTelefonoUsb } from '../../shared/detectar-usb/detectar-usb';
 import { AppIcono } from '../../shared/icono';
-import { ErrorCampo, ErroresCampo } from '../../shared/errores-campo';
+import { ErrorCampo, ErroresCampo, irAlCampo } from '../../shared/errores-campo';
 
 const ZONAS_FOTOS: { categoria: CategoriaFoto; titulo: string; descripcion: string }[] = [
   { categoria: 'antes', titulo: 'Fotos antes', descripcion: 'Estado inicial al recibir el equipo' },
@@ -31,6 +31,18 @@ const SECCIONES_VISIBLES = [
   { clave: 'diagnostico', etiqueta: 'Diagnóstico, solución y notas para el cliente' },
   { clave: 'costos', etiqueta: 'Costo, abonos y saldo' },
 ];
+
+const SECCIONES_KEY = 'orden_secciones_abiertas';
+
+/** Secciones opcionales que esta persona dejó abiertas: al recibir otro equipo salen igual (de entrada, todas plegadas). */
+function seccionesAbiertas(): string[] {
+  try {
+    const guardadas: unknown = JSON.parse(localStorage.getItem(SECCIONES_KEY) ?? '[]');
+    return Array.isArray(guardadas) ? guardadas : [];
+  } catch {
+    return [];
+  }
+}
 
 /** UUID v4 para el lote de fotos; `crypto.randomUUID` solo existe en contextos seguros (https/localhost). */
 function nuevoLote(): string {
@@ -178,13 +190,33 @@ export class ReparacionForm implements OnInit {
 
   readonly modoCliente = signal<'registrado' | 'nuevo'>('registrado');
   readonly modoEquipo = signal<'previo' | 'nuevo'>('previo');
-  readonly bloqueoAbierto = signal(true);
-  readonly fisicoAbierto = signal(true);
+  readonly bloqueoAbierto = signal(seccionesAbiertas().includes('bloqueo'));
+  readonly fisicoAbierto = signal(seccionesAbiertas().includes('fisico'));
   readonly estadoFisico = signal<Record<string, string>>({});
   readonly revision = signal<Record<string, string>>({});
-  readonly notasAbierto = signal(true);
-  readonly fotosAbierto = signal(true);
-  readonly visibilidadAbierto = signal(true);
+  readonly notasAbierto = signal(seccionesAbiertas().includes('notas'));
+  readonly fotosAbierto = signal(seccionesAbiertas().includes('fotos'));
+  readonly visibilidadAbierto = signal(seccionesAbiertas().includes('visibilidad'));
+
+  private readonly plegables = {
+    bloqueo: this.bloqueoAbierto,
+    fisico: this.fisicoAbierto,
+    notas: this.notasAbierto,
+    fotos: this.fotosAbierto,
+    visibilidad: this.visibilidadAbierto,
+  };
+
+  /** Abre o pliega una sección opcional; al recibir equipos se recuerda en este navegador. */
+  plegar(id: keyof typeof this.plegables): void {
+    this.plegables[id].update((abierta) => !abierta);
+    if (this.esEdicion()) return;
+    try {
+      const abiertas = Object.entries(this.plegables).filter(([, s]) => s()).map(([clave]) => clave);
+      localStorage.setItem(SECCIONES_KEY, JSON.stringify(abiertas));
+    } catch {
+      // sin almacenamiento: solo no se recuerda
+    }
+  }
 
   /** Secciones del índice de arriba; las que el taller ocultó en Personalizar no aparecen. */
   readonly pasos = computed(() =>
@@ -241,11 +273,7 @@ export class ReparacionForm implements OnInit {
   }
 
   irACampo(id: string): void {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+    irAlCampo(id);
   }
 
   /** Al corregir un campo se quita su aviso. */
@@ -472,6 +500,8 @@ export class ReparacionForm implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.ordenId.set(Number(id));
+      // al editar se ve todo lo que ya tiene la orden
+      Object.values(this.plegables).forEach((s) => s.set(true));
       this.cargarOrden(Number(id));
     }
   }

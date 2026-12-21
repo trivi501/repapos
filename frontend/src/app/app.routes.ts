@@ -97,6 +97,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'bienvenida', loadComponent: () => import('./features/publico/bienvenida').then((m) => m.Bienvenida) },
       { path: 'perfil', loadComponent: () => import('./features/perfil/perfil').then((m) => m.Perfil) },
       { path: 'suscripcion', redirectTo: 'ajustes/suscripcion' },
 

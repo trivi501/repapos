@@ -242,10 +242,10 @@
         type="button"
         class="seccion-header plegable"
         [attr.aria-expanded]="bloqueoAbierto()"
-        (click)="bloqueoAbierto.set(!bloqueoAbierto())"
+        (click)="plegar('bloqueo')"
       >
         <span>
-          <span class="h2"><span class="sec-icono ic-rojo"><app-icono n="lock" /></span>Estado de bloqueo</span>
+          <span class="h2"><span class="sec-icono ic-rojo"><app-icono n="lock" /></span>Estado de bloqueo <small class="opcional">opcional</small></span>
           <span class="sub">Patrón táctil 3x3, PIN numérico o clave para desbloquear el dispositivo</span>
         </span>
         <span class="chevron" [class.abierto]="bloqueoAbierto()">⌄</span>
@@ -429,10 +429,10 @@
         type="button"
         class="seccion-header plegable"
         [attr.aria-expanded]="fisicoAbierto()"
-        (click)="fisicoAbierto.set(!fisicoAbierto())"
+        (click)="plegar('fisico')"
       >
         <span>
-          <span class="h2"><span class="sec-icono ic-ambar"><app-icono n="eye" /></span>Estado físico</span>
+          <span class="h2"><span class="sec-icono ic-ambar"><app-icono n="eye" /></span>Estado físico <small class="opcional">opcional</small></span>
           <span class="sub">Estado físico al momento de la recepción</span>
         </span>
         <span class="chevron" [class.abierto]="fisicoAbierto()">⌄</span>
@@ -478,8 +478,8 @@
 
     <!-- 06 Notas -->
     <section class="card seccion" id="sec-notas">
-      <button type="button" class="seccion-header plegable" [attr.aria-expanded]="notasAbierto()" (click)="notasAbierto.set(!notasAbierto())">
-        <span class="h2"><span class="sec-icono ic-indigo"><app-icono n="pencil" /></span>Notas</span>
+      <button type="button" class="seccion-header plegable" [attr.aria-expanded]="notasAbierto()" (click)="plegar('notas')">
+        <span class="h2"><span class="sec-icono ic-indigo"><app-icono n="pencil" /></span>Notas <small class="opcional">opcional</small></span>
         <span class="chevron" [class.abierto]="notasAbierto()">⌄</span>
       </button>
       @if (notasAbierto()) {
@@ -498,9 +498,9 @@
 
     <!-- 07 Fotografías del dispositivo -->
     <section class="card seccion" id="sec-fotos" [style.display]="pers.ve('orden', 'fotos') ? null : 'none'">
-      <button type="button" class="seccion-header plegable" [attr.aria-expanded]="fotosAbierto()" (click)="fotosAbierto.set(!fotosAbierto())">
+      <button type="button" class="seccion-header plegable" [attr.aria-expanded]="fotosAbierto()" (click)="plegar('fotos')">
         <span>
-          <span class="h2"><span class="sec-icono ic-morado"><app-icono n="camera" /></span>Fotografías del dispositivo</span>
+          <span class="h2"><span class="sec-icono ic-morado"><app-icono n="camera" /></span>Fotografías del dispositivo <small class="opcional">opcional</small></span>
           <span class="sub">Evidencia fotográfica del ingreso, proceso y egreso (Compresión automática activa)</span>
         </span>
         <span class="chevron" [class.abierto]="fotosAbierto()">⌄</span>
@@ -528,7 +528,7 @@
         type="button"
         class="seccion-header plegable"
         [attr.aria-expanded]="visibilidadAbierto()"
-        (click)="visibilidadAbierto.set(!visibilidadAbierto())"
+        (click)="plegar('visibilidad')"
       >
         <span>
           <span class="h2"><span class="sec-icono ic-verde"><app-icono n="users" /></span>Lo que ve el cliente en su consulta</span>

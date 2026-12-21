@@ -79,7 +79,7 @@
                 <button class="btn btn-secondary" type="button" (click)="campoBuscar.value = ''; selEstado.value = ''; verTodas()">Ver todas</button>
               } @else {
                 <h2>{{ filtroEstado() ? 'No hay reparaciones pendientes' : 'Todavía no hay reparaciones' }}</h2>
-                <p>Recibe un equipo: anotas la falla y el anticipo, y el cliente se lleva su comprobante.</p>
+                <p>Recibe un equipo: anotas la falla y el costo, y el cliente se lleva su comprobante.</p>
                 @if (authService.tienePermiso('ordenes.crear')) {
                   <a class="btn btn-primary" routerLink="/reparaciones/crear">Recibir un equipo</a>
                 }
