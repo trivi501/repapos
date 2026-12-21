@@ -42,6 +42,14 @@ return [
         'webhook_url' => env('EVOLUTION_WEBHOOK_URL'),
     ],
 
+    // Cobro de la suscripción de los talleres. Sin las dos claves no se muestra el pago en línea. Ver deploy/STRIPE.md
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        // con claves de prueba en producción, el único taller (número de cuenta) que ve los botones de pago
+        'taller_prueba' => env('STRIPE_TALLER_PRUEBA'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

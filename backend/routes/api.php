@@ -45,6 +45,8 @@ Route::post('/registro', [RegistroController::class, 'store'])->middleware('thro
 // "¿Olvidaste tu contraseña?" (además, el mismo correo solo puede pedir un enlace por minuto)
 Route::post('/password/olvide', [\App\Http\Controllers\PasswordResetController::class, 'enviarEnlace'])->middleware('throttle:5,1');
 Route::post('/password/restablecer', [\App\Http\Controllers\PasswordResetController::class, 'restablecer'])->middleware('throttle:10,1');
+// Stripe avisa aquí de los pagos de suscripción (se valida su firma)
+Route::post('stripe/webhook', \App\Http\Controllers\StripeWebhookController::class);
 Route::get('/producto', [RegistroController::class, 'producto']);
 
 // Consulta pública del cliente: por folio (sección 08) o con el enlace de su comprobante.
@@ -79,6 +81,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/perfil', [PerfilController::class, 'update']);
     Route::put('/perfil/pantalla-inicial', [PerfilController::class, 'pantallaInicial']);
     Route::get('/suscripcion', [SuscripcionController::class, 'show']);
+    Route::post('/suscripcion/pagar', [SuscripcionController::class, 'pagar'])->middleware('throttle:10,1');
+    Route::post('/suscripcion/portal', [SuscripcionController::class, 'portal'])->middleware('throttle:10,1');
 
     // dueño del sistema
     Route::middleware('permission:talleres.administrar')->prefix('admin')->group(function () {

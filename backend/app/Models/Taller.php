@@ -21,7 +21,7 @@ class Taller extends Model
 
     protected function casts(): array
     {
-        return ['prueba_hasta' => 'date', 'pagado_hasta' => 'date'];
+        return ['prueba_hasta' => 'date', 'pagado_hasta' => 'date', 'stripe_cancela' => 'boolean'];
     }
 
     public static function actualId(): ?int

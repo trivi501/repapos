@@ -1,1 +1,0 @@
-import"./chunk-BFpwN1MC.js";import"./chunk-Vi5JFndJ.js";import"./chunk-C145btMh.js";import"./chunk-D6CZ1CgI.js";import"./main-PKN7SP4G.js";import"./chunk-FuJf0zjN.js";import"./chunk-gHRtXDJb.js";import"./chunk-CHewi6la.js";import"./chunk-B-mjq-cO.js";import"./chunk-7eW3gPwE.js";import{n as de,t as ce}from"./chunk-CML2v2dv.js";export{ce as Ventas};

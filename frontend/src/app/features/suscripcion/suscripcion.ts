@@ -1,8 +1,25 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
+import { AppIcono } from '../../shared/icono';
 import { DineroPipe } from '../../shared/ui';
+
+type Plan = 'mensual' | 'anual';
+
+interface Pago {
+  id: number;
+  plan: Plan;
+  importe: number;
+  moneda: string;
+  automatico: boolean;
+  hasta: string;
+  recibo_url: string | null;
+  created_at: string;
+}
 
 interface Datos {
   taller: { id: number; nombre: string };
@@ -16,52 +33,211 @@ interface Datos {
   moneda: string;
   datos_pago: string;
   contacto: string | null;
+  /** null = sin pago en línea: se paga como dice `datos_pago`. */
+  en_linea: { puede_pagar: boolean; prueba: boolean; automatico: boolean; cobro_fallido: boolean; cancela: boolean } | null;
+  pagos: Pago[];
 }
 
 @Component({
   selector: 'app-suscripcion',
-  imports: [DineroPipe],
+  imports: [AppIcono, DatePipe, DineroPipe],
   template: `
     @if (d(); as x) {
       <div class="encabezado"><h1>Suscripción de {{ x.taller.nombre }}</h1></div>
+
+      <div aria-live="polite">
+        @switch (regreso()) {
+          @case ('confirmado') { <div class="alert alert-success">Recibimos tu pago. {{ x.estado_texto }}.</div> }
+          @case ('esperando') { <div class="alert alert-info">Estamos esperando la confirmación de tu pago. Con tarjeta tarda unos segundos; con OXXO o transferencia puede tardar un día hábil. Tu plan se activa solo.</div> }
+          @case ('cancelado') { <div class="alert alert-info">No se hizo ningún cobro. Puedes intentarlo cuando quieras.</div> }
+        }
+      </div>
+
       <div class="rejilla-2 ancho-5xl alinear-arriba">
         <div class="card contenido">
           <h2>Estado de tu cuenta</h2>
           <p class="muy-grande" [class.a-favor]="x.vigente" [class.debe]="!x.vigente">{{ x.estado_texto }}</p>
           @if (x.vigente && x.dias_restantes !== null) {
-            <p class="tenue">Te quedan {{ x.dias_restantes }} día(s).</p>
+            <p class="tenue">{{ x.dias_restantes === 1 ? 'Te queda 1 día.' : 'Te quedan ' + x.dias_restantes + ' días.' }}</p>
           }
           @if (!x.vigente) {
             <p>Tu acceso está pausado. <b>Tus datos siguen guardados</b>: en cuanto se active tu plan, todo vuelve a estar como lo dejaste.</p>
           }
+          @if (x.en_linea?.automatico) {
+            @if (x.en_linea?.cobro_fallido) {
+              <p class="debe"><b>No se pudo cobrar tu tarjeta.</b> Cámbiala o revisa que tenga saldo para no perder el acceso.</p>
+            } @else if (x.en_linea?.cancela) {
+              <p>Cancelaste el cobro automático: ya no se te cobrará y sigues entrando hasta esa fecha.</p>
+            } @else {
+              <p>El cobro automático está activo: tu plan se renueva solo.</p>
+            }
+            <button type="button" class="btn btn-primary" [disabled]="abriendo()" (click)="administrar()">{{ x.en_linea?.cobro_fallido ? 'Cambiar mi tarjeta' : 'Administrar mi pago' }}</button>
+            <p class="ayuda">Ahí cambias tu tarjeta, ves tus recibos o cancelas el cobro automático.</p>
+          }
           <p class="ayuda">Número de cuenta: #{{ x.taller.id }}</p>
         </div>
-        <div class="card contenido">
-          <h2>Activar o renovar tu plan</h2>
-          <div class="rejilla-2 separado-abajo">
-            <div class="plan"><span>Mensual</span><strong>{{ x.precio_mensual | dinero }}</strong>@if (x.precio_mensual_usd) {<span>o {{ x.precio_mensual_usd }} dólares</span>}</div>
-            <div class="plan destacado"><span>Anual</span><strong>{{ x.precio_anual | dinero }}</strong>@if (x.precio_anual_usd) {<span>o {{ x.precio_anual_usd }} dólares</span>}</div>
+
+        @if (!x.en_linea?.automatico) {
+          <div class="card contenido">
+            <h2>Activar o renovar tu plan</h2>
+            @if (x.en_linea?.puede_pagar) {
+              @if (x.en_linea?.prueba) {
+                <div class="alert alert-info">Modo de prueba: no se cobra dinero real.</div>
+              }
+              @if (x.precio_mensual_usd && x.precio_anual_usd) {
+                <div class="monedas" role="group" aria-label="Moneda">
+                  <button type="button" class="btn btn-sm" [class.btn-primary]="!usd()" [class.btn-secondary]="usd()" [attr.aria-pressed]="!usd()" (click)="usd.set(false)">Pesos</button>
+                  <button type="button" class="btn btn-sm" [class.btn-primary]="usd()" [class.btn-secondary]="!usd()" [attr.aria-pressed]="usd()" (click)="usd.set(true)">Dólares</button>
+                </div>
+              }
+              <div class="rejilla-2 separado-abajo">
+                <div class="plan"><span>Mensual</span><strong>{{ precio('mensual') }}</strong>
+                  <button type="button" class="btn btn-secondary" [disabled]="abriendo()" (click)="pagar('mensual', true)">Pagar por mes</button>
+                </div>
+                <div class="plan destacado"><span>Anual</span><strong>{{ precio('anual') }}</strong>
+                  <button type="button" class="btn btn-primary" [disabled]="abriendo()" (click)="pagar('anual', true)">Pagar por año</button>
+                </div>
+              </div>
+              <p class="ayuda">Se cobra a tu tarjeta y se renueva solo. Lo cancelas cuando quieras desde aquí.</p>
+              <button type="button" class="btn btn-secondary unico" [disabled]="abriendo()" (click)="pagar('anual', false)">Pagar un año, sin renovación</button>
+              <p class="ayuda">{{ usd() ? 'Con tarjeta.' : 'Con tarjeta, OXXO o transferencia.' }} No se vuelve a cobrar.</p>
+              @if (x.contacto) {
+                <p class="ayuda">¿Prefieres pagar de otra forma? <a [href]="x.contacto" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>
+              }
+              <p class="ayuda seguro"><app-icono n="lock" /> El pago se hace en la página de Stripe. RepaPOS no ve ni guarda tu tarjeta.</p>
+            } @else {
+              <div class="rejilla-2 separado-abajo">
+                <div class="plan"><span>Mensual</span><strong>{{ x.precio_mensual | dinero }}</strong>@if (x.precio_mensual_usd) {<span>o {{ x.precio_mensual_usd }} dólares</span>}</div>
+                <div class="plan destacado"><span>Anual</span><strong>{{ x.precio_anual | dinero }}</strong>@if (x.precio_anual_usd) {<span>o {{ x.precio_anual_usd }} dólares</span>}</div>
+              </div>
+              <p class="etiqueta-campo">Cómo pagar:</p>
+              <p class="texto-renglones">{{ x.datos_pago }}</p>
+              @if (x.contacto) {
+                <a class="btn btn-whatsapp" [href]="x.contacto" target="_blank" rel="noopener">Escribir por WhatsApp para activar</a>
+              }
+              <p class="ayuda">Al confirmar tu pago activamos tu plan y te avisamos.</p>
+            }
           </div>
-          <p class="etiqueta-campo">Cómo pagar:</p>
-          <p class="texto-renglones">{{ x.datos_pago }}</p>
-          @if (x.contacto) {
-            <a class="btn btn-whatsapp" [href]="x.contacto" target="_blank" rel="noopener">Escribir por WhatsApp para activar</a>
-          }
-          <p class="ayuda">Al confirmar tu pago activamos tu plan y te avisamos.</p>
-        </div>
+        }
       </div>
+
+      @if (x.pagos.length) {
+        <div class="card contenido ancho-5xl pagos">
+          <h2>Tus pagos en línea</h2>
+          <ul>
+            @for (p of x.pagos; track p.id) {
+              <li>
+                <span><b>{{ p.created_at | date: 'dd/MM/yyyy' }}</b> · Plan {{ p.plan }}<small>{{ p.automatico ? 'Cobro automático' : 'Pago único' }}, hasta el {{ p.hasta.slice(0, 10).split('-').reverse().join('/') }}</small></span>
+                <span class="importe">{{ p.importe | dinero }} {{ p.moneda }}
+                  @if (p.recibo_url) { <a [href]="p.recibo_url" target="_blank" rel="noopener" [attr.aria-label]="'Recibo del ' + (p.created_at | date: 'dd/MM/yyyy')">Recibo</a> }
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
     }
   `,
+  styles: `
+    .monedas { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+    .plan .btn { justify-content: center; width: 100%; margin-top: 0.75rem; }
+    .unico { justify-content: center; width: 100%; margin-top: 0.75rem; }
+    .contenido .btn { min-height: 2.75rem; }
+    .pagos { margin-top: 1rem; }
+    .pagos ul { margin: 0; padding: 0; list-style: none; }
+    .pagos li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--color-border); }
+    .pagos small { display: block; color: var(--color-text-muted); }
+    .importe { font-variant-numeric: tabular-nums; }
+    .importe a { display: inline-block; padding: 0.35rem 0 0.35rem 0.5rem; }
+  `,
 })
-export class Suscripcion implements OnInit {
+export class Suscripcion implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
+  private readonly route = inject(ActivatedRoute);
+
   readonly d = signal<Datos | null>(null);
+  readonly usd = signal(false);
+  readonly abriendo = signal(false);
+  /** Cómo volvió de la página de pago (?pago=enviado o cancelado). */
+  private readonly vuelta = signal<string | null>(null);
+  private reloj?: ReturnType<typeof setTimeout>;
+  private intentos = 0;
+
+  readonly regreso = computed(() => {
+    if (this.vuelta() === 'cancelado') return 'cancelado';
+    if (this.vuelta() !== 'enviado') return null;
+    return this.pagoReciente() ? 'confirmado' : 'esperando';
+  });
+
+  /** El aviso de Stripe ya llegó: hay un pago de los últimos 15 minutos. */
+  private readonly pagoReciente = computed(() => {
+    const ultimo = this.d()?.pagos[0];
+    return !!ultimo && Date.now() - new Date(ultimo.created_at).getTime() < 15 * 60000;
+  });
 
   ngOnInit(): void {
+    this.vuelta.set(this.route.snapshot.queryParamMap.get('pago'));
+    this.cargar();
+    // en la app de Android el pago se abre en el navegador: al volver se actualiza
+    document.addEventListener('visibilitychange', this.alVolver);
+    // "Atrás" desde la página de pago puede revivir esta pantalla con los botones apagados
+    window.addEventListener('pageshow', this.alVolver);
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.reloj);
+    document.removeEventListener('visibilitychange', this.alVolver);
+    window.removeEventListener('pageshow', this.alVolver);
+  }
+
+  private readonly alVolver = (e: Event) => {
+    if (document.visibilityState !== 'visible' || (e.type === 'pageshow' && !(e as PageTransitionEvent).persisted)) return;
+    this.abriendo.set(false);
+    this.cargar();
+  };
+
+  private cargar(): void {
+    clearTimeout(this.reloj);
     this.api.get<Datos>('suscripcion').subscribe({
-      next: (d) => this.d.set(d),
+      next: (d) => {
+        const cambio = d.vigente !== this.auth.usuarioActual()?.taller?.vigente;
+        this.d.set(d);
+        // el resto del sistema debe enterarse de que ya puede (o ya no puede) trabajar
+        if (cambio) this.auth.refrescar().subscribe({ error: () => undefined });
+        if (this.regreso() === 'esperando' && this.intentos++ < 10) this.reloj = setTimeout(() => this.cargar(), 3000);
+      },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
+  }
+
+  precio(plan: Plan): string {
+    const x = this.d()!;
+    if (this.usd()) return `${plan === 'anual' ? x.precio_anual_usd : x.precio_mensual_usd} dólares`;
+    return new DineroPipe().transform(plan === 'anual' ? x.precio_anual : x.precio_mensual);
+  }
+
+  pagar(plan: Plan, automatico: boolean): void {
+    this.abrir('suscripcion/pagar', { plan, automatico, moneda: this.usd() ? 'USD' : 'MXN' });
+  }
+
+  administrar(): void {
+    this.abrir('suscripcion/portal', {});
+  }
+
+  private abrir(ruta: string, datos: Record<string, unknown>): void {
+    this.abriendo.set(true);
+    this.api.post<{ url: string }>(ruta, datos).subscribe({
+      next: (r) => {
+        location.href = r.url;
+        // si se abrió fuera (app de Android) esta pantalla sigue aquí
+        setTimeout(() => this.abriendo.set(false), 4000);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.abriendo.set(false);
+        this.avisos.fallo(e);
+      },
     });
   }
 }
