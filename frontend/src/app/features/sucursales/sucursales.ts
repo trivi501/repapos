@@ -20,6 +20,18 @@ interface Sucursal {
   selector: 'app-sucursales',
   imports: [TablaTarjetas, FormsModule, RouterLink],
   templateUrl: './sucursales.html',
+  styles: `
+    /* en pantalla ancha todo en una línea; en angosta se acomoda en dos */
+    .fila-sucursal { flex-wrap: nowrap; }
+    @media (max-width: 1280px) { .fila-sucursal { flex-wrap: wrap; max-width: 36rem; } }
+    .chip-almacen {
+      display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+      padding: 0.4rem 0.7rem; border: 1px solid var(--color-border); border-radius: var(--radius);
+      font-size: 0.85rem; cursor: pointer; color: var(--color-text-muted, inherit);
+    }
+    .chip-almacen.activo { border-color: var(--color-primary); color: var(--color-primary); font-weight: 600; }
+    .chip-almacen input { margin: 0; }
+  `,
 })
 export class Sucursales implements OnInit {
   private readonly dialogo = inject(DialogoService);
