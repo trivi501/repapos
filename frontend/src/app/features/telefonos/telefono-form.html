@@ -1,160 +1,173 @@
 <div class="modal-backdrop" (mousedown)="alPresionarFondo($event)" (click)="alSoltarFondo($event)">
   <div class="modal modal-telefono" role="dialog" aria-modal="true" aria-labelledby="titulo-telefono">
-    <div class="modal-header">
+    <div class="encabezado-tel">
       <h2 id="titulo-telefono">{{ telefonoId() ? 'Editar teléfono #' + telefonoId() : 'Alta de teléfono' }}</h2>
-      <button class="btn btn-secondary" type="button" (click)="cerrar.emit()" aria-label="Cerrar">✕</button>
+      <div class="segmentado estatus" role="group" aria-label="Estatus">
+        @for (e of estatus; track e.valor) {
+          <button type="button" [class]="e.clase" [class.activo]="m.resultado === e.valor" [attr.aria-pressed]="m.resultado === e.valor"
+                  (click)="m.resultado = e.valor">{{ e.texto }}</button>
+        }
+      </div>
+      <button class="icono-btn cerrar" type="button" (click)="cerrar.emit()" aria-label="Cerrar"><app-icono n="x" /></button>
     </div>
 
-    @if (errores().length) {
-      <div class="alert alert-error">
-        @for (e of errores(); track e) {
-          <div>{{ e }}</div>
+    <form class="cuerpo-form" (ngSubmit)="guardar()" [erroresCampo]="errores()">
+      <div class="cuerpo">
+        @if (errores().length) {
+          <div class="alert alert-error" role="alert">
+            {{ errores().length === 1 ? errores()[0].texto : 'Revisa lo marcado en rojo (' + errores().length + ').' }}
+          </div>
         }
-      </div>
-    }
 
-    <form (ngSubmit)="guardar()">
-      <div class="rejilla-2">
-        <div class="rejilla-3-1">
-          <div class="form-field">
-            <label for="locatario">Locatario *</label>
-            <input id="locatario" name="locatario" list="lista-locatarios" autocomplete="off" required
-                   [(ngModel)]="m.locatario" (ngModelChange)="alCambiarLocatario()" #campoLocatario />
-            <datalist id="lista-locatarios">
-              @for (l of locatarios(); track l.id) {
-                <option [value]="l.nombre"></option>
-              }
-            </datalist>
-          </div>
-          <div class="form-field">
-            <label for="whatsapp">WhatsApp</label>
-            <input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="10 dígitos" [(ngModel)]="m.whatsapp" />
-          </div>
-        </div>
-        <div class="rejilla-2">
-          <div class="form-field">
-            <label for="fecha_recibido">Fecha recibido *</label>
-            <input id="fecha_recibido" name="fecha_recibido" type="date" required [(ngModel)]="m.fecha_recibido" />
-          </div>
-          <div class="form-field">
-            <label for="prioridad">Prioridad</label>
-            <select id="prioridad" name="prioridad" [(ngModel)]="m.prioridad">
-              <option value="ALTA">Alta</option>
-              <option value="MEDIA">Media</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </div>
-        </div>
-        <app-detectar-usb (elegido)="usarTelefono($event)" />
-        @if (yaVino().length) {
-          <div class="aviso-garantia">
-            <strong>Este equipo ya vino {{ yaVino().length }} {{ yaVino().length === 1 ? 'vez' : 'veces' }}:</strong>
-            @for (v of yaVino(); track v.id) {
-              <div>
-                #{{ v.id }} · {{ v.locatario?.nombre }} · {{ v.trabajo || v.modelo }} ·
-                @if (v.entregado) {
-                  entregado el {{ v.fecha_entrega | fecha }} ({{ diasDesde(v.fecha_entrega) === 0 ? 'hoy' : 'hace ' + diasDesde(v.fecha_entrega) + ' días' }})
-                } @else {
-                  recibido el {{ v.fecha_recibido | fecha }}, todavía en el taller
+        <section class="seccion-tel">
+          <h3><app-icono n="user" /> Locatario</h3>
+          <div class="fila fila-locatario">
+            <div class="form-field">
+              <label for="locatario">Locatario *</label>
+              <input id="locatario" name="locatario" list="lista-locatarios" autocomplete="off" required placeholder="Escribe o elige"
+                     [(ngModel)]="m.locatario" (ngModelChange)="alCambiarLocatario()" #campoLocatario />
+              <datalist id="lista-locatarios">
+                @for (l of locatarios(); track l.id) {
+                  <option [value]="l.nombre"></option>
                 }
+              </datalist>
+            </div>
+            <div class="form-field">
+              <label for="whatsapp">WhatsApp</label>
+              <input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="10 dígitos" [(ngModel)]="m.whatsapp" />
+            </div>
+            <div class="form-field">
+              <label for="fecha_recibido">Recibido *</label>
+              <input id="fecha_recibido" name="fecha_recibido" type="date" required [(ngModel)]="m.fecha_recibido" />
+            </div>
+          </div>
+        </section>
+
+        <section class="seccion-tel">
+          <div class="titulo-seccion">
+            <h3><app-icono n="device-mobile" /> Equipo</h3>
+            <app-detectar-usb (elegido)="usarTelefono($event)" />
+          </div>
+          @if (yaVino().length) {
+            <div class="aviso-garantia">
+              <strong>Este equipo ya vino {{ yaVino().length }} {{ yaVino().length === 1 ? 'vez' : 'veces' }}:</strong>
+              @for (v of yaVino(); track v.id) {
+                <div>
+                  #{{ v.id }} · {{ v.locatario?.nombre }} · {{ v.trabajo || v.modelo }} ·
+                  @if (v.entregado) {
+                    entregado el {{ v.fecha_entrega | fecha }} ({{ diasDesde(v.fecha_entrega) === 0 ? 'hoy' : 'hace ' + diasDesde(v.fecha_entrega) + ' días' }})
+                  } @else {
+                    recibido el {{ v.fecha_recibido | fecha }}, todavía en el taller
+                  }
+                </div>
+              }
+            </div>
+          }
+          <div class="form-field">
+            <label for="modelo">Modelo *</label>
+            <input id="modelo" name="modelo" required placeholder="Ej. Samsung A15" [(ngModel)]="m.modelo" />
+          </div>
+          <div class="fila fila-3">
+            <div class="form-field">
+              <label for="imei">IMEI</label>
+              <input id="imei" name="imei" maxlength="30" inputmode="numeric" autocomplete="off" [(ngModel)]="m.imei" />
+            </div>
+            <div class="form-field">
+              <label for="serie">Serie</label>
+              <input id="serie" name="serie" maxlength="100" autocomplete="off" [(ngModel)]="m.serie" />
+            </div>
+            <div class="form-field">
+              <label for="pin">PIN / contraseña <app-icono n="lock" /></label>
+              <input id="pin" name="pin" maxlength="100" autocomplete="off" [(ngModel)]="m.pin" placeholder="Se guarda cifrado" />
+            </div>
+          </div>
+        </section>
+
+        <section class="seccion-tel">
+          <h3><app-icono n="tool" /> Trabajo</h3>
+          <div class="form-field">
+            <label for="trabajo">Trabajo a realizar</label>
+            <input id="trabajo" name="trabajo" placeholder="Ej. FRP por ISP" [(ngModel)]="m.trabajo" />
+            <app-plantillas-servicio [nombre]="m.trabajo || ''" [precioActual]="m.total" (elegido)="usarPlantilla($event)" />
+          </div>
+          @if (m.resultado === 'NO QUEDÓ') {
+            <div class="form-field">
+              <label for="motivo_no_quedo">¿Por qué no quedó? *</label>
+              <input id="motivo_no_quedo" name="motivo_no_quedo" maxlength="255" list="lista-motivos-no-quedo" required
+                     placeholder="Ej. Placa dañada, no hay refacción…" [(ngModel)]="m.motivo_no_quedo" />
+              <datalist id="lista-motivos-no-quedo">
+                @for (mo of motivos; track mo) { <option [value]="mo"></option> }
+              </datalist>
+              <span class="ayuda">Va en el WhatsApp de aviso al locatario. No se le cobra.</span>
+            </div>
+          }
+          <div class="form-field">
+            <label for="notas">Notas</label>
+            <input id="notas" name="notas" [(ngModel)]="m.notas" />
+          </div>
+        </section>
+
+        <section class="seccion-tel">
+          <h3><app-icono n="cash" /> Cobro</h3>
+          <div class="fila fila-cobro">
+            <div class="form-field">
+              <label for="total">Total $</label>
+              <input id="total" name="total" type="number" step="0.01" min="0" [(ngModel)]="m.total" (focus)="$any($event.target).select()" />
+            </div>
+            <div class="form-field">
+              <label for="pagado">Pagado $</label>
+              <input id="pagado" name="pagado" type="number" step="0.01" min="0" [(ngModel)]="m.pagado" (focus)="$any($event.target).select()" />
+            </div>
+            <div class="cifra-cobro" [class.debe]="resta() > 0" [class.a-favor]="resta() <= 0">
+              <span>{{ resta() > 0 ? 'Resta' : resta() < 0 ? 'Pagó de más' : 'Pagado' }}</span>
+              <strong>{{ (resta() < 0 ? -resta() : resta()) | dinero }}</strong>
+            </div>
+          </div>
+          <span class="ayuda">Lo que cambie en «Pagado» se registra en la caja de hoy.</span>
+          @if (verCostos) {
+            <div class="fila fila-cobro solo-dueno">
+              <div class="form-field">
+                <label for="costo" title="Créditos, servidor o pieza"><app-icono n="lock" /> Gasto $</label>
+                <input id="costo" name="costo" type="number" step="0.01" min="0" [(ngModel)]="m.costo" (focus)="$any($event.target).select()" />
               </div>
+              <div class="cifra-cobro" [class.a-favor]="ganancia() >= 0" [class.debe]="ganancia() < 0">
+                <span>{{ ganancia() < 0 ? 'Pérdida' : 'Ganancia' }}{{ m.resultado === 'NO QUEDÓ' ? ' (no quedó)' : '' }}</span>
+                <strong>{{ ganancia() | dinero }}</strong>
+              </div>
+              <span class="ayuda nota-dueno">Créditos, servidor o pieza. Solo lo ve el dueño.</span>
+            </div>
+          }
+        </section>
+
+        @if (telefonoId() && auth.tienePermiso('telefonos.eliminar')) {
+          <div class="zona-peligro" #zonaEliminar>
+            <h3>Eliminar este teléfono</h3>
+            @if (cobros() > 0) {
+              <p>Tiene {{ cobros() | dinero }} en cobros registrados en la caja. ¿Qué hago con ellos?</p>
+              <label class="check-linea"><input type="radio" name="cobros" value="quitar" [(ngModel)]="destinoCobros" /> Fue un error de captura: quitarlos de la caja</label>
+              <label class="check-linea"><input type="radio" name="cobros" value="conservar" [(ngModel)]="destinoCobros" /> El dinero sí se cobró: dejarlos en los cortes</label>
             }
-          </div>
-        }
-        <div class="form-field">
-          <label for="modelo">Modelo *</label>
-          <input id="modelo" name="modelo" required [(ngModel)]="m.modelo" />
-        </div>
-        <div class="form-field">
-          <label for="serie">Serie</label>
-          <input id="serie" name="serie" maxlength="100" autocomplete="off" [(ngModel)]="m.serie" />
-        </div>
-        <div class="form-field">
-          <label for="imei">IMEI</label>
-          <input id="imei" name="imei" maxlength="30" inputmode="numeric" autocomplete="off" [(ngModel)]="m.imei" />
-        </div>
-        <div class="form-field">
-          <label for="pin">PIN / contraseña</label>
-          <input id="pin" name="pin" maxlength="100" autocomplete="off" [(ngModel)]="m.pin" placeholder="Se guarda cifrado" />
-        </div>
-        <div class="form-field">
-          <label for="trabajo">Trabajo a realizar</label>
-          <input id="trabajo" name="trabajo" [(ngModel)]="m.trabajo" />
-          <app-plantillas-servicio [nombre]="m.trabajo || ''" [precioActual]="m.total" (elegido)="usarPlantilla($event)" />
-        </div>
-        <div class="form-field">
-          <label for="total">Monto total $</label>
-          <input id="total" name="total" type="number" step="0.01" min="0" [(ngModel)]="m.total" (focus)="$any($event.target).select()" />
-        </div>
-        <div class="form-field">
-          <label for="pagado">Monto pagado $</label>
-          <input id="pagado" name="pagado" type="number" step="0.01" min="0" [(ngModel)]="m.pagado" (focus)="$any($event.target).select()" />
-          <span class="ayuda">Lo que cambie aquí se registra en la caja de hoy.</span>
-        </div>
-        @if (verCostos) {
-          <div class="form-field">
-            <label for="costo">Gasto: créditos / servidor / pieza <app-icono n="lock" /></label>
-            <input id="costo" name="costo" type="number" step="0.01" min="0" [(ngModel)]="m.costo" (focus)="$any($event.target).select()" />
-            <span class="ayuda">Solo lo ve el dueño.</span>
-          </div>
-          <div class="form-field">
-            <span class="etiqueta-campo">{{ ganancia() < 0 ? 'Pérdida' : 'Ganancia' }}</span>
-            <strong class="grande" [class.a-favor]="ganancia() >= 0" [class.debe]="ganancia() < 0">{{ ganancia() | dinero }}</strong>
-            <span class="ayuda">Total {{ m.resultado === 'NO QUEDÓ' ? '(no quedó: $0)' : '' }} − gasto</span>
-          </div>
-        }
-        <div class="form-field">
-          <label for="notas">Notas</label>
-          <input id="notas" name="notas" [(ngModel)]="m.notas" />
-        </div>
-        <div class="form-field">
-          <label for="resultado">Estatus</label>
-          <select id="resultado" name="resultado" [(ngModel)]="m.resultado">
-            <option value="EN TALLER">En taller</option>
-            <option value="LISTO">Listo</option>
-            <option value="NO QUEDÓ">No quedó (no se cobra)</option>
-          </select>
-        </div>
-        @if (m.resultado === 'NO QUEDÓ') {
-          <div class="form-field ocupa-todo">
-            <label for="motivo_no_quedo">¿Por qué no quedó? *</label>
-            <input id="motivo_no_quedo" name="motivo_no_quedo" maxlength="255" list="lista-motivos-no-quedo" required
-                   placeholder="Ej. Placa dañada, no hay refacción…" [(ngModel)]="m.motivo_no_quedo" />
-            <datalist id="lista-motivos-no-quedo">
-              @for (mo of motivos; track mo) { <option [value]="mo"></option> }
-            </datalist>
-            <span class="ayuda">Va en el WhatsApp de aviso al locatario.</span>
+            <button class="btn btn-danger separado" type="button" (click)="eliminar()" [disabled]="cobros() > 0 && !destinoCobros">Eliminar</button>
           </div>
         }
       </div>
 
-      <label class="check-linea">
-        <input type="checkbox" name="entregado" [(ngModel)]="m.entregado" />
-        Ya se entregó al locatario
-        @if (fechaEntrega()) {
-          <small class="tenue">({{ fechaEntrega() | fecha: true }})</small>
-        }
-      </label>
-
-      <div class="modal-actions">
-        @if (!telefonoId()) {
-          <button class="btn btn-secondary" type="button" (click)="limpiar()">Limpiar</button>
-        }
-        <button class="btn btn-secondary" type="button" (click)="cerrar.emit()">{{ telefonoId() ? 'Cancelar' : 'Cerrar' }}</button>
-        <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ telefonoId() ? 'Guardar cambios' : 'Guardar nuevo' }}</button>
+      <div class="pie">
+        <label class="entregado" [class.activo]="m.entregado">
+          <input type="checkbox" name="entregado" [(ngModel)]="m.entregado" />
+          Ya se entregó
+          @if (fechaEntrega()) {
+            <small class="tenue">({{ fechaEntrega() | fecha: true }})</small>
+          }
+        </label>
+        <div class="acciones">
+          @if (!telefonoId()) {
+            <button class="btn btn-secondary" type="button" (click)="limpiar()">Limpiar</button>
+          }
+          <button class="btn btn-secondary" type="button" (click)="cerrar.emit()">{{ telefonoId() ? 'Cancelar' : 'Cerrar' }}</button>
+          <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : telefonoId() ? 'Guardar cambios' : 'Guardar nuevo' }}</button>
+        </div>
       </div>
     </form>
-
-    @if (telefonoId() && auth.tienePermiso('telefonos.eliminar')) {
-      <div class="zona-peligro separado" #zonaEliminar>
-        <h3>Eliminar este teléfono</h3>
-        @if (cobros() > 0) {
-          <p>Tiene {{ cobros() | dinero }} en cobros registrados en la caja. ¿Qué hago con ellos?</p>
-          <label class="check-linea"><input type="radio" name="cobros" value="quitar" [(ngModel)]="destinoCobros" /> Fue un error de captura: quitarlos de la caja</label>
-          <label class="check-linea"><input type="radio" name="cobros" value="conservar" [(ngModel)]="destinoCobros" /> El dinero sí se cobró: dejarlos en los cortes</label>
-        }
-        <button class="btn btn-danger separado" type="button" (click)="eliminar()" [disabled]="cobros() > 0 && !destinoCobros">Eliminar</button>
-      </div>
-    }
   </div>
 </div>
