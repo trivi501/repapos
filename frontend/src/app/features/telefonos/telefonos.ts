@@ -58,6 +58,16 @@ interface Respuesta {
   locatarios: { id: number; nombre: string; whatsapp: string | null }[];
   /** Saldo pendiente del locatario filtrado (teléfonos entregados que debe), listo para mandar por WhatsApp. */
   cuenta: Cuenta | null;
+  por_entregar?: PorEntregar | null;
+}
+
+interface PorEntregar {
+  nombre: string;
+  listos: number;
+  no_quedaron: number;
+  total: number;
+  tiene_whatsapp: boolean;
+  url: string;
 }
 
 interface Cuenta {
@@ -211,6 +221,7 @@ export class Telefonos implements OnInit {
         this.resumen.set(r.resumen);
         this.locatarios.set(r.locatarios);
         this.cuenta.set(r.cuenta ?? null);
+        this.porEntregar.set(r.por_entregar ?? null);
         this.paginaActual.set(r.current_page);
         this.ultimaPagina.set(r.last_page);
         this.cargando.set(false);
@@ -227,6 +238,18 @@ export class Telefonos implements OnInit {
 
   /** Lo que debe el locatario filtrado en teléfonos entregados: botón para mandarle su saldo por WhatsApp. */
   readonly cuenta = signal<Cuenta | null>(null);
+
+  /** Teléfonos del locatario filtrado que ya puede recoger (listos y los que no quedaron), con lo que pagará. */
+  readonly porEntregar = signal<PorEntregar | null>(null);
+
+  /** "2 teléfonos listos y 1 que no quedó", sin mencionar lo que no hay. */
+  textoPorEntregar(p: PorEntregar): string {
+    const partes = [];
+    if (p.listos) partes.push(`${p.listos} ${p.listos === 1 ? 'teléfono listo' : 'teléfonos listos'}`);
+    const nq = p.no_quedaron === 1 ? 'que no quedó' : 'que no quedaron';
+    if (p.no_quedaron) partes.push(p.listos ? `${p.no_quedaron} ${nq}` : `${p.no_quedaron} ${p.no_quedaron === 1 ? 'teléfono' : 'teléfonos'} ${nq}`);
+    return partes.join(' y ');
+  }
 
   /** Saldo a favor y plan de pago del locatario que se eligió en el filtro (null si no hay o no tiene). */
   readonly saldoFavor = signal<Elegido | null>(null);
@@ -337,13 +360,13 @@ export class Telefonos implements OnInit {
   }
 
   // ---- "Enviar saldo por WhatsApp": primero se ve (y se puede cambiar) el mensaje
-  readonly vistaSaldo = signal<{ nombre: string; numero: string; texto: string } | null>(null);
+  readonly vistaSaldo = signal<{ titulo: string; numero: string; texto: string } | null>(null);
   readonly editandoSaldo = signal(false);
 
-  previsualizarSaldo(c: Cuenta): void {
+  previsualizarSaldo(c: { nombre: string; url: string }, titulo = `Saldo de ${c.nombre}`): void {
     const url = new URL(c.url);
     this.editandoSaldo.set(false);
-    this.vistaSaldo.set({ nombre: c.nombre, numero: url.pathname.replace(/\D/g, ''), texto: url.searchParams.get('text') ?? '' });
+    this.vistaSaldo.set({ titulo, numero: url.pathname.replace(/\D/g, ''), texto: url.searchParams.get('text') ?? '' });
   }
 
   enlaceWhatsapp(v: { numero: string; texto: string }): string {

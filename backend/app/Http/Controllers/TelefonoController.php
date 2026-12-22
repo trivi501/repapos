@@ -101,7 +101,27 @@ class TelefonoController extends Controller
             'resumen' => $resumen,
             'locatarios' => Locatario::orderBy('nombre')->get(['id', 'nombre', 'whatsapp']),
             'cuenta' => $r->filled('locatario') ? $this->cuenta($r->integer('locatario')) : null,
+            'por_entregar' => $r->filled('locatario') ? $this->porEntregar($r->integer('locatario')) : null,
         ]);
+    }
+
+    /** Teléfonos del locatario elegido que ya puede recoger, con lo que pagará, para mandárselos por WhatsApp. */
+    private function porEntregar(int $locatarioId): ?array
+    {
+        $l = Locatario::find($locatarioId);
+        $telefonos = $l ? WhatsApp::porEntregar($l) : collect();
+        if ($telefonos->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'nombre' => $l->nombre,
+            'listos' => $telefonos->where('resultado', Telefono::LISTO)->count(),
+            'no_quedaron' => $telefonos->where('resultado', Telefono::NO_QUEDO)->count(),
+            'total' => round($telefonos->sum(fn (Telefono $t) => $t->saldo), 2),
+            'tiene_whatsapp' => (bool) $l->whatsapp,
+            'url' => WhatsApp::link($l->whatsapp, WhatsApp::listaPorEntregar($l, $telefonos)),
+        ];
     }
 
     /**

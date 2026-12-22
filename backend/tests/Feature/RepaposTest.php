@@ -713,6 +713,31 @@ class RepaposTest extends TestCase
         $this->assertNull($this->getJson('/api/telefonos')->json('cuenta'));
     }
 
+    public function test_al_filtrar_un_locatario_se_le_manda_la_lista_de_lo_que_puede_recoger_y_cuanto_es(): void
+    {
+        // en taller y entregados: no van en la lista
+        $this->telefonoDe($this->adminA, ['whatsapp' => '5512345678']);
+        $this->telefonoDe($this->adminA, ['modelo' => 'A05', 'resultado' => 'LISTO', 'entregado' => true, 'whatsapp' => '5512345678']);
+        $loc = Locatario::first();
+        $this->assertNull($this->getJson("/api/telefonos?locatario={$loc->id}")->json('por_entregar'));
+
+        $this->telefonoDe($this->adminA, ['modelo' => 'A15', 'trabajo' => 'FRP', 'total' => 300, 'pagado' => 100, 'resultado' => 'LISTO', 'whatsapp' => '5512345678']);
+        $this->telefonoDe($this->adminA, ['modelo' => 'REDMI 9', 'total' => 0, 'pagado' => 0, 'resultado' => 'NO QUEDÓ', 'motivo_no_quedo' => 'Placa dañada', 'whatsapp' => '5512345678']);
+
+        $p = $this->getJson("/api/telefonos?locatario={$loc->id}")->assertOk()->json('por_entregar');
+        $this->assertSame(1, $p['listos']);
+        $this->assertSame(1, $p['no_quedaron']);
+        $this->assertEquals(200, $p['total']);
+        $this->assertStringStartsWith('https://wa.me/525512345678?text=', $p['url']);
+        $texto = rawurldecode($p['url']);
+        $this->assertStringContainsString('A15 (FRP): $200.00', $texto);
+        $this->assertStringContainsString('REDMI 9', $texto);
+        $this->assertStringNotContainsString('A05', $texto);
+        $this->assertStringContainsString('Total a pagar al recoger: $200.00', $texto);
+
+        $this->assertNull($this->getJson('/api/telefonos')->json('por_entregar'));
+    }
+
     public function test_telefono_con_serie_imei_y_pin_y_busqueda_por_usb(): void
     {
         $t = $this->telefonoDe($this->adminA, ['serie' => ' rzcy3221lgt ', 'imei' => '35660 5223232618', 'pin' => '1234']);

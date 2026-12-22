@@ -244,6 +244,44 @@ class WhatsApp
         return $l->telefonos()->conSaldo()->where('entregado', true)->orderBy('fecha_recibido')->orderBy('id')->get();
     }
 
+    /** Teléfonos del locatario que esperan a que los recoja: listos y los que no quedaron (se regresan). */
+    public static function porEntregar(Locatario $l): Collection
+    {
+        return $l->telefonos()->where('entregado', false)->whereIn('resultado', [Telefono::LISTO, Telefono::NO_QUEDO])
+            ->orderBy('fecha_recibido')->orderBy('id')->get();
+    }
+
+    /** Lista de lo que puede pasar a recoger y cuánto pagará al recogerlo. */
+    public static function listaPorEntregar(Locatario $l, Collection $telefonos): string
+    {
+        $listos = $telefonos->where('resultado', Telefono::LISTO);
+        $noQuedaron = $telefonos->where('resultado', Telefono::NO_QUEDO);
+        $total = 0;
+        $lineas = ["Hola {$l->nombre}", 'Estos equipos ya están para que pases a recogerlos:', ''];
+        if ($listos->isNotEmpty()) {
+            $lineas[] = '*Listos* ('.$listos->count().')';
+            foreach ($listos as $t) {
+                $total += $t->saldo;
+                $lineas[] = '• '.$t->fecha_recibido->format('d/m').'  '.$t->modelo
+                    .($t->trabajo !== '' ? " ({$t->trabajo})" : '').': '.($t->saldo > 0 ? dinero($t->saldo) : 'pagado');
+            }
+            $lineas[] = '';
+        }
+        if ($noQuedaron->isNotEmpty()) {
+            $lineas[] = '*No quedaron, se regresan* ('.$noQuedaron->count().')';
+            foreach ($noQuedaron as $t) {
+                $total += $t->saldo;
+                $lineas[] = '• '.$t->fecha_recibido->format('d/m').'  '.$t->modelo
+                    .($t->motivo_no_quedo ? " ({$t->motivo_no_quedo})" : '').($t->saldo > 0 ? ': '.dinero($t->saldo) : '');
+            }
+            $lineas[] = '';
+        }
+        $lineas[] = $total > 0 ? '*Total a pagar al recoger: '.dinero($total).'*' : '*No hay nada que pagar.*';
+        $lineas[] = '¡Gracias!';
+
+        return implode("\n", $lineas);
+    }
+
     /** Estado de cuenta del locatario: teléfonos entregados que debe y productos que se llevó a crédito. */
     public static function cuenta(Locatario $l, Collection $telefonos, float $aFavor, ?Collection $ventas = null): string
     {

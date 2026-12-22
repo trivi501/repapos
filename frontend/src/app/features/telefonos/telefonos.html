@@ -109,6 +109,19 @@
   </div>
 }
 
+<!-- el locatario elegido tiene teléfonos para recoger: se le manda la lista y cuánto pagará -->
+@if (porEntregar(); as p) {
+  <div class="alert alert-success acciones-fila">
+    <span>
+      <b>{{ p.nombre }}</b> tiene por recoger {{ textoPorEntregar(p) }}: @if (p.total > 0) {<b>{{ p.total | dinero }}</b> a pagar al recogerlos.} @else {sin nada que pagar.}
+    </span>
+    <button class="btn btn-whatsapp btn-sm" type="button" (click)="previsualizarSaldo(p, 'Por entregar a ' + p.nombre)"><app-icono n="brand-whatsapp" /> Enviar lista por entregar</button>
+    @if (!p.tiene_whatsapp) {
+      <small class="tenue">No tiene WhatsApp guardado: elegirás el contacto al abrir WhatsApp.</small>
+    }
+  </div>
+}
+
 <!-- el locatario elegido debe teléfonos entregados: se le manda su saldo por WhatsApp -->
 @if (cuenta(); as c) {
   <div class="alert alert-error acciones-fila">
@@ -264,7 +277,7 @@
   <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? vistaSaldo.set(null) : null">
     <div class="modal modal-vista-wa" role="dialog" aria-modal="true" aria-labelledby="titulo-vista-wa" (keydown.escape)="vistaSaldo.set(null)">
       <div class="modal-header">
-        <h2 id="titulo-vista-wa"><app-icono n="brand-whatsapp" /> Saldo de {{ v.nombre }}</h2>
+        <h2 id="titulo-vista-wa"><app-icono n="brand-whatsapp" /> {{ v.titulo }}</h2>
         <button class="btn btn-secondary" type="button" (click)="vistaSaldo.set(null)" aria-label="Cerrar">✕</button>
       </div>
       <p class="tenue">Así le va a llegar el mensaje{{ v.numero ? ' al ' + v.numero : '' }}. Puedes cambiarlo antes de enviarlo.</p>
