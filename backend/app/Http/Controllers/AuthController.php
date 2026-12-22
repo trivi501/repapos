@@ -81,7 +81,7 @@ class AuthController extends Controller
             'sucursal_id' => $user->sucursal_id,
             'pantalla_inicial' => $user->pantalla_inicial,
             'sucursales' => $user->taller_id
-                ? Sucursal::withoutGlobalScopes()->where('taller_id', $user->taller_id)->orderBy('id')->get(['id', 'nombre'])
+                ? Sucursal::withoutGlobalScopes()->where('taller_id', $user->taller_id)->orderBy('es_almacen')->orderBy('id')->get(['id', 'nombre', 'es_almacen'])
                 : [],
             'taller' => $taller ? [
                 'id' => $taller->id,

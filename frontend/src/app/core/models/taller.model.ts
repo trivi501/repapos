@@ -144,6 +144,8 @@ export interface ProductoRefaccion {
   codigo: string | null;
   categoria: string | null;
   hay: number;
+  /** Piezas en las otras sucursales y almacenes. */
+  en_otras?: number;
   costo?: number;
 }
 

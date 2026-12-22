@@ -48,6 +48,9 @@ class AperturaCaja extends Model
      */
     public static function motivoSinVenta(): ?string
     {
+        if (Sucursal::actual()?->es_almacen) {
+            return 'Estás en un almacén: aquí no se vende en mostrador. Cambia a una sucursal de venta.';
+        }
         $caja = static::actual();
         if (! $caja) {
             return 'La caja está cerrada: ábrela con su fondo para poder vender.';

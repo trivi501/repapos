@@ -48,7 +48,7 @@
           <small class="tenue">{{ p.codigo || p.categoria }}</small>
           <span class="pie">
             <b>{{ precioDe(p) | dinero }}</b>
-            <small [class.agotado]="p.existencia <= 0">{{ p.existencia > 0 ? p.existencia + ' en stock' : 'Agotado' }}</small>
+            <small [class.agotado]="p.existencia <= 0">{{ p.existencia > 0 ? p.existencia + ' en stock' : 'Agotado' }}{{ p.existencia <= 0 && p.en_otras ? ' · ' + p.en_otras + ' en otras' : '' }}</small>
           </span>
           @if (piezasDe(p); as n) {
             <span class="lleva" [attr.aria-label]="'Lleva ' + n">{{ n }}</span>
@@ -143,6 +143,9 @@
           @if (excede(l)) {
             <div class="no-alcanza">
               <span>{{ hay(l) > 0 ? 'Solo hay ' + hay(l) : 'No hay en stock' }}</span>
+              @if (enOtras(l.producto_id); as n) {
+                <button class="btn btn-secondary btn-sm" type="button" (click)="verDondeHay(l)">Hay {{ n }} en otras sucursales</button>
+              }
               @if (l.producto_id !== null && auth.tienePermiso('inventario.movimiento')) {
                 <button class="btn btn-secondary btn-sm" type="button" (click)="marcarBodega(l, true)">Sí hay, está en bodega</button>
               }
@@ -286,4 +289,8 @@
       </div>
     </form>
   </div>
+}
+
+@if (dondeHay(); as d) {
+  <app-donde-hay [producto]="d.producto" [hay]="existencia(d.producto.id)" [necesita]="d.necesita" (cerrar)="dondeHay.set(null)" (traido)="traido(d.producto.id, $event)" />
 }

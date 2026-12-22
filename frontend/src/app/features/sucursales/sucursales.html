@@ -5,6 +5,7 @@
     <div class="form-field"><label for="s_nombre">Nombre</label><input id="s_nombre" name="nombre" required placeholder="Plaza Tecno" [(ngModel)]="nueva.nombre" /></div>
     <div class="form-field crece"><label for="s_dir">Dirección</label><input id="s_dir" name="direccion" [(ngModel)]="nueva.direccion" /></div>
     <div class="form-field"><label for="s_tel">Teléfono</label><input id="s_tel" name="telefono" [(ngModel)]="nueva.telefono" /></div>
+    <label class="check-linea"><input type="checkbox" name="es_almacen" [(ngModel)]="nueva.es_almacen" /> Es almacén</label>
     <button class="btn btn-primary" type="submit">+ Agregar sucursal</button>
   </form>
 }
@@ -17,10 +18,11 @@
         <tr>
           <td class="tenue">{{ s.id }}</td>
           <td>
-            <div class="grupo-en-linea envuelve">
+            <div class="grupo-en-linea envuelve" style="max-width: 36rem">
               <input placeholder="Nombre" [attr.aria-label]="'Nombre de la sucursal ' + s.id" [(ngModel)]="s.nombre" />
               <input class="crece" placeholder="Dirección" [attr.aria-label]="'Dirección de ' + s.nombre" [(ngModel)]="s.direccion" />
               <input placeholder="Teléfono" [attr.aria-label]="'Teléfono de ' + s.nombre" [(ngModel)]="s.telefono" />
+              <label class="check-linea"><input type="checkbox" [(ngModel)]="s.es_almacen" /> Es almacén</label>
               @if (auth.tienePermiso('sucursales.editar')) {
                 <button class="btn btn-secondary btn-sm" (click)="guardar(s)">Guardar</button>
               }
@@ -38,5 +40,6 @@
 </div>
 <p class="ayuda">
   Teléfonos de locatarios, órdenes de clientes, caja, cortes e inventario son de cada sucursal. Locatarios, clientes y el catálogo de productos se comparten.
+  Un <strong>almacén</strong> guarda piezas (entradas, conteos, traspasos y kárdex), pero no vende en mostrador ni abre caja; desde las sucursales se ve cuántas hay ahí y se traen con «Hay en otras sucursales».
   En <a routerLink="/usuarios">Usuarios</a> puedes fijar a cada empleado en su sucursal.
 </p>

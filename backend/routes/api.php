@@ -181,6 +181,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('inventario/{producto}/kardex', [InventarioController::class, 'kardex'])->middleware('permission:inventario.ver');
         Route::post('inventario', [InventarioController::class, 'store'])->middleware('permission:inventario.crear');
         Route::post('inventario/{producto}/movimiento', [InventarioController::class, 'movimiento'])->middleware('permission:inventario.movimiento');
+        // si aquí no hay: en qué otras sucursales o almacenes sí, y traerlas (desde inventario, punto de venta o reparación)
+        Route::get('inventario/{producto}/donde-hay', [InventarioController::class, 'dondeHay'])->middleware('permission:inventario.ver|ventas.crear|ordenes.editar');
+        Route::post('inventario/{producto}/traer', [InventarioController::class, 'traer'])->middleware('permission:inventario.movimiento');
         Route::put('inventario/{inventario}', [InventarioController::class, 'update'])->middleware('permission:inventario.editar');
         Route::delete('inventario/{inventario}', [InventarioController::class, 'destroy'])->middleware('permission:inventario.eliminar');
 

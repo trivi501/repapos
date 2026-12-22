@@ -146,11 +146,12 @@
                   @if (productos().length && !productoElegido) {
                     <div class="resultados resultados-refaccion">
                       @for (p of productos(); track p.id) {
-                        <button type="button" class="menu-item entre" (click)="elegirProducto(p)" [disabled]="p.hay <= 0">
+                        <button type="button" class="menu-item entre" (click)="elegirProducto(p)" [disabled]="p.hay <= 0 && !p.en_otras">
                           <span><strong>{{ p.nombre }}</strong> <small class="tenue">{{ p.codigo }}</small></span>
                           <span class="sin-salto">
                             @if (p.costo !== undefined) { {{ p.costo | dinero }} · }
                             <span [class.debe]="p.hay <= 0">hay {{ p.hay }}</span>
+                            @if (p.hay <= 0 && p.en_otras) { <small class="tenue"> · {{ p.en_otras }} en otras</small> }
                           </span>
                         </button>
                       }
@@ -160,7 +161,13 @@
                 @if (productoElegido; as p) {
                   <p class="ayuda">Se descontará{{ refCantidad > 1 ? 'n' : '' }} del inventario de esta sucursal (hay {{ p.hay }}).
                     @if (refCantidad > p.hay) { <strong class="debe">No alcanza.</strong> }
+                    @if (refCantidad > p.hay && p.en_otras) {
+                      <button class="btn btn-secondary btn-sm" type="button" (click)="dondeHay.set(p)">Hay {{ p.en_otras }} en otras sucursales</button>
+                    }
                   </p>
+                  @if (dondeHay(); as d) {
+                    <app-donde-hay [producto]="d" [hay]="d.hay" [necesita]="refCantidad" (cerrar)="dondeHay.set(null)" (traido)="traido(d, $event)" />
+                  }
                 }
               } @else {
                 <div class="form-field">

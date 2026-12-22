@@ -97,7 +97,7 @@
               <span><app-icono n="map-pin" /> Sucursal en la que trabajas</span>
               <select [value]="auth.sucursalActual()?.id" (change)="auth.cambiarSucursal(+$any($event.target).value)">
                 @for (s of auth.sucursalesElegibles(); track s.id) {
-                  <option [value]="s.id" [selected]="s.id === auth.sucursalActual()?.id">{{ s.nombre }}</option>
+                  <option [value]="s.id" [selected]="s.id === auth.sucursalActual()?.id">{{ s.nombre }}{{ s.es_almacen ? ' (almacén)' : '' }}</option>
                 }
               </select>
             </label>

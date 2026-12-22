@@ -13,6 +13,7 @@ interface Sucursal {
   nombre: string;
   direccion: string;
   telefono: string;
+  es_almacen: boolean;
 }
 
 @Component({
@@ -27,7 +28,7 @@ export class Sucursales implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly sucursales = signal<Sucursal[]>([]);
-  nueva = { nombre: '', direccion: '', telefono: '' };
+  nueva = { nombre: '', direccion: '', telefono: '', es_almacen: false };
 
   ngOnInit(): void {
     this.cargar();
@@ -50,7 +51,7 @@ export class Sucursales implements OnInit {
   crear(): void {
     this.api.post<{ message: string }>('sucursales', this.nueva).subscribe({
       next: (r) => {
-        this.nueva = { nombre: '', direccion: '', telefono: '' };
+        this.nueva = { nombre: '', direccion: '', telefono: '', es_almacen: false };
         this.alTerminar(r.message);
       },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),

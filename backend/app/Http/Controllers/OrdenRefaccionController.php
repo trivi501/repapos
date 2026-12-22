@@ -29,6 +29,7 @@ class OrdenRefaccionController extends Controller
         $productos = Producto::query()->with('existencia')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nombre', 'like', "%{$q}%")->orWhere('codigo', 'like', "%{$q}%")))
             ->orderBy('nombre')->limit(15)->get();
+        $enOtras = Inventario::enOtras();
 
         return response()->json($productos->map(fn (Producto $p) => [
             'id' => $p->id,
@@ -36,6 +37,7 @@ class OrdenRefaccionController extends Controller
             'codigo' => $p->codigo,
             'categoria' => $p->categoria,
             'hay' => (int) ($p->existencia->cantidad ?? 0),
+            'en_otras' => $enOtras[$p->id] ?? 0,
         ] + ($verCostos ? ['costo' => (float) $p->costo] : []))->values());
     }
 

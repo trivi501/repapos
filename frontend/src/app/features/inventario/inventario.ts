@@ -10,6 +10,7 @@ import { DineroPipe, dinero, fechaISO } from '../../shared/ui';
 import { FilaGrafica, GraficaBarras } from '../../shared/graficas';
 import { AppIcono } from '../../shared/icono';
 import { BuscarAlEscribir } from '../../shared/buscar-al-escribir';
+import { DondeHay } from '../../shared/donde-hay/donde-hay';
 
 interface MasVendido {
   id: number;
@@ -36,13 +37,15 @@ export interface Producto {
   minimo: number;
   maximo: number;
   hay: number;
+  /** Piezas en las otras sucursales y almacenes. */
+  en_otras?: number;
   por_completar?: boolean;
 }
 
 interface Datos {
   productos: Producto[];
   categorias: string[];
-  sucursales: { id: number; nombre: string }[];
+  sucursales: { id: number; nombre: string; es_almacen?: boolean }[];
   valor?: number;
   bajos: number;
   por_completar: number;
@@ -57,7 +60,7 @@ const POR_TANDA = 60;
 
 @Component({
   selector: 'app-inventario',
-  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe, GraficaBarras, BuscarAlEscribir],
+  imports: [AppIcono, TablaTarjetas, FormsModule, RouterLink, DineroPipe, GraficaBarras, BuscarAlEscribir, DondeHay],
   templateUrl: './inventario.html',
   styleUrl: './inventario.scss',
 })
@@ -72,6 +75,18 @@ export class Inventario implements OnInit {
   readonly movimiento = signal<Movimiento>('entrada');
   readonly guardando = signal(false);
   readonly dinero = dinero;
+  /** Producto del que se ve en qué otras sucursales y almacenes hay. */
+  readonly dondeHay = signal<Producto | null>(null);
+
+  /** Se trajeron piezas de otra sucursal: se actualiza el renglón sin recargar todo. */
+  traido(p: Producto, hay: number): void {
+    const antes = p.hay;
+    this.datos.update((d) => d && {
+      ...d,
+      productos: d.productos.map((x) => (x.id === p.id ? { ...x, hay, en_otras: Math.max(0, (x.en_otras ?? 0) - (hay - antes)) } : x)),
+    });
+    this.dondeHay.set(this.datos()?.productos.find((x) => x.id === p.id) ?? null);
+  }
 
   readonly texto = signal('');
   readonly categoria = signal('');

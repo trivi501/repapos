@@ -40,3 +40,5 @@ td, th { padding-inline: 0.6rem; }
 .mas-vendidos-filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; select { padding: 0.45rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; } }
 
 @media (max-width: 640px) { .herramientas > * { width: 100%; } .nombre { max-width: none; } }
+
+.enlace-otras { background: none; border: 0; padding: 0; color: var(--color-primary); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: left; &:hover { text-decoration: underline; } }

@@ -14,6 +14,7 @@ import { metodoTexto } from '../ventas/ventas';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DialogoService } from '../../core/services/dialogo.service';
 import { AppIcono } from '../../shared/icono';
+import { DondeHay } from '../../shared/donde-hay/donde-hay';
 
 type Ficha = OrdenReparacion & {
   enlaces: { publico: string; pdf_publico: string; whatsapp_ticket: string; whatsapp_estatus: string; firma: string; whatsapp_firma: string };
@@ -29,7 +30,7 @@ type Ficha = OrdenReparacion & {
 
 @Component({
   selector: 'app-reparacion-detalle',
-  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, FechaPipe, Estatus, PatronVista],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, FechaPipe, Estatus, PatronVista, DondeHay],
   templateUrl: './reparacion-detalle.html',
 })
 export class ReparacionDetalle implements OnInit {
@@ -147,6 +148,16 @@ export class ReparacionDetalle implements OnInit {
     this.productoElegido = p;
     this.textoProducto = p.nombre;
     this.productos.set([]);
+  }
+
+  /** Refacción de la que se ve en qué otras sucursales y almacenes hay. */
+  readonly dondeHay = signal<ProductoRefaccion | null>(null);
+
+  /** Se trajeron piezas a esta sucursal: ya se pueden usar en la reparación. */
+  traido(p: ProductoRefaccion, hay: number): void {
+    const nuevo = { ...p, en_otras: Math.max(0, (p.en_otras ?? 0) - (hay - p.hay)), hay };
+    if (this.productoElegido?.id === p.id) this.productoElegido = nuevo;
+    this.dondeHay.set(nuevo);
   }
 
   /** Listo para guardar: un producto con piezas suficientes, o el nombre de la que se compró fuera. */

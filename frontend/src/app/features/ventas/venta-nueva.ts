@@ -8,6 +8,7 @@ import { AvisosService } from '../../core/services/avisos.service';
 import { DialogoService } from '../../core/services/dialogo.service';
 import { DineroPipe, fechaISO } from '../../shared/ui';
 import { AppIcono } from '../../shared/icono';
+import { DondeHay } from '../../shared/donde-hay/donde-hay';
 
 interface ProductoCatalogo {
   id: number;
@@ -17,6 +18,8 @@ interface ProductoCatalogo {
   precio: number;
   precio_locatario: number;
   existencia: number;
+  /** Piezas en las otras sucursales y almacenes. */
+  en_otras?: number;
 }
 
 /** Producto conseguido en otro local; pagado: '' = se le debe. */
@@ -87,7 +90,7 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 /** Punto de venta: el catálogo se trae una vez y se busca sin volver al servidor. */
 @Component({
   selector: 'app-venta-nueva',
-  imports: [AppIcono, FormsModule, RouterLink, DineroPipe],
+  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, DondeHay],
   templateUrl: './venta-nueva.html',
   styleUrl: './venta-nueva.scss',
 })
@@ -330,6 +333,23 @@ export class VentaNueva implements OnInit {
 
   existencia(id: number): number {
     return this.productos().find((p) => p.id === id)?.existencia ?? 0;
+  }
+
+  /** Piezas en las otras sucursales y almacenes. */
+  enOtras(id: number | null): number {
+    return id === null ? 0 : (this.productos().find((p) => p.id === id)?.en_otras ?? 0);
+  }
+
+  /** Renglón del que se ve en qué otras sucursales y almacenes hay. */
+  readonly dondeHay = signal<{ producto: { id: number; nombre: string }; necesita: number } | null>(null);
+
+  verDondeHay(l: Linea): void {
+    if (l.producto_id !== null) this.dondeHay.set({ producto: { id: l.producto_id, nombre: l.nombre }, necesita: Number(l.cantidad) });
+  }
+
+  /** Se trajeron piezas a esta sucursal: ya alcanzan para venderlas. */
+  traido(id: number, hay: number): void {
+    this.productos.update((ps) => ps.map((p) => (p.id === id ? { ...p, en_otras: Math.max(0, (p.en_otras ?? 0) - (hay - p.existencia)), existencia: hay } : p)));
   }
 
   excede(l: Linea): boolean {

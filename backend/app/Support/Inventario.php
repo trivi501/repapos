@@ -388,16 +388,60 @@ class Inventario
         return DB::transaction(fn () => static::registrar($p, $sucursalId, Movimiento::REPARACION, $piezas, ['nota' => $nota]));
     }
 
+    /** Manda piezas de esta sucursal a otra. */
     public static function traspaso(Producto $p, int $piezas, Sucursal $destino, string $nota = ''): void
     {
-        DB::transaction(function () use ($p, $piezas, $destino, $nota) {
-            $origen = Sucursal::actual();
+        static::traspasar($p, $piezas, Sucursal::actual(), $destino, $nota);
+    }
+
+    /** Trae a esta sucursal piezas que hay en otra sucursal o almacén (el mismo traspaso, al revés). */
+    public static function traer(Producto $p, int $piezas, Sucursal $origen, string $nota = ''): void
+    {
+        static::traspasar($p, $piezas, $origen, Sucursal::actual(), $nota);
+    }
+
+    private static function traspasar(Producto $p, int $piezas, Sucursal $origen, Sucursal $destino, string $nota): void
+    {
+        DB::transaction(function () use ($p, $piezas, $origen, $destino, $nota) {
             if ($destino->id === $origen->id) {
                 throw new RuntimeException('Elige una sucursal distinta a esta.');
             }
-            static::validarQueAlcance($p, $origen->id, $piezas);
+            $hay = static::existencia($p, $origen->id)->cantidad;
+            if ($piezas > $hay) {
+                throw new RuntimeException("Solo hay {$hay} pieza(s) de {$p->nombre} en {$origen->nombre}.");
+            }
             static::registrar($p, $origen->id, Movimiento::TRASPASO, -$piezas, ['nota' => trim("A {$destino->nombre}. $nota")]);
             static::registrar($p, $destino->id, Movimiento::TRASPASO, $piezas, ['nota' => trim("De {$origen->nombre}. $nota")]);
         });
+    }
+
+    /**
+     * En qué otras sucursales y almacenes del taller hay piezas de un producto (la actual no), lo que más tiene primero.
+     *
+     * @return array<int, array{id: int, nombre: string, es_almacen: bool, hay: int}>
+     */
+    public static function dondeHay(Producto $p): array
+    {
+        $sucursales = Sucursal::where('id', '!=', Sucursal::actualId())->get()->keyBy('id');
+        $cantidades = Existencia::withoutGlobalScope('sucursal')->where('producto_id', $p->id)
+            ->whereIn('sucursal_id', $sucursales->keys())->where('cantidad', '>', 0)->pluck('cantidad', 'sucursal_id');
+
+        return $cantidades->sortDesc()->map(fn ($hay, $id) => [
+            'id' => $id, 'nombre' => $sucursales[$id]->nombre, 'es_almacen' => $sucursales[$id]->es_almacen, 'hay' => (int) $hay,
+        ])->values()->all();
+    }
+
+    /**
+     * Piezas que hay de cada producto en las otras sucursales y almacenes del taller (sumadas), para avisar
+     * "hay en otras" sin preguntar uno por uno.
+     *
+     * @return array<int, int>  producto_id => piezas
+     */
+    public static function enOtras(): array
+    {
+        return Existencia::withoutGlobalScope('sucursal')->where('sucursal_id', '!=', Sucursal::actualId())
+            ->where('cantidad', '>', 0)->groupBy('producto_id')
+            ->selectRaw('producto_id, SUM(cantidad) as piezas')->pluck('piezas', 'producto_id')
+            ->map(fn ($n) => (int) $n)->all();
     }
 }

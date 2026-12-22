@@ -20,7 +20,7 @@ export interface Usuario {
   sucursal_id?: number | null;
   /** Pantalla que eligió ver primero al entrar (null = automática). */
   pantalla_inicial?: string | null;
-  sucursales?: { id: number; nombre: string }[];
+  sucursales?: { id: number; nombre: string; es_almacen?: boolean }[];
   taller?: TallerActual | null;
   /** Módulos que usa el taller (Configuración > Módulos). */
   modulos?: string[];

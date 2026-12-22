@@ -158,6 +158,9 @@ class CorteController extends Controller
             'fondo' => ['required', 'numeric', 'min:0'],
             'notas' => ['nullable', 'string', 'max:255'],
         ]);
+        if (\App\Models\Sucursal::actual()?->es_almacen) {
+            return response()->json(['message' => 'Estás en un almacén: aquí no se abre caja.'], 422);
+        }
 
         $abierta = DB::transaction(function () use ($d) {
             if ($ya = AperturaCaja::abierta()->lockForUpdate()->first()) {

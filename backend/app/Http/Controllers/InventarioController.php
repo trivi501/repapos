@@ -48,10 +48,12 @@ class InventarioController extends Controller
             $productos = $productos->where('por_completar', true);
         }
 
+        $enOtras = Inventario::enOtras();
+
         return response()->json([
-            'productos' => $productos->map(fn ($p) => $this->formato($p) + ['hay' => $p->existencia->cantidad ?? 0])->values(),
+            'productos' => $productos->map(fn ($p) => $this->formato($p) + ['hay' => $p->existencia->cantidad ?? 0, 'en_otras' => $enOtras[$p->id] ?? 0])->values(),
             'categorias' => Producto::query()->distinct()->orderBy('categoria')->pluck('categoria')->filter()->merge(Producto::CATEGORIAS)->unique()->values(),
-            'sucursales' => Sucursal::where('id', '!=', Sucursal::actualId())->orderBy('nombre')->get(['id', 'nombre']),
+            'sucursales' => Sucursal::where('id', '!=', Sucursal::actualId())->orderBy('es_almacen')->orderBy('nombre')->get(['id', 'nombre', 'es_almacen']),
             ...($this->verCostos() ? ['valor' => $productos->sum(fn ($p) => ($p->existencia->cantidad ?? 0) * (float) $p->costo)] : []),
             'por_completar' => Producto::where('por_completar', true)->count(),
             'bajos' => $productos->filter(fn ($p) => ($p->existencia->cantidad ?? 0) <= $p->minimo && $p->minimo > 0)->count(),
@@ -172,6 +174,37 @@ class InventarioController extends Controller
         }
 
         return response()->json(['message' => $msg]);
+    }
+
+    /** En qué otras sucursales y almacenes hay este producto, y cuántas piezas. */
+    public function dondeHay(Producto $producto)
+    {
+        return response()->json(['producto' => $producto->only(['id', 'nombre']), 'lugares' => Inventario::dondeHay($producto)]);
+    }
+
+    /** Trae piezas de otra sucursal o almacén a la sucursal en la que se está trabajando (queda como traspaso). */
+    public function traer(Request $r, Producto $producto)
+    {
+        $d = $r->validate([
+            'origen' => ['required', 'integer'],
+            'piezas' => ['required', 'integer', 'min:1', 'max:100000'],
+            'nota' => ['nullable', 'string', 'max:200'],
+        ]);
+        $origen = Sucursal::find($d['origen']); // solo sucursales del mismo taller
+        if (! $origen) {
+            return response()->json(['message' => 'Esa sucursal no existe.'], 422);
+        }
+        try {
+            Inventario::traer($producto, (int) $d['piezas'], $origen, trim($d['nota'] ?? ''));
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        $aqui = Sucursal::actual();
+
+        return response()->json([
+            'message' => "Se trajeron {$d['piezas']} x {$producto->nombre} de {$origen->nombre} a {$aqui->nombre}.",
+            'hay' => (int) ($producto->existencia()->value('cantidad') ?? 0),
+        ]);
     }
 
     /**

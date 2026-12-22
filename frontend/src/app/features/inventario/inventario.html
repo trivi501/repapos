@@ -103,6 +103,9 @@
                   @if (p.minimo || p.maximo) {
                     <small class="tenue">mín {{ p.minimo }}{{ p.maximo ? ' · máx ' + p.maximo : '' }}</small>
                   }
+                  @if (p.en_otras && p.hay <= p.minimo) {
+                    <button class="enlace-otras" type="button" (click)="dondeHay.set(p)">Hay {{ p.en_otras }} en otras sucursales ›</button>
+                  }
                 </div>
               </td>
               <td class="sin-salto">
@@ -210,7 +213,7 @@
             <div class="form-field"><label for="m_destino">Sucursal destino</label>
               <select id="m_destino" name="t_destino" [(ngModel)]="traspaso.destino">
                 @for (s of datos()?.sucursales; track s.id) {
-                  <option [ngValue]="s.id">{{ s.nombre }}</option>
+                  <option [ngValue]="s.id">{{ s.nombre }}{{ s.es_almacen ? ' (almacén)' : '' }}</option>
                 }
               </select>
             </div>
@@ -224,6 +227,10 @@
       </div>
     </form>
   </div>
+}
+
+@if (dondeHay(); as p) {
+  <app-donde-hay [producto]="p" [hay]="p.hay" [necesita]="p.minimo || 1" (cerrar)="dondeHay.set(null)" (traido)="traido(p, $event)" />
 }
 
 @if (resurtir(); as r) {

@@ -64,10 +64,13 @@ class VentaController extends Controller
     /** Catálogo con la existencia de la sucursal actual, para buscar sin volver a preguntar al servidor. */
     public function catalogo()
     {
+        $enOtras = \App\Support\Inventario::enOtras();
         $productos = Producto::with('existencia')->orderBy('nombre')->get()->map(fn ($p) => [
             'id' => $p->id, 'nombre' => $p->nombre, 'codigo' => $p->codigo, 'categoria' => $p->categoria,
             'precio' => $p->precioPara(Venta::CLIENTE), 'precio_locatario' => $p->precioPara(Venta::LOCATARIO),
             'existencia' => $p->existencia->cantidad ?? 0,
+            // piezas en otras sucursales y almacenes: si aquí no hay, se puede ver dónde y traerlas
+            'en_otras' => $enOtras[$p->id] ?? 0,
         ]);
 
         return response()->json(['productos' => $productos,
