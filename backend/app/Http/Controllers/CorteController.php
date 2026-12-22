@@ -99,6 +99,8 @@ class CorteController extends Controller
             return response()->json(['message' => $resultado], 422);
         }
 
+        $this->anotarCorte($resultado, 'Guardó el corte');
+
         return response()->json(['message' => "Corte del turno {$resultado->turno} guardado.", 'corte' => $resultado]);
     }
 
@@ -179,7 +181,19 @@ class CorteController extends Controller
                 .($abierta->user ? ' ('.$abierta->user->name.')' : '').'.'], 422);
         }
 
+        \App\Models\Bitacora::registrar('caja', 'Abrió la caja con '.dinero((float) $d['fondo']).' de fondo.', ['fondo' => (float) $d['fondo']]);
+
         return response()->json(['message' => 'Caja abierta con '.dinero($d['fondo']).' de fondo.', 'apertura' => $abierta->load('user:id,name')]);
+    }
+
+    /** En la bitácora: lo que se contó contra lo que debía haber. */
+    private function anotarCorte(Corte $c, string $que): void
+    {
+        $dif = (float) $c->diferencia;
+        \App\Models\Bitacora::registrar('caja', "{$que} del turno {$c->turno} ({$c->fecha->format('d/m/Y')}): contó ".dinero((float) $c->contado)
+            .', esperado '.dinero((float) $c->esperado).($dif != 0 ? ', '.($dif < 0 ? 'faltante ' : 'sobrante ').dinero(abs($dif)) : '')
+            .((float) $c->retiro > 0 ? ', retiro '.dinero((float) $c->retiro) : '').'.',
+            ['corte_id' => $c->id, 'contado' => (float) $c->contado, 'esperado' => (float) $c->esperado, 'diferencia' => $dif]);
     }
 
     /** Cerrar la caja: se cuenta el efectivo y se guarda el corte del turno, con el fondo con que se abrió. */
@@ -212,6 +226,8 @@ class CorteController extends Controller
         if (is_string($resultado)) {
             return response()->json(['message' => $resultado], 422);
         }
+
+        $this->anotarCorte($resultado, 'Cerró la caja con el corte');
 
         return response()->json([
             'message' => "Caja cerrada: corte del turno {$resultado->turno} guardado.",

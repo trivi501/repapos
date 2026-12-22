@@ -65,6 +65,8 @@ class ClienteController extends Controller
 
     public function destroy(Cliente $cliente)
     {
+        \App\Models\Bitacora::registrar('borrado', "Borró al cliente {$cliente->nombre} {$cliente->apellido}"
+            .($cliente->telefono ? " (tel. {$cliente->telefono})" : '').'.', ['cliente_id' => $cliente->id]);
         $cliente->delete();
 
         return response()->json(null, 204);

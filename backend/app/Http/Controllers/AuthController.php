@@ -20,12 +20,16 @@ class AuthController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            if ($user) {
+                \App\Models\Bitacora::registrar('sesion', "Intento de entrada de {$user->name} con contraseña incorrecta.", [], $user);
+            }
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales proporcionadas son incorrectas.'],
             ]);
         }
 
         $token = $user->createToken(self::nombreToken($request))->plainTextToken;
+        \App\Models\Bitacora::registrar('sesion', "{$user->name} entró al sistema (".self::nombreToken($request).').', [], $user);
 
         return response()->json([
             'token' => $token,

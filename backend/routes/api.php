@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\TallerController;
 use App\Http\Controllers\AbonoLocatarioController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutocontestadorController;
+use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\ConsultaController;
@@ -273,6 +274,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('permission:roles.eliminar');
         Route::get('permisos', [PermissionController::class, 'index'])->middleware('permission:roles.ver');
 
+        Route::get('bitacora', [BitacoraController::class, 'index'])->middleware('permission:bitacora.ver');
         Route::get('respaldo', fn (Request $r) => response()->download(Respaldo::crear($r->user()->taller_id))->deleteFileAfterSend())
             ->middleware('permission:respaldo.descargar');
     });

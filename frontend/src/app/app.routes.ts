@@ -159,6 +159,7 @@ export const routes: Routes = [
           { path: 'locatarios', ...conPermiso('configuracion.ver'), loadComponent: () => import('./features/configuracion/whatsapp-locatarios').then((m) => m.WhatsAppLocatarios) },
           { path: 'usuarios', ...conPermiso('usuarios.ver'), loadComponent: () => import('./features/usuarios/usuarios').then((m) => m.Usuarios) },
           { path: 'sucursales', ...conPermiso('sucursales.ver'), loadComponent: () => import('./features/sucursales/sucursales').then((m) => m.Sucursales) },
+          { path: 'bitacora', ...conPermiso('bitacora.ver'), loadComponent: () => import('./features/bitacora/bitacora').then((m) => m.Bitacora) },
           { path: 'roles', ...conPermiso('roles.crear'), loadComponent: () => import('./features/roles/roles').then((m) => m.Roles) },
           { path: 'inicio', loadComponent: () => import('./features/ajustes/pantalla-inicio').then((m) => m.PantallaInicio) },
           { path: 'suscripcion', loadComponent: () => import('./features/suscripcion/suscripcion').then((m) => m.Suscripcion) },

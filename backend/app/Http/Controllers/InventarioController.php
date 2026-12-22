@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\Movimiento;
 use App\Models\Producto;
 use App\Models\Sucursal;
@@ -123,13 +124,44 @@ class InventarioController extends Controller
             // lo que se vendió antes de saber el costo ya puede calcular su ganancia
             VentaDetalle::where('producto_id', $inventario->id)->where('costo', 0)->update(['costo' => $campos['costo']]);
         }
+        $antes = $inventario->only(['precio', 'precio_locatario', 'costo']);
         $inventario->update($campos);
+        $this->anotarPrecios($inventario, $antes);
 
         return response()->json(['message' => 'Producto actualizado.', 'producto' => $this->formato($inventario)]);
     }
 
+    /**
+     * Cambios de precio o costo a la bitácora. El costo va aparte y sin cifras en el texto:
+     * las cifras quedan en los datos y solo se muestran a quien ve costos.
+     */
+    private function anotarPrecios(Producto $p, array $antes): void
+    {
+        $texto = fn ($v) => $v === null ? 'sin precio' : dinero((float) $v);
+        $cambios = [];
+        foreach (['precio' => 'precio', 'precio_locatario' => 'precio de locatario'] as $campo => $nombre) {
+            if ((string) $antes[$campo] !== (string) $p->{$campo}) {
+                $cambios[] = "{$nombre} {$texto($antes[$campo])} → {$texto($p->{$campo})}";
+            }
+        }
+        if ($cambios) {
+            Bitacora::registrar('precio', "Cambió el {$this->unir($cambios)} de {$p->nombre}.", ['producto_id' => $p->id]);
+        }
+        if ((float) $antes['costo'] !== (float) $p->costo) {
+            Bitacora::registrar('precio', "Cambió el costo de {$p->nombre}.",
+                ['producto_id' => $p->id, 'costo_antes' => (float) $antes['costo'], 'costo_despues' => (float) $p->costo]);
+        }
+    }
+
+    private function unir(array $partes): string
+    {
+        return count($partes) > 1 ? implode(', ', array_slice($partes, 0, -1)).' y el '.end($partes) : $partes[0];
+    }
+
     public function destroy(Producto $inventario)
     {
+        Bitacora::registrar('borrado', "Borró el producto {$inventario->nombre}".($inventario->codigo ? " ({$inventario->codigo})" : '')
+            .' del catálogo, con sus existencias en todas las sucursales.', ['producto_id' => $inventario->id]);
         $inventario->delete();
 
         return response()->json(null, 204);

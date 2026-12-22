@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AperturaCaja;
+use App\Models\Bitacora;
 use App\Models\Credito;
 use App\Models\Existencia;
 use App\Models\Locatario;
@@ -321,6 +322,10 @@ class Inventario
                 $venta->estatus = Venta::PAGADA;
             }
             $venta->save();
+            Bitacora::registrar('devolucion', "Devolución en la venta {$venta->folio} por ".dinero($valor)
+                .($reembolso > 0 ? ' (se regresó '.dinero($reembolso).($alSaldo ? ' a su saldo a favor' : ' en efectivo').')' : '')
+                .(trim($nota) !== '' ? ': '.trim($nota) : '.'), ['venta_id' => $venta->id, 'valor' => $valor, 'reembolso' => $reembolso]);
+
             return ['valor' => $valor, 'reembolso' => $reembolso, 'destino' => $reembolso > 0 ? ($alSaldo ? 'saldo_favor' : 'efectivo') : 'ninguno'];
         });
     }
@@ -358,6 +363,8 @@ class Inventario
                 static::movimientoCaja($venta, -(float) $venta->pagado, 'Cancelación de venta', $venta->metodo);
             }
             $venta->update(['estatus' => Venta::CANCELADA, 'cancelada_at' => now()]);
+            Bitacora::registrar('venta_cancelada', "Canceló la venta {$venta->folio} de ".dinero((float) $venta->total)
+                .($venta->cliente_nombre ? " ({$venta->cliente_nombre})" : '').'.', ['venta_id' => $venta->id, 'total' => (float) $venta->total]);
         });
     }
 
@@ -365,9 +372,17 @@ class Inventario
     public static function ajuste(Producto $p, int $contado, string $nota = ''): ?Movimiento
     {
         return DB::transaction(function () use ($p, $contado, $nota) {
-            $dif = $contado - static::existencia($p, Sucursal::actualId())->cantidad;
-            return $dif === 0 ? null : static::registrar($p, Sucursal::actualId(), Movimiento::AJUSTE, $dif,
-                ['nota' => $nota ?: 'Conteo físico']);
+            $antes = static::existencia($p, Sucursal::actualId())->cantidad;
+            $dif = $contado - $antes;
+            if ($dif === 0) {
+                return null;
+            }
+            if ($nota !== 'Existencia inicial') {
+                Bitacora::registrar('ajuste', "Ajustó {$p->nombre} de {$antes} a {$contado} pieza(s)".($nota ? ": {$nota}" : '.'),
+                    ['producto_id' => $p->id, 'antes' => $antes, 'despues' => $contado]);
+            }
+
+            return static::registrar($p, Sucursal::actualId(), Movimiento::AJUSTE, $dif, ['nota' => $nota ?: 'Conteo físico']);
         });
     }
 
@@ -412,6 +427,8 @@ class Inventario
             }
             static::registrar($p, $origen->id, Movimiento::TRASPASO, -$piezas, ['nota' => trim("A {$destino->nombre}. $nota")]);
             static::registrar($p, $destino->id, Movimiento::TRASPASO, $piezas, ['nota' => trim("De {$origen->nombre}. $nota")]);
+            Bitacora::registrar('traspaso', "Traspasó {$piezas} x {$p->nombre} de {$origen->nombre} a {$destino->nombre}.",
+                ['producto_id' => $p->id, 'piezas' => $piezas, 'origen' => $origen->id, 'destino' => $destino->id]);
         });
     }
 

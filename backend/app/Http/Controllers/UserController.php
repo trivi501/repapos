@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -78,6 +79,8 @@ class UserController extends Controller
 
         $usuario->syncRoles($datos['roles'] ?? []);
         $this->asignarGraficas($request, $usuario, $datos['panel'] ?? null);
+        Bitacora::registrar('usuarios', "Creó el usuario {$usuario->name} ({$usuario->email}) con rol "
+            .($usuario->getRoleNames()->implode(', ') ?: 'ninguno').'.', ['usuario_id' => $usuario->id]);
 
         return response()->json($usuario->load('roles:id,name'), 201);
     }
@@ -103,10 +106,12 @@ class UserController extends Controller
             return response()->json(['message' => 'No puedes quitarte a ti mismo el permiso de administrador.'], 422);
         }
 
+        $rolesAntes = $user->getRoleNames()->sort()->values()->all();
         $user->fill(['name' => $datos['name'], 'email' => $datos['email'], 'sucursal_id' => $datos['sucursal_id'] ?? null]);
         if (! empty($datos['password'])) {
             $user->password = $datos['password'];
         }
+        $cambios = array_keys($user->getDirty());
         $user->save();
 
         // el rol Superadmin de un usuario no se puede perder desde este formulario
@@ -115,6 +120,18 @@ class UserController extends Controller
         }
         $user->syncRoles($roles);
         $this->asignarGraficas($request, $user, $datos['panel'] ?? null);
+
+        $rolesAhora = $user->load('roles')->getRoleNames()->sort()->values()->all();
+        $que = array_values(array_filter([
+            in_array('name', $cambios, true) ? 'el nombre' : null,
+            in_array('email', $cambios, true) ? 'el correo' : null,
+            in_array('password', $cambios, true) ? 'la contraseña' : null,
+            in_array('sucursal_id', $cambios, true) ? 'la sucursal' : null,
+            $rolesAntes !== $rolesAhora ? 'el rol ('.(implode(', ', $rolesAntes) ?: 'ninguno').' → '.(implode(', ', $rolesAhora) ?: 'ninguno').')' : null,
+        ]));
+        if ($que) {
+            Bitacora::registrar('usuarios', "Cambió a {$user->name}: ".implode(', ', $que).'.', ['usuario_id' => $user->id]);
+        }
 
         return response()->json($user->load('roles:id,name'));
     }
@@ -127,6 +144,7 @@ class UserController extends Controller
             return response()->json(['message' => 'No puedes eliminar tu propio usuario.'], 422);
         }
 
+        Bitacora::registrar('usuarios', "Eliminó el usuario {$user->name} ({$user->email}).", ['usuario_id' => $user->id]);
         $user->delete();
 
         return response()->json(null, 204);

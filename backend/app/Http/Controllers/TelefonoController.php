@@ -239,6 +239,11 @@ class TelefonoController extends Controller
     public function destroy(Request $r, Telefono $telefono)
     {
         DB::transaction(function () use ($r, $telefono) {
+            $cobrado = (float) $telefono->pagos()->sum('monto');
+            \App\Models\Bitacora::registrar('borrado', "Borró el teléfono {$telefono->modelo}".($telefono->imei ? " (IMEI {$telefono->imei})" : '')
+                .' de '.($telefono->locatario?->nombre ?? 'un locatario')
+                .($cobrado > 0 ? ($r->input('cobros') === 'quitar' ? ' y quitó sus cobros ('.dinero($cobrado).')' : '') : '').'.',
+                ['telefono_id' => $telefono->id, 'cobrado' => $cobrado]);
             if ($r->input('cobros') === 'quitar') {
                 $telefono->pagos()->delete(); // fue un error de captura
             }

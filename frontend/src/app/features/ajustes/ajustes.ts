@@ -31,6 +31,7 @@ export const GRUPOS_AJUSTES: Grupo[] = [
     etiqueta: 'Usuarios', icono: 'users', pestanas: [
       { ruta: 'usuarios', etiqueta: 'Usuarios', permisos: ['usuarios.ver'] },
       { ruta: 'roles', etiqueta: 'Roles y permisos', permisos: ['roles.crear'] },
+      { ruta: 'bitacora', etiqueta: 'Bitácora', permisos: ['bitacora.ver'] },
     ],
   },
   {

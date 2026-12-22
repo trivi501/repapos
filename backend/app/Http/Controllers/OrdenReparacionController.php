@@ -538,6 +538,10 @@ class OrdenReparacionController extends Controller
     public function destroy(Request $request, OrdenReparacion $orden)
     {
         DB::transaction(function () use ($request, $orden) {
+            $cobrado = (float) $orden->pagos()->sum('monto');
+            \App\Models\Bitacora::registrar('borrado', "Borró la orden de reparación N° {$orden->folio}"
+                .($cobrado > 0 ? ($request->input('cobros') === 'quitar' ? ' y quitó sus cobros ('.dinero($cobrado).')' : ' (sus cobros de '.dinero($cobrado).' se quedan en caja)') : '').'.',
+                ['orden_id' => $orden->id, 'cobrado' => $cobrado]);
             if ($request->input('cobros') === 'quitar') {
                 $orden->pagos()->delete(); // fue un error de captura
             }

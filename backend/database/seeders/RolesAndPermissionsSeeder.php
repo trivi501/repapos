@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -24,7 +25,18 @@ class RolesAndPermissionsSeeder extends Seeder
         'respaldo.descargar',
         'talleres.administrar',
         'panel.ingresos', 'panel.ventas', 'panel.reparaciones', 'panel.telefonos', 'panel.cobranza', 'panel.usuarios',
+        'bitacora.ver',         // quién hizo qué (cancelaciones, caja, ajustes, borrados, usuarios...)
     ];
+
+    /**
+     * Gerente: opera todo el taller (ventas, cancelaciones, caja, inventario, sucursales, panel, bitácora),
+     * pero no maneja usuarios ni roles, no descarga respaldos, no cambia los datos del taller ni ve costos y ganancias.
+     */
+    public static function permisosGerente(Collection $todos): Collection
+    {
+        return $todos->reject(fn ($p) => str_starts_with($p, 'usuarios.') || str_starts_with($p, 'roles.'))
+            ->diff(['talleres.administrar', 'respaldo.descargar', 'taller.editar', 'ordenes.ver_costos'])->values();
+    }
 
     /**
      * Run the database seeds.
@@ -55,11 +67,13 @@ class RolesAndPermissionsSeeder extends Seeder
             $todos->diff(['talleres.administrar', 'roles.crear', 'roles.editar', 'roles.eliminar'])
         );
 
+        Role::firstOrCreate(['name' => 'Gerente', 'guard_name' => 'web'])->syncPermissions(self::permisosGerente($todos));
+
         // empleado de RepaPOS: opera todo, menos lo que allá era solo del administrador
         Role::firstOrCreate(['name' => 'Empleado', 'guard_name' => 'web'])->syncPermissions(
             // las gráficas del panel se eligen usuario por usuario (solo los administradores las tienen por rol)
             $todos->reject(fn ($p) => str_starts_with($p, 'usuarios.') || str_starts_with($p, 'roles.') || str_starts_with($p, 'sucursales.') || str_starts_with($p, 'panel.'))
-                ->diff(['ventas.cancelar', 'taller.editar', 'respaldo.descargar', 'talleres.administrar', 'ordenes.ver_costos'])
+                ->diff(['ventas.cancelar', 'taller.editar', 'respaldo.descargar', 'talleres.administrar', 'ordenes.ver_costos', 'bitacora.ver'])
         );
 
         Role::firstOrCreate(['name' => 'Recepcionista', 'guard_name' => 'web'])->syncPermissions([

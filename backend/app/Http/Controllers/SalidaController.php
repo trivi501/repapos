@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\Salida;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -47,19 +48,27 @@ class SalidaController extends Controller
     public function store(Request $r)
     {
         $s = Salida::create($this->campos($this->validar($r)) + ['user_id' => auth()->id()]);
+        Bitacora::registrar('salida', "Registró una salida de dinero: {$s->concepto} ".dinero((float) $s->monto).'.', ['salida_id' => $s->id]);
 
         return response()->json(['message' => "Salida guardada: {$s->concepto} ".dinero($s->monto), 'salida' => $s], 201);
     }
 
     public function update(Request $r, Salida $salida)
     {
+        $antes = "{$salida->concepto} ".dinero((float) $salida->monto);
         $salida->update($this->campos($this->validar($r)));
+        $ahora = "{$salida->concepto} ".dinero((float) $salida->monto);
+        if ($antes !== $ahora) {
+            Bitacora::registrar('salida', "Cambió una salida de dinero: {$antes} → {$ahora}.", ['salida_id' => $salida->id]);
+        }
 
         return response()->json(['message' => 'Cambios guardados.', 'salida' => $salida]);
     }
 
     public function destroy(Salida $salida)
     {
+        Bitacora::registrar('salida', "Borró la salida de dinero {$salida->concepto} ".dinero((float) $salida->monto)
+            .' del '.$salida->fecha?->format('d/m/Y').'.', ['salida_id' => $salida->id]);
         $salida->delete(); // si era una devolución de saldo a favor, el crédito queda sin salida ligada
 
         return response()->json(null, 204);
