@@ -557,6 +557,7 @@ final class Copia extends SQLiteOpenHelper {
 
     /** Tira la copia de los datos. Los cambios sin subir y sus fotos se quedan. */
     synchronized void borrarCopia() {
+        Modelos.olvidar();
         SQLiteDatabase d = getWritableDatabase();
         d.execSQL("DELETE FROM registros");
         d.execSQL("DELETE FROM originales");

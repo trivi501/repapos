@@ -140,6 +140,12 @@ Si `firma/firma.properties` no existe, el script firma con la llave de **depurac
   `PPorSubir` (pantalla). En el servidor: `OperacionUnica`, `SinConexion` y `CopiaLocalController`.
 - **Necesita el servidor actualizado con su migración** (`2026_12_23_000001_trabajo_sin_conexion`) antes de repartir la APK.
 
+## Marcas y modelos ya ingresados (desde la 2.6)
+
+Al escribir la marca o el modelo (reparación, equipo o teléfono de locatario) salen los que ya se han recibido, con cuántas
+veces. Se busca en marca y modelo a la vez, y al elegir se llenan los dos. `Historial` junta las variantes («Moto G54», «MOTO
+G 54») y `Modelos` lo saca de la copia de la tablet, así que también funciona sin internet y no pide nada nuevo al servidor.
+
 ## Volver a compilar
 
 ### Opción 1: el script, sin Gradle y sin internet (✅ la que se usó)
@@ -150,7 +156,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.5 (código 7)**.
+   **2.6 (código 8)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -243,5 +249,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.4 a la 2.5), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.5 a la 2.6), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

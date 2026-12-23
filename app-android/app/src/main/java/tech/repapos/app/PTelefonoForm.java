@@ -33,8 +33,8 @@ class PTelefonoForm extends Pantalla {
     private final String locatarioInicial;
     private JSONArray locatarios = new JSONArray();
     private String prioridad = "MEDIA", resultado = "EN TALLER", fecha;
-    private AutoCompleteTextView locatario;
-    private EditText whatsapp, modelo, serie, imei, pin, trabajo, notas, total, costo, pagado, motivo;
+    private AutoCompleteTextView locatario, modelo;
+    private EditText whatsapp, serie, imei, pin, trabajo, notas, total, costo, pagado, motivo;
     private LinearLayout prioridades, resultados, cajaMotivo;
     private TextView bFecha;
     private CheckBox entregado;
@@ -98,7 +98,8 @@ class PTelefonoForm extends Pantalla {
         bFecha = Ui.boton(app, "", Ui.SECUNDARIO, v -> elegirFecha());
         c.addView(Ui.etiquetado(app, "Recibido", bFecha));
 
-        modelo = Ui.campo(app, "Ej. Moto G54", texto);
+        modelo = Ui.campoSugerido(app, "Ej. Moto G54", texto);
+        Modelos.sugerir(modelo);
         c.addView(Ui.etiquetado(app, "Modelo *", modelo));
         trabajo = Ui.campo(app, "Ej. Cambio de centro de carga", texto);
         c.addView(Ui.etiquetado(app, "Trabajo", trabajo));

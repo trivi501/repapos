@@ -11,6 +11,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -164,7 +165,15 @@ final class Ui {
     }
 
     static EditText campo(Context c, String pista, int tipo) {
-        EditText e = new EditText(c);
+        return vestir(c, new EditText(c), pista, tipo);
+    }
+
+    /** Igual que campo, pero puede ofrecer sugerencias. */
+    static AutoCompleteTextView campoSugerido(Context c, String pista, int tipo) {
+        return vestir(c, new AutoCompleteTextView(c), pista, tipo);
+    }
+
+    private static <T extends EditText> T vestir(Context c, T e, String pista, int tipo) {
         e.setHint(pista);
         e.setInputType(tipo);
         e.setTextColor(TEXTO);

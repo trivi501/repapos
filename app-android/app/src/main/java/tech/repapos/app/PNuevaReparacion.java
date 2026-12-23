@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -98,7 +99,8 @@ class PNuevaReparacion extends Pantalla {
     private LinearLayout seccionCliente, seccionEquipo, filaFotos, filaFallas, seccionRevision, seccionOtros, seccionExtras;
     private View tituloExtras, tituloFotos, tarjetaFotos, tituloNotas, tarjetaNotas, tituloBloqueo, tarjetaBloqueo;
     private EditText cNombre, cApellido, cTel, cTel2, cCorreo;
-    private EditText eMarca, eModelo, eImei, eColor, eAccesorios;
+    private AutoCompleteTextView eMarca, eModelo;
+    private EditText eImei, eColor, eAccesorios;
     private EditText falla, observaciones, costo, bValor, bPin, notasCliente, notas;
     private EditText cRefaccion, cManoObra, cManoExterna, cExternaDetalle;
     private CheckBox verEnLinea;
@@ -164,8 +166,9 @@ class PNuevaReparacion extends Pantalla {
         c.addView(Ui.titulo(app, "Equipo"));
         seccionEquipo = Ui.tarjeta(app);
         c.addView(seccionEquipo);
-        eMarca = Ui.campo(app, "Samsung, Apple, Motorola…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        eModelo = Ui.campo(app, "A54, iPhone 13, G84…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eMarca = Ui.campoSugerido(app, "Samsung, Apple, Motorola…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eModelo = Ui.campoSugerido(app, "A54, iPhone 13, G84…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        Modelos.sugerir(eMarca, eModelo);
         eImei = Ui.campo(app, "", InputType.TYPE_CLASS_TEXT);
         eColor = Ui.campo(app, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         eAccesorios = Ui.campo(app, "Funda, chip, memoria…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -895,7 +898,8 @@ class PNuevaReparacion extends Pantalla {
 
     private static class Otro {
         LinearLayout vista;
-        EditText marca, modelo, imei, falla, costo, valor;
+        AutoCompleteTextView marca, modelo;
+        EditText imei, falla, costo, valor;
         String bloqueo = "ninguno";
     }
 
@@ -918,8 +922,9 @@ class PNuevaReparacion extends Pantalla {
         });
         cab.addView(quitar);
         o.vista.addView(cab);
-        o.marca = Ui.campo(app, "Marca", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        o.modelo = Ui.campo(app, "Modelo", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        o.marca = Ui.campoSugerido(app, "Marca", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        o.modelo = Ui.campoSugerido(app, "Modelo", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        Modelos.sugerir(o.marca, o.modelo);
         o.vista.addView(Ui.filaBotones(app, Ui.etiquetado(app, "Marca *", o.marca), Ui.etiquetado(app, "Modelo *", o.modelo)));
         o.imei = Ui.campo(app, "Opcional", InputType.TYPE_CLASS_TEXT);
         o.vista.addView(Ui.etiquetado(app, "IMEI / serie", o.imei));

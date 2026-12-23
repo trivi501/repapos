@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -22,7 +23,8 @@ class PEquipoForm extends Pantalla {
     private String tipo = "celular";
     private LinearLayout tipos;
     private TextView bCliente;
-    private EditText marca, modelo, imei, color, accesorios, desbloqueo, condicion;
+    private AutoCompleteTextView marca, modelo;
+    private EditText imei, color, accesorios, desbloqueo, condicion;
 
     PEquipoForm(JSONObject equipo, JSONObject cliente) {
         this.equipo = equipo;
@@ -77,8 +79,9 @@ class PEquipoForm extends Pantalla {
         }
         c.addView(Ui.etiquetado(app, "Tipo", tipos));
 
-        marca = Ui.campo(app, "Samsung, Motorola…", texto);
-        modelo = Ui.campo(app, "A54, G84…", texto);
+        marca = Ui.campoSugerido(app, "Samsung, Motorola…", texto);
+        modelo = Ui.campoSugerido(app, "A54, G84…", texto);
+        Modelos.sugerir(marca, modelo);
         LinearLayout f = Ui.horizontal(app);
         f.addView(Ui.etiquetado(app, "Marca *", marca), Ui.lp(app, 0, Ui.WC, 1, 0));
         View sep = new View(app);
