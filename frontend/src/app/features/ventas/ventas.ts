@@ -26,6 +26,7 @@ export interface DetalleVenta {
 export interface Venta {
   id: number;
   folio: number;
+  folio_provisional?: string | null;
   tipo: string;
   estatus: string;
   metodo: string;

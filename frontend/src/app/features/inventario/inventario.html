@@ -96,7 +96,7 @@
               }
               <td>
                 <div class="existencia" [class]="nivel(p)">
-                  <span><strong>{{ p.hay }}</strong> {{ nivel(p) === 'agotado' ? 'Agotado' : nivel(p) === 'bajo' ? 'Por agotarse' : '' }}</span>
+                  <span><strong>{{ p.hay }}</strong> {{ p.hay < 0 ? 'En negativo: revisa' : nivel(p) === 'agotado' ? 'Agotado' : nivel(p) === 'bajo' ? 'Por agotarse' : '' }}</span>
                   @if (lleno(p); as ancho) {
                     <span class="nivel" aria-hidden="true"><i [style.width.%]="ancho"></i></span>
                   }

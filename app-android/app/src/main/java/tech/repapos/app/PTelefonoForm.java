@@ -45,6 +45,11 @@ class PTelefonoForm extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return t != null;
+    }
+
+    @Override
     String titulo() {
         return t == null ? "Nuevo teléfono" : "Editar #" + t.optInt("id");
     }

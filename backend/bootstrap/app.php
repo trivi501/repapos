@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
+            'operacion' => \App\Http\Middleware\OperacionUnica::class,
             'role' => RoleMiddleware::class,
             'permission' => \App\Http\Middleware\PermisoConModulos::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

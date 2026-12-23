@@ -11,8 +11,10 @@ use App\Models\VentaDetalle;
 use App\Support\Documentos;
 use App\Support\Inventario;
 use App\Support\OtrosLocales;
+use App\Support\SinConexion;
 use App\Support\WhatsApp;
 use Carbon\Carbon;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -159,6 +161,8 @@ class VentaController extends Controller
                 isset($d['recibido']) && $d['recibido'] !== '' ? (float) $d['recibido'] : null,
                 $d['cliente_nombre'] ?? '', $d['cliente_telefono'] ?? '', $locatario,
                 collect($d['pagos'] ?? [])->groupBy('metodo')->map(fn ($g) => $g->sum('monto'))->all());
+        } catch (HttpResponseException $e) {
+            throw $e;
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -167,13 +171,18 @@ class VentaController extends Controller
             ? "Venta {$venta->folio} a crédito a {$venta->cliente_nombre}: debe ".dinero($venta->saldo).'.'
             : "Venta {$venta->folio} cobrada: ".dinero($venta->total).($venta->cambio > 0 ? '. Cambio: '.dinero($venta->cambio) : '').'.';
 
-        return response()->json(['message' => $mensaje, 'venta' => ['id' => $venta->id]], 201);
+        return response()->json(['message' => $mensaje, 'venta' => ['id' => $venta->id, 'folio' => $venta->folio]] + SinConexion::avisos(), 201);
     }
 
-    public function show(Request $r, Venta $venta)
+    public function show(Venta $venta)
     {
-        $venta->load('detalles', 'user', 'pagos');
-        $verCostos = $r->user()->can('ordenes.ver_costos');
+        return response()->json($this->ficha($venta->load('detalles', 'user', 'pagos')));
+    }
+
+    /** La venta con todo lo de su ficha (ya con detalles, usuario y pagos cargados). */
+    public function ficha(Venta $venta): array
+    {
+        $verCostos = (bool) auth()->user()?->can('ordenes.ver_costos');
         $venta->detalles->each(function (VentaDetalle $d) use ($venta, $verCostos) {
             $d->setRelation('venta', $venta->withoutRelations());
             $d->makeVisible(['local_origen', ...($verCostos ? ['costo'] : [])])->makeHidden('venta');
@@ -182,10 +191,10 @@ class VentaController extends Controller
             }
         });
 
-        return response()->json($this->formato($venta) + ($verCostos ? ['ganancia' => $venta->ganancia] : []) + [
+        return $this->formato($venta) + ($verCostos ? ['ganancia' => $venta->ganancia] : []) + [
             'whatsapp' => WhatsApp::enlaceTicketVenta($venta),
             'pdf_publico' => route('venta.pdf', $venta->token),
-        ]);
+        ];
     }
 
     /** Datos del ticket para impresora de 58/80 mm o carta. */
@@ -218,13 +227,15 @@ class VentaController extends Controller
         $d = $r->validate(['monto' => ['required', 'numeric', 'gt:0'], 'metodo' => ['required', Rule::in(Venta::METODOS)]]);
         try {
             Inventario::abonarVenta($venta, (float) $d['monto'], $d['metodo']);
+        } catch (HttpResponseException $e) {
+            throw $e;
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
         $venta->refresh();
 
         return response()->json(['message' => 'Abono de '.dinero($d['monto']).' a la venta '.$venta->folio.'. '
-            .($venta->saldo > 0 ? 'Resta '.dinero($venta->saldo).'.' : 'Quedó pagada.')]);
+            .($venta->saldo > 0 ? 'Resta '.dinero($venta->saldo).'.' : 'Quedó pagada.')] + SinConexion::avisos());
     }
 
     public function devolver(Request $r, Venta $venta)

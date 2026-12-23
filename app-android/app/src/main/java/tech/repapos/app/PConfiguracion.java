@@ -26,6 +26,11 @@ class PConfiguracion extends Pantalla {
     private boolean edita;
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return "Mensajes y datos";
     }

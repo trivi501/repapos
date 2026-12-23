@@ -21,7 +21,7 @@ class PTelefono extends Pantalla {
 
     @Override
     String titulo() {
-        return "Teléfono #" + id;
+        return t != null && t.optLong("id") < 0 ? "Teléfono " + Ui.s(t, "folio_provisional") : "Teléfono #" + (t == null || id > 0 ? id : t.optLong("id"));
     }
 
     @Override
@@ -110,12 +110,15 @@ class PTelefono extends Pantalla {
         // datos
         cuerpo.addView(Ui.titulo(app, "Datos"));
         LinearLayout d = Ui.tarjeta(app);
+        String prov = Ui.s(x, "folio_provisional");
+        if (!prov.isEmpty()) Ui.dato(app, d, "Folio sin conexión", prov);
+        if (x.optBoolean("sin_subir")) Ui.dato(app, d, "Estado", "Guardado en la tablet, por subir");
         Ui.dato(app, d, "Recibido", Ui.dia(Ui.s(x, "fecha_recibido")));
         Ui.dato(app, d, "Prioridad", Ui.s(x, "prioridad"));
         Ui.dato(app, d, "Trabajo", Ui.s(x, "trabajo"));
         Ui.dato(app, d, "Serie", Ui.s(x, "serie"));
         Ui.dato(app, d, "IMEI", Ui.s(x, "imei"));
-        Ui.dato(app, d, "PIN / patrón", Ui.s(x, "pin"));
+        Ui.dato(app, d, "PIN / patrón", Sincro.fuera() ? "Solo se ve con internet" : Ui.s(x, "pin"));
         Ui.dato(app, d, "Notas", Ui.s(x, "notas"));
         if (entregado) Ui.dato(app, d, "Entregado el", Ui.fecha(Ui.s(x, "fecha_entrega")));
         if (x.has("costo")) {

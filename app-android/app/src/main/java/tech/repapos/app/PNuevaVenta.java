@@ -454,7 +454,7 @@ class PNuevaVenta extends Pantalla {
     private String problema() {
         if (carrito.isEmpty()) return "Agrega al menos un producto.";
         for (Linea l : carrito) {
-            if (l.cantidad > l.producto.optInt("existencia")) return "No alcanza la existencia de " + Ui.s(l.producto, "nombre") + ".";
+            if (!Sincro.fuera() && l.cantidad > l.producto.optInt("existencia")) return "No alcanza la existencia de " + Ui.s(l.producto, "nombre") + ".";
         }
         double r = Dialogos.numero(recibido);
         if ("EFECTIVO".equals(metodo) && !Double.isNaN(r) && r > 0 && r < total()) return "El efectivo recibido no alcanza para el total.";
@@ -467,6 +467,21 @@ class PNuevaVenta extends Pantalla {
     }
 
     private void cobrar() {
+        // sin internet la existencia es la de la última copia: se puede vender y queda marcada para revisar
+        StringBuilder faltan = new StringBuilder();
+        for (Linea l : carrito) {
+            int hay = l.producto.optInt("existencia");
+            if (l.cantidad > hay) faltan.append("\n• ").append(Ui.s(l.producto, "nombre")).append(": vendes ").append(l.cantidad).append(", había ").append(hay);
+        }
+        if (Sincro.fuera() && faltan.length() > 0 && problema() == null) {
+            app.confirmar("Revisa la existencia", "Según la última actualización no alcanza:" + faltan
+                    + "\n\nSi tienes la pieza en la mano puedes venderla. El inventario quedará en negativo para revisarlo.", "Vender", this::cobrarYa);
+            return;
+        }
+        cobrarYa();
+    }
+
+    private void cobrarYa() {
         if (guardando) return;
         app.ocultarTeclado();
         String falta = problema();

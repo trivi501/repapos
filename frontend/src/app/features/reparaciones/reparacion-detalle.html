@@ -1,6 +1,6 @@
 @if (o(); as x) {
   <div class="encabezado">
-    <h1>Orden N° {{ x.folio }} <app-estatus [valor]="x.estado_texto" /> @if (x.entregado) { <app-estatus valor="ENTREGADO" /> }</h1>
+    <h1>Orden N° {{ x.folio }} @if (x.folio_provisional) { <small class="tenue" title="Se capturó en la app sin internet con este folio">{{ x.folio_provisional }}</small> } <app-estatus [valor]="x.estado_texto" /> @if (x.entregado) { <app-estatus valor="ENTREGADO" /> }</h1>
     <div class="acciones-fila">
       <a class="btn btn-secondary" [routerLink]="['/reparaciones', x.id, 'recibo']" target="_blank">Imprimir comprobante</a>
       <button class="btn btn-secondary" (click)="api.abrirPdf('ordenes/' + x.id + '/pdf')">PDF</button>

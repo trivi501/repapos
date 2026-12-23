@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Venta;
 use App\Support\Documentos;
 use App\Support\Personalizacion;
+use App\Support\SinConexion;
 use App\Support\WhatsApp;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -145,6 +146,7 @@ class OrdenReparacionController extends Controller
                 $texto = '%'.$request->query('q').'%';
                 $q->where(fn ($w) => $w->where('numero_orden', 'like', $texto)
                     ->orWhere('folio', ltrim($request->query('q'), '#'))
+                    ->orWhere('folio_provisional', 'like', $texto)
                     ->orWhereHas('equipo', fn ($e) => $e->where('modelo', 'like', $texto)->orWhere('marca', 'like', $texto)->orWhere('imei', 'like', $texto))
                     ->orWhereHas('cliente', fn ($c) => $c->where('nombre', 'like', $texto)->orWhere('apellido', 'like', $texto)->orWhere('telefono', 'like', $texto)));
             })
@@ -233,7 +235,7 @@ class OrdenReparacionController extends Controller
                 'equipo_id' => $equipoId,
                 'numero_orden' => $datos['numero_orden'] ?? null,
                 'estado' => OrdenReparacion::RECIBIDO,
-                'fecha_recepcion' => now(),
+                'fecha_recepcion' => SinConexion::capturado() ?? now(),
                 'prioridad' => $datos['prioridad'] ?? 'media',
                 'user_id' => $usuario->id,
             ]);
@@ -313,6 +315,20 @@ class OrdenReparacionController extends Controller
     {
         $orden->load(self::RELACIONES);
         $orden->makeVisible(['bloqueo_valor', 'bloqueo_pin']);
+
+        return $this->ficha($orden) + ['firma_imagen' => \App\Support\Firmas::imagen($orden)];
+    }
+
+    /** La orden para la copia sin internet de la app: lo mismo que la ficha, sin PIN, patrón ni la imagen de la firma. */
+    public function paraCopia(OrdenReparacion $orden): array
+    {
+        $ficha = $this->ficha($orden->makeHidden(['taller', 'sucursal']));
+
+        return $ficha + ['grupo_total' => max(1, count($ficha['grupo_ordenes']))];
+    }
+
+    private function ficha(OrdenReparacion $orden): array
+    {
         $costos = [];
         if (auth()->user()?->can('ordenes.ver_costos')) {
             $orden->makeVisible(OrdenReparacion::COSTOS_INTERNOS);
@@ -333,7 +349,6 @@ class OrdenReparacionController extends Controller
                 'whatsapp_firma' => WhatsApp::pedirFirma($orden->cliente?->telefono, (string) $orden->cliente?->nombre_completo,
                     'orden N° '.$orden->folio, $orden->taller?->nombre, \App\Support\Firmas::enlace('orden', $orden)),
             ],
-            'firma_imagen' => \App\Support\Firmas::imagen($orden),
         ];
     }
 
@@ -415,6 +430,10 @@ class OrdenReparacionController extends Controller
                 ], $this->mensajesEstado($orden->bloqueos, 'motivo'));
                 $nuevo = $d['estado'];
                 $antes = $orden->estado;
+                if (SinConexion::yaEstaba('estado', $antes, $nuevo, "Folio {$orden->folio}", fn ($e) => OrdenReparacion::ESTADOS_TEXTO[$e] ?? $e)) {
+                    $mensaje = "Folio {$orden->folio}: ya estaba {$orden->estado_texto}.";
+                    break;
+                }
                 $orden->update([
                     'estado' => $nuevo,
                     'motivo_rechazo' => in_array($nuevo, [OrdenReparacion::RECHAZADO, OrdenReparacion::NO_QUEDO], true) ? trim($d['motivo']) : null,
@@ -426,13 +445,18 @@ class OrdenReparacionController extends Controller
             case 'quitar_entrega':
                 abort_unless($usuario->can('ordenes.cambiar_estado') || $usuario->can('ordenes.editar'), 403);
                 $entregar = $request->input('accion') === 'entregar';
+                if (SinConexion::yaEstaba('entregado', $orden->entregado, $entregar, "Folio {$orden->folio}", fn ($e) => $e ? 'ENTREGADO' : 'SIN ENTREGAR')
+                    && ! $request->boolean('todo')) {
+                    $mensaje = "Folio {$orden->folio}: ".($entregar ? 'ya estaba entregado.' : 'no estaba entregado.');
+                    break;
+                }
                 // "todo": todos los teléfonos de la orden que falten; si no, solo este
                 $cuales = $request->boolean('todo') ? $orden->delGrupo() : collect([$orden]);
                 $cuales = $cuales->filter(fn (OrdenReparacion $o) => $o->entregado !== $entregar);
                 if ($cuales->isEmpty()) {
                     return response()->json(['message' => $entregar ? 'Ya estaba entregado.' : 'No estaba marcado como entregado.'], 422);
                 }
-                DB::transaction(fn () => $cuales->each(fn (OrdenReparacion $o) => $o->update(['fecha_entrega_real' => $entregar ? now() : null])));
+                DB::transaction(fn () => $cuales->each(fn (OrdenReparacion $o) => $o->update(['fecha_entrega_real' => $entregar ? (SinConexion::capturado() ?? now()) : null])));
                 $folios = $cuales->pluck('folio')->implode(', ');
                 $debe = $cuales->sum(fn (OrdenReparacion $o) => max(0, $o->saldo));
                 $mensaje = $entregar
@@ -444,6 +468,11 @@ class OrdenReparacionController extends Controller
             case 'abono':
                 abort_unless($usuario->can('ordenes.cobrar'), 403);
                 $d = $request->validate(['monto' => ['required', 'numeric', 'gt:0'], 'metodo' => ['nullable', Rule::in(Venta::METODOS)]]);
+                $debia = $request->boolean('todo') ? (float) $orden->delGrupo()->sum('saldo') : (float) $orden->saldo;
+                if (SinConexion::activa() && round((float) $d['monto'] - max(0, $debia), 2) > 0) {
+                    SinConexion::avisar("El folio {$orden->folio} recibió ".dinero($d['monto']).' sin conexión y solo debía '.dinero(max(0, $debia)).'. Hay '
+                        .dinero((float) $d['monto'] - max(0, $debia)).' de más.', ['orden_id' => $orden->id]);
+                }
                 if ($request->boolean('todo') && $orden->grupo) {
                     // un abono para toda la orden: va llenando lo que debe cada teléfono; lo que sobre, a este
                     $resta = (float) $d['monto'];
@@ -500,7 +529,7 @@ class OrdenReparacionController extends Controller
                 abort(400);
         }
 
-        return response()->json(['message' => $mensaje, 'aviso' => $aviso, 'orden' => $this->conEnlaces($orden)]);
+        return response()->json(['message' => $mensaje, 'aviso' => $aviso, 'orden' => $this->conEnlaces($orden)] + SinConexion::avisos());
     }
 
     /** Mensajes de error del estatus: dicen cuáles se permiten (liberación o reparación). */

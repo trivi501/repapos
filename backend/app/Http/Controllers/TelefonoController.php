@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Credito;
 use App\Models\Locatario;
 use App\Models\Telefono;
+use App\Support\SinConexion;
 use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -146,6 +147,12 @@ class TelefonoController extends Controller
             'tiene_whatsapp' => (bool) $l->whatsapp,
             'url' => WhatsApp::link($l->whatsapp, WhatsApp::cuenta($l, $deben, $aFavor)),
         ];
+    }
+
+    /** El teléfono para la copia sin internet de la app: lo mismo que su ficha, sin el PIN. */
+    public function paraCopia(Telefono $t): array
+    {
+        return $this->formato($t->makeHidden('taller')) + ['cobros_total' => (float) $t->pagos->sum('monto')];
     }
 
     public function show(Telefono $telefono)
@@ -292,6 +299,12 @@ class TelefonoController extends Controller
             case 'noquedo':
                 $estatus = $accion === 'listo' ? Telefono::LISTO : Telefono::NO_QUEDO;
                 $antes = $t->resultado;
+                // hecho sin conexión: el botón se presionó viendo otro estatus; se compara contra ese
+                if (($visto = SinConexion::base('resultado')) !== null
+                    && SinConexion::yaEstaba('resultado', $antes, $visto === $estatus ? Telefono::EN_TALLER : $estatus, "#{$t->id} {$t->modelo}", fn ($e) => $e)) {
+                    $mensaje = "#{$t->id} {$t->modelo}: ya estaba {$antes}.";
+                    break;
+                }
                 // presionar el mismo estatus otra vez lo regresa a "En taller"
                 $nuevo = $antes === $estatus ? Telefono::EN_TALLER : $estatus;
                 // "No quedó" pide el motivo: va en el aviso por WhatsApp
@@ -305,16 +318,25 @@ class TelefonoController extends Controller
                 $aviso = $this->avisoSiQuedoListo($t, $antes);
                 break;
             case 'entregado':
+                if (($visto = SinConexion::base('entregado')) !== null
+                    && SinConexion::yaEstaba('entregado', $t->entregado, ! $visto, "#{$t->id} {$t->modelo}", fn ($e) => $e ? 'ENTREGADO' : 'SIN ENTREGAR')) {
+                    $mensaje = "#{$t->id}: ".($t->entregado ? 'ya estaba entregado.' : 'ya no estaba entregado.');
+                    break;
+                }
                 if ($t->entregado) {
                     $t->update(['entregado' => false, 'fecha_entrega' => null]);
                     $mensaje = "#{$t->id}: se le quitó la entrega.";
                 } else {
-                    $t->update(['entregado' => true, 'fecha_entrega' => now()]);
+                    $t->update(['entregado' => true, 'fecha_entrega' => SinConexion::capturado() ?? now()]);
                     $mensaje = "#{$t->id} entregado.".($t->saldo > 0 ? ' Ojo: aún debe '.dinero($t->saldo).'.' : '');
                 }
                 break;
             case 'abono':
                 $monto = (float) $r->validate(['monto' => ['required', 'numeric', 'gt:0']])['monto'];
+                if (SinConexion::activa() && round($monto - max(0, $t->saldo), 2) > 0) {
+                    SinConexion::avisar("El teléfono #{$t->id} {$t->modelo} recibió ".dinero($monto).' sin conexión y solo debía '.dinero(max(0, $t->saldo)).'. Hay '
+                        .dinero($monto - max(0, $t->saldo)).' de más.', ['telefono_id' => $t->id]);
+                }
                 $t->cambiarPagado((float) $t->pagado + $monto, 'Abono');
                 $mensaje = 'Abono de '.dinero($monto)." a #{$t->id}. Saldo: ".dinero($t->saldo).'.';
                 break;
@@ -333,7 +355,7 @@ class TelefonoController extends Controller
                 abort(400);
         }
 
-        return response()->json(['message' => $mensaje, 'aviso' => $aviso, 'telefono' => $this->formato($t->fresh(['locatario', 'taller']))]);
+        return response()->json(['message' => $mensaje, 'aviso' => $aviso, 'telefono' => $this->formato($t->fresh(['locatario', 'taller']))] + SinConexion::avisos());
     }
 
     /** Si acaba de pasar a LISTO, deja listo el botón para avisar por WhatsApp. */

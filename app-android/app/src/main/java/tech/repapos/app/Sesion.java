@@ -65,6 +65,28 @@ final class Sesion {
         return false;
     }
 
+    static int usuarioId(Context c) {
+        return usuario(c).optInt("id");
+    }
+
+    /** La sucursal en la que de verdad trabaja: la fija del usuario, la elegida, o la primera del taller. */
+    static int sucursalReal(Context c) {
+        JSONObject u = usuario(c);
+        if (u.optInt("sucursal_id") > 0) return u.optInt("sucursal_id");
+        if (sucursal(c) > 0) return sucursal(c);
+        JSONArray s = u.optJSONArray("sucursales");
+        return s == null || s.length() == 0 ? 0 : s.optJSONObject(0).optInt("id");
+    }
+
+    /** De quién es la copia de la tablet: si cambia el usuario, la sucursal o sus permisos, se vuelve a bajar. */
+    static String dueno(Context c) {
+        JSONObject u = usuario(c);
+        java.util.TreeSet<String> p = new java.util.TreeSet<>();
+        JSONArray l = u.optJSONArray("permissions");
+        for (int i = 0; l != null && i < l.length(); i++) p.add(l.optString(i));
+        return u.optInt("id") + ":" + sucursal(c) + ":" + sucursalReal(c) + ":" + Copia.huella(p + "" + u.optBoolean("es_superadmin"));
+    }
+
     /** La sucursal elegida (0 = la del usuario). Se manda en la cabecera X-Sucursal, igual que la web. */
     static int sucursal(Context c) {
         return p(c).getInt("sucursal", 0);

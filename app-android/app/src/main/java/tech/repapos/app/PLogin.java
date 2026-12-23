@@ -107,6 +107,7 @@ class PLogin extends Pantalla {
                 JSONObject o = (JSONObject) r;
                 Sesion.guardar(app, o.getString("token"), o.getJSONObject("user"));
                 Sesion.sucursal(app, 0);
+                Sincro.ya();
                 app.inicio();
             }, (m, codigo) -> {
                 entrar.setEnabled(true);

@@ -38,6 +38,11 @@ abstract class Pantalla {
         return true;
     }
 
+    /** Pantallas que solo sirven con internet (editar, usuarios, ajustes): sin él se avisa en vez de abrirlas. */
+    boolean soloConInternet() {
+        return false;
+    }
+
     final void ocultar() {
         oculta = true;
     }

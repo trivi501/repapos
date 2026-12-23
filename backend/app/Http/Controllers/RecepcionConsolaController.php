@@ -142,7 +142,7 @@ class RecepcionConsolaController extends Controller
         return str_pad((string) $c->folio, 4, '0', STR_PAD_LEFT);
     }
 
-    private function conEnlaces(RecepcionConsola $c): array
+    public function conEnlaces(RecepcionConsola $c): array
     {
         $firma = Firmas::enlace('consola', $c);
 

@@ -36,7 +36,8 @@ class BuscarController extends Controller
                     if ($folio !== null) {
                         $w->orWhere('folio', $folio);
                     }
-                    $w->orWhereHas('cliente', fn ($c) => $c->where('nombre', 'like', $like)->orWhere('apellido', 'like', $like)->orWhere('telefono', 'like', $like))
+                    $w->orWhere('folio_provisional', 'like', $like)
+                        ->orWhereHas('cliente', fn ($c) => $c->where('nombre', 'like', $like)->orWhere('apellido', 'like', $like)->orWhere('telefono', 'like', $like))
                         ->orWhereHas('equipo', fn ($e) => $e->where('imei', 'like', $like)->orWhere('modelo', 'like', $like));
                 })
                 ->latest('id')->limit(self::POR_GRUPO)->get()

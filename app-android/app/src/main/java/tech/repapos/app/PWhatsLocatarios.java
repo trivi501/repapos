@@ -21,6 +21,11 @@ class PWhatsLocatarios extends Pantalla {
     private boolean edita;
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return "WhatsApp de locatarios";
     }

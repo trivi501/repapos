@@ -2,6 +2,7 @@
   <div class="encabezado">
     <h1>
       Venta N° {{ v.folio }}
+      @if (v.folio_provisional) { <small class="tenue" title="Se hizo en la app sin internet con este folio">{{ v.folio_provisional }}</small> }
       <span class="badge" [class.badge-primary]="v.tipo === 'LOCATARIO'" [class.badge-warning]="v.tipo !== 'LOCATARIO'">{{ v.tipo === 'LOCATARIO' ? 'LOCATARIO' : 'CLIENTE FINAL' }}</span>
       @if (v.estatus === 'CANCELADA') {
         <span class="badge badge-danger">CANCELADA</span>

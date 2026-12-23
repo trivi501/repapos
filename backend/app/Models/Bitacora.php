@@ -37,6 +37,7 @@ class Bitacora extends Model
         'precio' => 'Cambio de precio o costo',
         'borrado' => 'Borrado',
         'usuarios' => 'Usuarios y roles',
+        'sin_conexion' => 'Hecho sin conexión: revisar',
     ];
 
     public function user(): BelongsTo

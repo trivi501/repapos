@@ -24,6 +24,11 @@ class PUsuarios extends Pantalla {
     private JSONArray roles = new JSONArray(), sucursales = new JSONArray();
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return "Usuarios";
     }

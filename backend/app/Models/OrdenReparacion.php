@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\DelTaller;
 use App\Models\Concerns\DeSucursal;
+use App\Support\SinConexion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -140,6 +141,7 @@ class OrdenReparacion extends Model
             'fecha_entrega_estimada' => 'date',
             'fecha_entrega_real' => 'datetime',
             'terminado_at' => 'datetime',
+            'sin_conexion_at' => 'datetime',
         ];
     }
 
@@ -152,6 +154,7 @@ class OrdenReparacion extends Model
             $o->token ??= Str::random(32);
             // folio consecutivo por taller
             $o->folio ??= (int) DB::table('ordenes_reparacion')->where('taller_id', $o->taller_id ?? Taller::actualId())->max('folio') + 1;
+            SinConexion::marcar($o);
             $o->numero_orden ??= 'REP-'.now()->format('ymd').'-'.Str::upper(Str::random(4));
         });
 

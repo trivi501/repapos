@@ -107,7 +107,7 @@ export class Bitacora implements OnInit {
   /** Lo que mueve dinero o borra algo resalta más. */
   color(tipo: string): string {
     if (['venta_cancelada', 'borrado'].includes(tipo)) return 'danger';
-    if (['devolucion', 'salida', 'caja'].includes(tipo)) return 'warning';
+    if (['devolucion', 'salida', 'caja', 'sin_conexion'].includes(tipo)) return 'warning';
     if (tipo === 'usuarios') return 'indigo';
     return 'primary';
   }

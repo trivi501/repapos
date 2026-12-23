@@ -48,6 +48,7 @@ export interface OrdenReparacion {
   id: number;
   numero_orden: string;
   folio?: number;
+  folio_provisional?: string | null;
   token?: string;
   cliente_id: number;
   cliente?: Cliente;

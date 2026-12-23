@@ -27,6 +27,11 @@ class PProductoForm extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return producto == null ? "Nuevo producto" : "Editar producto";
     }

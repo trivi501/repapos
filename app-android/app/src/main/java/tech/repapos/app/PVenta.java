@@ -75,6 +75,9 @@ class PVenta extends Pantalla {
         cab.addView(f);
         if (cancelada) cab.addView(espaciado(Ui.chip(app, "CANCELADA", Ui.ROJO)));
         else if (saldo > 0) cab.addView(espaciado(Ui.chip(app, "A CRÉDITO · DEBE " + Ui.dinero(saldo), Ui.ROJO)));
+        String prov = Ui.s(v, "folio_provisional");
+        if (!prov.isEmpty() && !prov.equals(Ui.s(v, "folio"))) Ui.dato(app, cab, "Folio sin conexión", prov);
+        if (v.optBoolean("sin_subir")) Ui.dato(app, cab, "Estado", "Guardada en la tablet, por subir");
         JSONObject u = v.optJSONObject("user");
         Ui.dato(app, cab, "Fecha", Ui.fecha(Ui.s(v, "created_at")));
         Ui.dato(app, cab, "Vendió", u == null ? "" : Ui.s(u, "name"));

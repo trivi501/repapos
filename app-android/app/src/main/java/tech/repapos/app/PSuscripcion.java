@@ -12,6 +12,11 @@ class PSuscripcion extends Pantalla {
     private LinearLayout cuerpo;
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return "Suscripción";
     }

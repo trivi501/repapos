@@ -124,6 +124,11 @@ class PNuevaReparacion extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return edicion();
+    }
+
+    @Override
     String titulo() {
         if (edicion()) return orden == null ? "Editar reparación" : "Editar folio #" + Ui.s(orden, "folio");
         return "Nueva reparación";

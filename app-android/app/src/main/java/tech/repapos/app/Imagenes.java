@@ -54,6 +54,8 @@ final class Imagenes {
     private static Bitmap bajar(String url, int lado) {
         HttpURLConnection c = null;
         try {
+            // tomada sin internet: está cifrada en la tablet
+            if (url.startsWith("local:")) return App.viva == null ? null : reducida(Copia.de(App.viva).foto(url.substring(6)), lado);
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(15000);
             c.setReadTimeout(30000);

@@ -124,6 +124,22 @@ está en `firma/firma.properties`. Esa carpeta **no se sube al repo**, porque es
 
 Si `firma/firma.properties` no existe, el script firma con la llave de **depuración** de Android y lo avisa.
 
+## Sin internet (desde la 2.5)
+
+- La tablet guarda una **copia cifrada** (`copia.db`, llave en el almacén de Android) de lo que ese usuario puede ver en su
+  sucursal. El servidor no manda costos ni ganancias a quien no tiene permiso, ni PIN o patrón a nadie. Vale 7 días sin
+  conectarse y se borra al cerrar sesión.
+- **Sin internet se puede**: consultar, crear clientes, reparaciones y teléfonos de locatarios, cambiar estatus, entregar,
+  abonar, vender y tomar fotos. Las órdenes, teléfonos y ventas llevan un folio provisional `SC-<tablet>-0001`, que se conserva.
+- **Solo con internet**: abrir o cerrar caja, cancelar, devolver, borrar, editar fichas, inventario, saldos a favor, abono a
+  cuenta de un locatario, usuarios, ajustes, PDF y ver fotos anteriores.
+- Al volver la señal sube solo y en orden. Cada cambio lleva una clave única (`X-Operacion`): si se repite, el servidor
+  devuelve la misma respuesta y no lo duplica. Lo rechazado queda en **Copia y cambios por subir ▸ Por corregir**. Un cobro
+  espera si no hay caja abierta.
+- Archivos: `Copia` (base local y cola), `Cifrado`, `Fuera` (consultas), `Captura` (cambios), `Sincro` (sube y baja) y
+  `PPorSubir` (pantalla). En el servidor: `OperacionUnica`, `SinConexion` y `CopiaLocalController`.
+- **Necesita el servidor actualizado con su migración** (`2026_12_23_000001_trabajo_sin_conexion`) antes de repartir la APK.
+
 ## Volver a compilar
 
 ### Opción 1: el script, sin Gradle y sin internet (✅ la que se usó)
@@ -134,7 +150,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.4 (código 6)**.
+   **2.5 (código 7)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -227,5 +243,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.3 a la 2.4), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.4 a la 2.5), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

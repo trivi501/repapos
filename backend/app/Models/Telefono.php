@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\DelTaller;
 use App\Models\Concerns\DeSucursal;
+use App\Support\SinConexion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,7 +43,13 @@ class Telefono extends Model
             'total' => 'decimal:2',
             'costo' => 'decimal:2',
             'pagado' => 'decimal:2',
+            'sin_conexion_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Telefono $t) => SinConexion::marcar($t));
     }
 
     /** Ganancia: lo que se le cobra al locatario menos el gasto. Si no quedó, no entra nada. */

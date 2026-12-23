@@ -107,6 +107,9 @@ class PReparacion extends Pantalla {
         if (!Ui.s(o, "prioridad").isEmpty() && !"media".equals(Ui.s(o, "prioridad")))
             marcas.addView(conMargen(Ui.chip(app, "PRIORIDAD " + Ui.s(o, "prioridad").toUpperCase(), "alta".equals(Ui.s(o, "prioridad")) ? Ui.ROJO : Ui.GRIS)));
         if (marcas.getChildCount() > 0) cab.addView(marcas);
+        String prov = Ui.s(o, "folio_provisional");
+        if (!prov.isEmpty() && !prov.equals(Ui.s(o, "folio"))) Ui.dato(app, cab, "Folio sin conexión", prov);
+        if (o.optBoolean("sin_subir")) Ui.dato(app, cab, "Estado", "Guardada en la tablet, por subir");
         Ui.dato(app, cab, "Recibido", Ui.fecha(Ui.s(o, "fecha_recepcion")));
         Ui.dato(app, cab, "Listo aprox.", Ui.fecha(Ui.s(o, "estimado_listo_at")));
         Ui.dato(app, cab, "Técnico", Ui.s(o.optJSONObject("tecnico"), "name"));
@@ -145,7 +148,7 @@ class PReparacion extends Pantalla {
         if (!bt.isEmpty() && !"ninguno".equals(bt)) {
             String valor = Ui.s(o, "bloqueo_valor");
             if ("patron".equals(bt) && !Ui.s(o, "bloqueo_pin").isEmpty()) valor += "  (PIN " + Ui.s(o, "bloqueo_pin") + ")";
-            Ui.dato(app, te, "patron".equals(bt) ? "Patrón" : "pin".equals(bt) ? "PIN" : "Contraseña", valor.isEmpty() ? "—" : valor);
+            Ui.dato(app, te, "patron".equals(bt) ? "Patrón" : "pin".equals(bt) ? "PIN" : "Contraseña", !valor.isEmpty() ? valor : Sincro.fuera() ? "Solo se ve con internet" : "—");
         }
         JSONArray bloqueos = o.optJSONArray("bloqueos");
         if (bloqueos != null && bloqueos.length() > 0) {
@@ -237,8 +240,10 @@ class PReparacion extends Pantalla {
         LinearLayout tw = Ui.tarjeta(app);
         tw.addView(Ui.filaBotones(app,
                 Ui.boton(app, "🧾 Recibo PDF", Ui.SECUNDARIO, v -> recibo()),
-                Ui.boton(app, "🔗 Compartir enlace", Ui.SECUNDARIO, v -> Sistema.compartirTexto(app, "Orden #" + Ui.s(o, "folio"),
-                        "Consulta tu orden #" + Ui.s(o, "folio") + ":", Ui.s(enl, "publico")))));
+                Ui.boton(app, "🔗 Compartir enlace", Ui.SECUNDARIO, v -> {
+                    if (Ui.s(enl, "publico").isEmpty()) app.aviso("El enlace se crea cuando suba la orden.");
+                    else Sistema.compartirTexto(app, "Orden #" + Ui.s(o, "folio"), "Consulta tu orden #" + Ui.s(o, "folio") + ":", Ui.s(enl, "publico"));
+                })));
         if (enl != null) {
             tw.addView(Ui.filaBotones(app,
                     Ui.boton(app, "💬 Mandar ticket", Ui.WHATSAPP, v -> whatsapp(Ui.s(enl, "whatsapp_ticket"))),
@@ -321,7 +326,11 @@ class PReparacion extends Pantalla {
                 TextView cat = Ui.texto(app, Ui.s(foto, "categoria"), 12, Ui.SUAVE, false);
                 cat.setGravity(Gravity.CENTER);
                 c.addView(cat, Ui.lp(lado, Ui.WC));
-                img.setOnClickListener(v -> Sistema.abrirFuera(app, url));
+                img.setOnClickListener(v -> {
+                    if (url.startsWith("local:")) app.aviso("Esta foto todavía no sube.");
+                    else if (Sincro.fuera()) app.sinInternet();
+                    else Sistema.abrirFuera(app, url);
+                });
                 if (puede) {
                     long fid = foto.optLong("id");
                     img.setOnLongClickListener(v -> {
@@ -347,6 +356,7 @@ class PReparacion extends Pantalla {
     }
 
     static String urlFoto(String url) {
+        if (url.startsWith("local:")) return url;
         if (url.startsWith("http")) {
             // si el servidor arma la dirección con localhost (pruebas), se cambia por el servidor real
             android.net.Uri u = android.net.Uri.parse(url);
@@ -518,9 +528,13 @@ class PReparacion extends Pantalla {
         }, (m, c) -> new AlertDialog.Builder(app).setTitle("No se pudo").setMessage(m).setPositiveButton("Entendido", null).show());
     }
 
+    private boolean porSubir() {
+        return orden.optBoolean("sin_subir") || Copia.de(app).conCambios("ordenes", orden.optLong("id"));
+    }
+
     private void whatsapp(String url) {
         if (TextUtils.isEmpty(url)) {
-            app.aviso("El cliente no tiene teléfono registrado.");
+            app.aviso(porSubir() ? "El mensaje se arma cuando suban los cambios de esta orden." : "El cliente no tiene teléfono registrado.");
             return;
         }
         Sistema.abrirFuera(app, url);

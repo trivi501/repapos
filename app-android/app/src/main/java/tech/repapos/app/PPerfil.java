@@ -16,6 +16,11 @@ class PPerfil extends Pantalla {
     private EditText nombre, correo, actual, nueva, repetir;
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return "Mi perfil";
     }

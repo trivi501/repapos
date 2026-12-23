@@ -55,6 +55,12 @@ public class App extends Activity {
     private ProgressBar progreso;
     private FrameLayout menu;
     private int pendientes;
+    private TextView conexion;
+    private int vueltaVista;
+    private android.net.ConnectivityManager.NetworkCallback red;
+
+    /** La actividad abierta (para mandarla a la entrada si el servidor cierra la sesión). */
+    static App viva;
 
     private Consumer<List<byte[]>> alTenerFotos;
     private File fotoArchivo;
@@ -69,6 +75,7 @@ public class App extends Activity {
     @Override
     protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
+        viva = this;
 
         FrameLayout raiz = new FrameLayout(this);
         raiz.setBackgroundColor(Ui.FONDO);
@@ -91,6 +98,15 @@ public class App extends Activity {
         barra.addView(botonDer, Ui.lp(Ui.WC, Ui.MW));
         columna.addView(barra, Ui.lp(Ui.MW, Ui.dp(this, 56)));
 
+        // sin conexión, cambios por subir o por corregir: siempre a la vista mientras haya algo que decir
+        conexion = Ui.texto(this, "", 14, Ui.BLANCO, true);
+        conexion.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
+        conexion.setVisibility(View.GONE);
+        conexion.setOnClickListener(v -> {
+            if (Sesion.activa(this) && !(arriba() instanceof PPorSubir)) abrir(new PPorSubir());
+        });
+        columna.addView(conexion, Ui.lp(Ui.MW, Ui.WC));
+
         contenido = new FrameLayout(this);
         columna.addView(contenido, new LinearLayout.LayoutParams(Ui.MW, 0, 1));
         raiz.addView(columna);
@@ -111,6 +127,92 @@ public class App extends Activity {
 
         if (Sesion.activa(this)) inicio();
         else irLogin();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Sincro.abrir(this, this::cambioConexion);
+        if (red == null) {
+            red = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(android.net.Network n) {
+                    if (Sincro.fuera()) Sincro.ya();
+                }
+
+                @Override
+                public void onLost(android.net.Network n) {
+                    Sincro.sinRed();
+                    Sincro.ya();
+                }
+            };
+            try {
+                getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(red);
+            } catch (RuntimeException e) {
+                red = null;   // sin el aviso del sistema, se revisa cada 15 segundos
+            }
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        Sincro.ocultar();
+        if (red != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(red);
+        red = null;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (viva == this) viva = null;
+        super.onDestroy();
+    }
+
+    /** Se fue o volvió el internet, o subió algo. */
+    private void cambioConexion() {
+        if (isFinishing() || isDestroyed()) return;
+        pintarConexion();
+        Pantalla p = arriba();
+        if (p instanceof PPorSubir) ((PPorSubir) p).pintar();
+        else if (p != null && vueltaVista != Sincro.vuelta) p.alVolver();   // lo que se ve ya tiene su folio definitivo
+        vueltaVista = Sincro.vuelta;
+    }
+
+    void pintarConexion() {
+        if (!Sesion.activa(this)) {
+            conexion.setVisibility(View.GONE);
+            return;
+        }
+        long[] n = Sincro.estado;
+        long avisos = n[2];
+        List<String> l = new ArrayList<>();
+        int color = Ui.AZUL;
+        if (Sincro.fuera()) {
+            color = 0xFFB45309;
+            String hora = cuando(n[3]);
+            l.add("📴 Sin conexión" + (hora.isEmpty() ? " · aún no hay copia en la tablet" : " · datos de " + hora));
+        } else if (Sincro.haciendo != null) {
+            l.add("🔄 " + Sincro.haciendo);
+        }
+        if (n[0] > 0) l.add(n[0] == 1 ? "1 cambio por subir" : n[0] + " cambios por subir");
+        if (n[1] > 0) {
+            color = Ui.ROJO;
+            l.add("⚠ " + n[1] + " por corregir");
+        }
+        if (avisos > 0) l.add("ℹ " + avisos + " para revisar");
+        if (Sincro.detenido != null && n[0] > 0) l.add(Sincro.detenido);
+        conexion.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
+        if (l.isEmpty()) return;
+        conexion.setText(TextUtils.join("  ·  ", l) + "  ›");
+        conexion.setBackgroundColor(color);
+    }
+
+    /** "hoy 14:30" o "21/12/2026 14:30"; vacío si nunca. */
+    static String cuando(long ms) {
+        if (ms <= 0) return "";
+        SimpleDateFormat dia = new SimpleDateFormat("dd/MM/yyyy", Locale.US), hora = new SimpleDateFormat("HH:mm", Locale.US);
+        Date d = new Date(ms);
+        return (dia.format(d).equals(dia.format(new Date())) ? "hoy" : dia.format(d)) + " " + hora.format(d);
     }
 
     @Override
@@ -149,6 +251,10 @@ public class App extends Activity {
 
     /** Pone una pantalla encima de la actual. */
     void abrir(Pantalla p) {
+        if (Sincro.fuera() && p.soloConInternet()) {
+            sinInternet();
+            return;
+        }
         Pantalla antes = arriba();
         if (antes != null) antes.ocultar();
         p.app = this;
@@ -184,6 +290,7 @@ public class App extends Activity {
     void irLogin() {
         pila.clear();
         abrir(new PLogin());
+        pintarConexion();
     }
 
     private void mostrar(Pantalla p) {
@@ -214,7 +321,16 @@ public class App extends Activity {
 
     /** Un módulo que aún no es nativo: se abre en la vista web con la misma sesión. */
     void abrirWeb(String ruta) {
+        if (Sincro.fuera()) {
+            sinInternet();
+            return;
+        }
         startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.RUTA, ruta));
+    }
+
+    void sinInternet() {
+        new AlertDialog.Builder(this).setTitle("Sin conexión").setMessage("Esta parte solo funciona con internet.")
+                .setPositiveButton("Entendido", null).show();
     }
 
     // ------------------------------------------------------------------ menú
@@ -300,6 +416,12 @@ public class App extends Activity {
             abrir(new PPerfil());
         }));
 
+        lista.addView(itemMenu("🔄  Copia y cambios por subir", v -> {
+            cerrarMenu();
+            inicio();
+            abrir(new PPorSubir());
+        }));
+
         JSONArray sucursales = u.optJSONArray("sucursales");
         if (sucursales != null && sucursales.length() > 1) {
             lista.addView(Ui.titulo(this, "  Sucursal"));
@@ -370,31 +492,54 @@ public class App extends Activity {
     }
 
     private void elegirSucursal(JSONArray sucursales) {
+        if (Sincro.fuera()) {
+            aviso("La copia de la tablet es de esta sucursal. Para cambiar hace falta internet.");
+            return;
+        }
         String[] nombres = new String[sucursales.length()];
         for (int i = 0; i < nombres.length; i++) nombres[i] = Ui.s(sucursales.optJSONObject(i), "nombre");
         new AlertDialog.Builder(this).setTitle("Sucursal").setItems(nombres, (d, i) -> {
             Sesion.sucursal(this, sucursales.optJSONObject(i).optInt("id"));
             cerrarMenu();
+            Sincro.ya();
             aviso("Ahora ves la sucursal " + nombres[i] + ".");
             inicio();
         }).show();
     }
 
     private void cerrarSesion() {
+        int[] n = Copia.de(this).cuenta(Sesion.usuarioId(this));
+        int faltan = n[0] + n[1];
+        if (faltan == 0) {
+            confirmar("Cerrar sesión", "¿Salir de RepaPOS en este aparato? Se borra la copia que guarda para trabajar sin internet.", "Salir", this::salir);
+            return;
+        }
+        String cuantos = faltan == 1 ? "1 cambio que todavía no sube" : faltan + " cambios que todavía no suben";
         new AlertDialog.Builder(this)
-                .setTitle("Cerrar sesión")
-                .setMessage("¿Salir de RepaPOS en este teléfono?")
-                .setPositiveButton("Salir", (d, i) -> {
-                    Api.post(this, "logout", new JSONObject(), r -> {
-                    }, (m, c) -> {
-                    });
-                    Sesion.cerrar(this);
-                    android.webkit.CookieManager.getInstance().removeAllCookies(null);
-                    android.webkit.WebStorage.getInstance().deleteAllData();
-                    irLogin();
+                .setTitle("Hay cambios sin subir")
+                .setMessage("Tienes " + cuantos + ". Si sales ahora se pierden.")
+                .setPositiveButton("Subirlos primero", (d, i) -> {
+                    Sincro.ya();
+                    abrir(new PPorSubir());
                 })
+                .setNeutralButton("Perderlos y salir", (d, i) -> confirmar("¿Seguro?", "Se van a borrar " + cuantos
+                        + ". No se pueden recuperar.", "Sí, perderlos", () -> {
+                    Copia.de(this).borrarPendientes(Sesion.usuarioId(this));
+                    salir();
+                }))
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    private void salir() {
+        Api.post(this, "logout", new JSONObject(), r -> {
+        }, (m, c) -> {
+        });
+        Sesion.cerrar(this);
+        Copia.de(this).borrarCopia();
+        android.webkit.CookieManager.getInstance().removeAllCookies(null);
+        android.webkit.WebStorage.getInstance().deleteAllData();
+        irLogin();
     }
 
     // ------------------------------------------------------------------ fotos

@@ -199,7 +199,7 @@ class PTelefonos extends Pantalla {
         String det = (locatario == null && loc != null ? Ui.s(loc, "nombre") + "  ·  " : "")
                 + estadoTexto(t) + "  ·  " + Ui.dia(Ui.s(t, "fecha_recibido"))
                 + (Ui.s(t, "trabajo").isEmpty() ? "" : "\n" + Ui.s(t, "trabajo"));
-        String titulo = (prioridadMarca(Ui.s(t, "prioridad"))) + "#" + t.optInt("id") + " " + Ui.s(t, "modelo");
+        String titulo = (prioridadMarca(Ui.s(t, "prioridad"))) + (t.optInt("id") < 0 ? Ui.s(t, "folio_provisional") : "#" + t.optInt("id")) + " " + Ui.s(t, "modelo");
         return Dialogos.fila(app, titulo, det, der, v -> app.abrir(new PTelefono(t.optInt("id"))));
     }
 

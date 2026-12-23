@@ -30,6 +30,11 @@ class PEquipoForm extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return equipo == null ? "Nuevo equipo" : "Editar equipo";
     }

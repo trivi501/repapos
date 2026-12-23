@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\DelTaller;
 use App\Models\Concerns\DeSucursal;
+use App\Support\SinConexion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,7 +37,7 @@ class Venta extends Model
     {
         return [
             'subtotal' => 'decimal:2', 'descuento' => 'decimal:2', 'total' => 'decimal:2', 'pagado' => 'decimal:2',
-            'devuelto' => 'decimal:2', 'recibido' => 'decimal:2', 'cancelada_at' => 'datetime',
+            'devuelto' => 'decimal:2', 'recibido' => 'decimal:2', 'cancelada_at' => 'datetime', 'sin_conexion_at' => 'datetime',
         ];
     }
 
@@ -45,6 +46,11 @@ class Venta extends Model
         static::creating(function (Venta $v) {
             $v->folio ??= (int) DB::table('ventas')->where('taller_id', $v->taller_id ?? Taller::actualId())->max('folio') + 1;
             $v->token ??= \Illuminate\Support\Str::random(32);
+            if (SinConexion::activa()) {
+                SinConexion::marcar($v);
+                // va en el mismo turno que su cobro; la hora en que se hizo queda en sin_conexion_at
+                $v->created_at = SinConexion::fechaDeCobro();
+            }
         });
     }
 

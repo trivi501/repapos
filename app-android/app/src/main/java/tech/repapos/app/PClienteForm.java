@@ -21,6 +21,11 @@ class PClienteForm extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return cliente != null;
+    }
+
+    @Override
     String titulo() {
         return cliente == null ? "Nuevo cliente" : "Editar cliente";
     }

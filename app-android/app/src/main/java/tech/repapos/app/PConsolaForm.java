@@ -33,6 +33,11 @@ class PConsolaForm extends Pantalla {
     }
 
     @Override
+    boolean soloConInternet() {
+        return true;
+    }
+
+    @Override
     String titulo() {
         return c == null ? "Recibir consola" : "Editar folio " + PConsolas.folio(c);
     }

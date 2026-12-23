@@ -104,7 +104,10 @@ class Inventario
         if (! $lineas) {
             throw new RuntimeException('Agrega al menos un producto.');
         }
-        if ($motivo = AperturaCaja::motivoSinVenta()) {
+        $sinConexion = SinConexion::activa();
+        if ($sinConexion) {
+            SinConexion::revisarVenta();
+        } elseif ($motivo = AperturaCaja::motivoSinVenta()) {
             throw new RuntimeException($motivo);
         }
         // venta a locatario: queda a su nombre y el ticket va a su WhatsApp
@@ -112,7 +115,7 @@ class Inventario
             $clienteNombre = $locatario->nombre;
             $clienteTelefono = $clienteTelefono !== '' ? $clienteTelefono : (string) $locatario->whatsapp;
         }
-        return DB::transaction(function () use ($lineas, $descuento, $metodo, $recibido, $clienteNombre, $clienteTelefono, $locatario, $partes) {
+        return DB::transaction(function () use ($lineas, $descuento, $metodo, $recibido, $clienteNombre, $clienteTelefono, $locatario, $partes, $sinConexion) {
             $sucursal = Sucursal::actualId();
 
             foreach ($lineas as $i => $l) {
@@ -129,12 +132,23 @@ class Inventario
                 $piezas[$id] = ($piezas[$id] ?? 0) + $l['cantidad'];
                 $bodega[$id] = ($bodega[$id] ?? false) || ($l['bodega'] ?? false);
             }
+            $avisados = [];
             foreach ($delCatalogo as $l) {
                 $p = $l['producto'];
                 $faltan = $piezas[$p->id] - static::existencia($p, $sucursal)->cantidad;
                 if ($faltan > 0 && $bodega[$p->id]) {
                     static::registrar($p, $sucursal, Movimiento::ENTRADA, $faltan,
                         ['importe' => round($faltan * (float) $p->costo, 2), 'nota' => 'Estaba en bodega (al venderlo)']);
+                }
+                if ($sinConexion) {
+                    // la pieza ya se entregó y se cobró: la venta se guarda y la existencia queda en negativo
+                    $quedan = static::existencia($p, $sucursal)->cantidad - $piezas[$p->id];
+                    if ($quedan < 0 && ! isset($avisados[$p->id])) {
+                        $avisados[$p->id] = true;
+                        SinConexion::avisar("Se vendió sin conexión {$p->nombre} y ya no alcanzaba: la existencia quedó en {$quedan}. Revisa cuántas hay.",
+                            ['producto_id' => $p->id, 'existencia' => $quedan]);
+                    }
+                    continue;
                 }
                 static::validarQueAlcance($p, $sucursal, $piezas[$p->id]);
             }
@@ -250,10 +264,13 @@ class Inventario
     /** Abono a una venta a crédito: entra a la caja de hoy; al completar el pago, la venta queda pagada. */
     public static function abonarVenta(Venta $venta, float $monto, string $metodo): void
     {
-        if ($venta->estatus !== Venta::PENDIENTE || $venta->saldo <= 0) {
+        if (SinConexion::activa() && $venta->estatus !== Venta::CANCELADA && $monto > $venta->saldo) {
+            // el dinero ya se recibió: se registra completo y se avisa que pagó de más
+            SinConexion::avisar("La venta {$venta->folio} recibió ".dinero($monto).' sin conexión y solo debía '.dinero($venta->saldo).'. Hay '
+                .dinero($monto - $venta->saldo).' de más.', ['venta_id' => $venta->id]);
+        } elseif ($venta->estatus !== Venta::PENDIENTE || $venta->saldo <= 0) {
             throw new RuntimeException("La venta {$venta->folio} no tiene saldo pendiente.");
-        }
-        if ($monto > $venta->saldo) {
+        } elseif ($monto > $venta->saldo) {
             throw new RuntimeException('Solo debe ' . dinero($venta->saldo) . ' de esta venta.');
         }
         DB::transaction(function () use ($venta, $monto, $metodo) {

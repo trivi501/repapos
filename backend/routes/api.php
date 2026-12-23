@@ -94,7 +94,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('talleres/{taller}', [TallerController::class, 'update']);
     });
 
-    Route::middleware('suscripcion')->group(function () {
+    Route::middleware(['suscripcion', 'operacion'])->group(function () {
+        // copia para trabajar sin internet en la app de Android: cada parte pide el permiso de su pantalla
+        foreach (\App\Http\Controllers\CopiaLocalController::RECURSOS as $recurso => $permiso) {
+            Route::get("copia/$recurso", \App\Http\Controllers\CopiaLocalController::class)->defaults('recurso', $recurso)->middleware("permission:{$permiso}");
+        }
         // sin middleware de permiso: entrega solo las gráficas que el usuario puede ver
         Route::get('panel', [PanelController::class, 'index']);
         // buscador general de la barra de arriba (cada grupo revisa su propio permiso)
