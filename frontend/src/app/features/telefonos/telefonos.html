@@ -146,10 +146,33 @@
   </div>
 }
 
+<!-- casillas marcadas: liquidar todos de una vez con la misma forma de pago -->
+@if (marcados().size) {
+  <div class="alert alert-info acciones-fila barra-liquidar" role="region" aria-label="Liquidar marcados">
+    <span><b>{{ marcados().size }}</b> {{ marcados().size === 1 ? 'teléfono marcado' : 'teléfonos marcados' }}: <b>{{ totalMarcado() | dinero }}</b></span>
+    <label class="sr-only" for="metodo-masivo">Cómo pagó</label>
+    <select id="metodo-masivo" class="input-chico" [(ngModel)]="metodoMasivo" data-sin-busqueda>
+      @for (m of metodosPago; track m.valor) {
+        <option [value]="m.valor">{{ m.texto }}</option>
+      }
+    </select>
+    <label class="sr-only" for="nota-masiva">Nota</label>
+    <input id="nota-masiva" class="input-chico" type="text" maxlength="150" placeholder="Nota (opcional), ej. folio de transferencia" [(ngModel)]="notaMasiva" />
+    <button class="btn btn-primary btn-sm" type="button" (click)="liquidarMarcados()"><app-icono n="coin" /> Liquidar marcados</button>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="marcarTodos(false)">Quitar marcas</button>
+  </div>
+}
+
 <div class="card tabla-scroll">
   <table tablaTarjetas class="tabla-compacta">
     <thead>
       <tr>
+        @if (puedeCobrar) {
+          <th class="col-marca">
+            <input type="checkbox" [checked]="todosMarcados()" [disabled]="!liquidablesVisibles().length" (change)="marcarTodos($any($event.target).checked)"
+                   title="Marcar todos los que deben en esta página" aria-label="Marcar todos los que deben en esta página" />
+          </th>
+        }
         <th>#</th><th>Recibido</th><th title="Locatario · modelo · trabajo">Locatario / equipo</th><th>Notas / IMEI / serie</th>
         <th class="der">Total</th><th class="der">Pagado</th><th class="der">Saldo</th>
         @if (verCostos) {
@@ -160,7 +183,14 @@
     </thead>
     <tbody>
       @for (t of telefonos(); track t.id) {
-        <tr (contextmenu)="abrirMenu($event, t)" (dblclick)="verDetalle(t.id)" [class.fila-activa]="menu()?.t?.id === t.id">
+        <tr (contextmenu)="abrirMenu($event, t)" (dblclick)="verDetalle(t.id)" [class.fila-activa]="menu()?.t?.id === t.id" [class.fila-marcada]="marcados().has(t.id)">
+          @if (puedeCobrar) {
+            <td class="col-marca" (dblclick)="$event.stopPropagation()">
+              <input type="checkbox" [checked]="marcados().has(t.id)" [disabled]="!liquidable(t)" (change)="marcar(t, $any($event.target).checked)"
+                     [title]="liquidable(t) ? 'Marcar para liquidar' : (t.resultado === 'NO QUEDÓ' ? 'No quedó: no se cobra' : 'Ya está pagado')"
+                     [attr.aria-label]="'Marcar #' + t.id + ' para liquidar'" />
+            </td>
+          }
           <td class="tenue">{{ t.id }}</td>
           <td class="sin-salto">{{ t.fecha_recibido | fecha }}</td>
           <td class="celda-equipo">
@@ -213,7 +243,7 @@
           </td>
         </tr>
       } @empty {
-        <tr><td [attr.colspan]="verCostos ? 11 : 9"><div class="empty-state">
+        <tr><td [attr.colspan]="(verCostos ? 11 : 9) + (puedeCobrar ? 1 : 0)"><div class="empty-state">
           @if (cargando()) {
             Cargando…
           } @else if (conFiltros()) {

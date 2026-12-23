@@ -1,6 +1,6 @@
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -96,6 +96,14 @@ interface Cuenta {
     .tabla-compacta .icono-btn { width: 1.6rem; height: 1.6rem; font-size: 0.85rem; }
     /* acciones en un renglón y los estatus uno al lado del otro: renglones más bajos */
     .tabla-compacta .iconos { flex-wrap: nowrap; gap: 0.15rem; }
+    /* casillas para liquidar varios */
+    .col-marca { width: 1.8rem; text-align: center; }
+    .col-marca input { width: 1.05rem; height: 1.05rem; cursor: pointer; accent-color: var(--color-primary); }
+    .col-marca input:disabled { cursor: not-allowed; opacity: 0.35; }
+    .tabla-compacta tr.fila-marcada td { background: color-mix(in srgb, var(--color-primary) 9%, transparent); }
+    .barra-liquidar { position: sticky; top: 0.5rem; z-index: 5; align-items: center; }
+    .barra-liquidar .input-chico { width: auto; min-width: 9rem; padding: 0.3rem 0.5rem; font-size: 0.85rem; }
+    .barra-liquidar input.input-chico { flex: 1 1 14rem; }
     .estatus-apilados { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.25rem; max-width: 15rem; }
     /* 6 cifras: en un renglón en pantalla ancha, de 3 en 3 en laptop y de 2 en 2 en celular */
     .resumen-telefonos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
@@ -217,6 +225,8 @@ export class Telefonos implements OnInit {
     this.api.get<Respuesta>('telefonos', { ...this.filtros, page: this.paginaActual() }).subscribe({
       next: (r) => {
         this.telefonos.set(r.data);
+        // al cambiar de página o filtro solo siguen marcados los que se ven y todavía deben
+        this.marcados.set(new Set(r.data.filter((t) => this.marcados().has(t.id) && this.liquidable(t)).map((t) => t.id)));
         this.conFiltros.set(conFiltros);
         this.resumen.set(r.resumen);
         this.locatarios.set(r.locatarios);
@@ -400,6 +410,61 @@ export class Telefonos implements OnInit {
   abonar(t: Telefono): void {
     if (!this.montoAbono || this.montoAbono <= 0) return;
     this.accion(t, 'abono', { monto: this.montoAbono });
+  }
+
+  // ---- casillas de la tabla: liquidar varios teléfonos de una vez con la misma forma de pago
+  readonly marcados = signal<ReadonlySet<number>>(new Set());
+  readonly metodosPago = [
+    { valor: 'EFECTIVO', texto: 'Efectivo' },
+    { valor: 'TRANSFERENCIA', texto: 'Transferencia' },
+    { valor: 'TARJETA', texto: 'Tarjeta' },
+  ];
+  metodoMasivo = 'EFECTIVO';
+  notaMasiva = '';
+
+  get puedeCobrar(): boolean {
+    return this.auth.tienePermiso('telefonos.cobrar');
+  }
+
+  /** Solo se pueden marcar los que deben algo y sí quedaron. */
+  liquidable(t: Telefono): boolean {
+    return t.saldo > 0 && t.resultado !== 'NO QUEDÓ';
+  }
+
+  marcar(t: Telefono, si: boolean): void {
+    const s = new Set(this.marcados());
+    if (si) s.add(t.id); else s.delete(t.id);
+    this.marcados.set(s);
+  }
+
+  /** Lo que se ve en la página que se puede liquidar. */
+  readonly liquidablesVisibles = computed(() => this.telefonos().filter((t) => this.liquidable(t)));
+  readonly todosMarcados = computed(() => {
+    const v = this.liquidablesVisibles();
+    return v.length > 0 && v.every((t) => this.marcados().has(t.id));
+  });
+  readonly totalMarcado = computed(() =>
+    this.telefonos().filter((t) => this.marcados().has(t.id)).reduce((s, t) => s + t.saldo, 0));
+
+  marcarTodos(si: boolean): void {
+    this.marcados.set(si ? new Set(this.liquidablesVisibles().map((t) => t.id)) : new Set());
+  }
+
+  async liquidarMarcados(): Promise<void> {
+    const ids = [...this.marcados()];
+    if (!ids.length) return;
+    const metodo = this.metodosPago.find((m) => m.valor === this.metodoMasivo)?.texto.toLowerCase();
+    const cuantos = ids.length === 1 ? '1 teléfono' : `${ids.length} teléfonos`;
+    if (!await this.dialogo.confirmar(`¿Liquidar ${cuantos} por ${dinero(this.totalMarcado())} en ${metodo}? Cada uno queda pagado completo.`)) return;
+    this.api.post<{ message: string }>('telefonos/liquidar', { ids, metodo: this.metodoMasivo, nota: this.notaMasiva.trim() || null }).subscribe({
+      next: (r) => {
+        this.avisos.ok(r.message);
+        this.marcados.set(new Set());
+        this.notaMasiva = '';
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
   }
 
   async liquidar(t: Telefono): Promise<void> {

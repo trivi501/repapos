@@ -147,6 +147,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('telefonos', [TelefonoController::class, 'index'])->middleware('permission:telefonos.ver');
         Route::get('telefonos/{telefono}', [TelefonoController::class, 'show'])->middleware('permission:telefonos.ver');
         Route::post('telefonos', [TelefonoController::class, 'store'])->middleware('permission:telefonos.crear');
+        Route::post('telefonos/liquidar', [TelefonoController::class, 'liquidarVarios'])->middleware('permission:telefonos.cobrar');
         Route::post('telefonos/{telefono}/accion', [TelefonoController::class, 'accion'])->middleware('permission:telefonos.editar|telefonos.cobrar');
         // abonar a un locatario un monto que se descuenta de sus trabajos ya hechos
         Route::get('abono-locatario/{locatario}', [AbonoLocatarioController::class, 'plan'])->middleware('permission:telefonos.cobrar');

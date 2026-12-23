@@ -713,6 +713,42 @@ class RepaposTest extends TestCase
         $this->assertNull($this->getJson('/api/telefonos')->json('cuenta'));
     }
 
+    public function test_liquidar_varios_telefonos_de_una_vez_con_forma_de_pago(): void
+    {
+        $a = $this->telefonoDe($this->adminA, ['modelo' => 'A15', 'total' => 300, 'pagado' => 100]);
+        $b = $this->telefonoDe($this->adminA, ['modelo' => 'A25', 'total' => 500, 'pagado' => 0, 'entregado' => true]);
+        $pagado = $this->telefonoDe($this->adminA, ['modelo' => 'A35', 'total' => 200, 'pagado' => 200]);
+        $noQuedo = $this->telefonoDe($this->adminA, ['modelo' => 'A45', 'resultado' => 'NO QUEDÓ', 'motivo_no_quedo' => 'Placa']);
+        $ajeno = $this->telefonoDe($this->adminB, ['modelo' => 'AJENO', 'total' => 900, 'pagado' => 0, 'locatario' => 'De otro taller']);
+
+        $this->comoTaller($this->adminA);
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'CHEQUE'])->assertStatus(422);
+
+        $r = $this->postJson('/api/telefonos/liquidar', [
+            'ids' => [$a->id, $b->id, $pagado->id, $noQuedo->id, $ajeno->id], 'metodo' => 'TRANSFERENCIA', 'nota' => 'BBVA 123',
+        ])->assertOk();
+        $this->assertEquals([$a->id, $b->id], $r->json('liquidados'));
+        $this->assertEquals(700, $r->json('total'));
+        $this->assertCount(2, $r->json('saltados'));
+
+        $this->assertEquals(300, $a->fresh()->pagado);
+        $this->assertEquals(500, $b->fresh()->pagado);
+        $this->assertEquals(0, Telefono::withoutGlobalScopes()->find($ajeno->id)->pagado);
+        $pagos = Pago::withoutGlobalScopes()->whereIn('telefono_id', [$a->id, $b->id])->where('concepto', 'like', 'Liquidación%')->get();
+        $this->assertCount(2, $pagos);
+        $this->assertEquals(700, $pagos->sum('monto'));
+        $this->assertSame(['TRANSFERENCIA'], $pagos->pluck('metodo')->unique()->values()->all());
+        $this->assertStringContainsString('BBVA 123', $pagos->first()->concepto);
+
+        // nada que liquidar: avisa
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'EFECTIVO'])->assertStatus(422);
+
+        // sin permiso de cobrar
+        $tecnico = $this->usuario($this->tallerA, 'Tecnico');
+        $this->comoTaller($tecnico);
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$b->id], 'metodo' => 'EFECTIVO'])->assertForbidden();
+    }
+
     public function test_al_filtrar_un_locatario_se_le_manda_la_lista_de_lo_que_puede_recoger_y_cuanto_es(): void
     {
         // en taller y entregados: no van en la lista
