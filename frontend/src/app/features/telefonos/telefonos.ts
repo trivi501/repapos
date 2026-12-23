@@ -420,7 +420,7 @@ export class Telefonos implements OnInit {
     { valor: 'TARJETA', texto: 'Tarjeta' },
   ];
   metodoMasivo = 'EFECTIVO';
-  notaMasiva = '';
+  motivoMasivo = '';
 
   get puedeCobrar(): boolean {
     return this.auth.tienePermiso('telefonos.cobrar');
@@ -452,15 +452,15 @@ export class Telefonos implements OnInit {
 
   async liquidarMarcados(): Promise<void> {
     const ids = [...this.marcados()];
-    if (!ids.length) return;
+    if (!ids.length || !this.motivoMasivo.trim()) return;
     const metodo = this.metodosPago.find((m) => m.valor === this.metodoMasivo)?.texto.toLowerCase();
     const cuantos = ids.length === 1 ? '1 teléfono' : `${ids.length} teléfonos`;
-    if (!await this.dialogo.confirmar(`¿Liquidar ${cuantos} por ${dinero(this.totalMarcado())} en ${metodo}? Cada uno queda pagado completo.`)) return;
-    this.api.post<{ message: string }>('telefonos/liquidar', { ids, metodo: this.metodoMasivo, nota: this.notaMasiva.trim() || null }).subscribe({
+    if (!await this.dialogo.confirmar(`¿Liquidar ${cuantos} por ${dinero(this.totalMarcado())} en ${metodo}? Cada uno queda pagado completo y con el motivo en sus notas.`)) return;
+    this.api.post<{ message: string }>('telefonos/liquidar', { ids, metodo: this.metodoMasivo, motivo: this.motivoMasivo.trim() }).subscribe({
       next: (r) => {
         this.avisos.ok(r.message);
         this.marcados.set(new Set());
-        this.notaMasiva = '';
+        this.motivoMasivo = '';
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),

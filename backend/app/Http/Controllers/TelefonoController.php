@@ -293,37 +293,41 @@ class TelefonoController extends Controller
             'ids' => ['required', 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer'],
             'metodo' => ['required', Rule::in(Venta::METODOS)],
-            'nota' => ['nullable', 'string', 'max:150'],
+            // el motivo queda en el concepto de cada pago: se ve en el historial del teléfono y en el corte
+            'motivo' => ['required', 'string', 'max:150'],
         ], [
             'ids.required' => 'Marca al menos un teléfono.',
             'metodo.required' => 'Elige cómo pagó.',
+            'motivo.required' => 'Escribe el motivo del pago masivo.',
         ]);
-        $nota = trim((string) ($d['nota'] ?? ''));
-        $concepto = mb_substr('Liquidación'.($nota !== '' ? ': '.$nota : ''), 0, 255);
+        $motivo = preg_replace('/\s+/', ' ', trim($d['motivo']));
 
-        [$liquidados, $total, $saltados] = DB::transaction(function () use ($d, $concepto) {
-            $liquidados = [];
+        [$liquidados, $total, $saltados] = DB::transaction(function () use ($d, $motivo) {
+            $porLiquidar = [];
             $saltados = [];
-            $total = 0.0;
             // los modelos filtran solos por taller y sucursal: un id ajeno simplemente no aparece
             $telefonos = Telefono::whereIn('id', array_unique($d['ids']))->orderBy('id')->lockForUpdate()->get();
             foreach ($telefonos as $t) {
                 if ($t->resultado === Telefono::NO_QUEDO) {
                     $saltados[] = "#{$t->id} no quedó";
-
-                    continue;
-                }
-                if ($t->saldo <= 0) {
+                } elseif ($t->saldo <= 0) {
                     $saltados[] = "#{$t->id} ya estaba pagado";
-
-                    continue;
+                } else {
+                    $porLiquidar[] = $t;
                 }
+            }
+            $n = count($porLiquidar);
+            $concepto = mb_substr('Pago masivo ('.($n === 1 ? '1 teléfono' : "{$n} teléfonos").'): '.$motivo, 0, 255);
+            $total = 0.0;
+            foreach ($porLiquidar as $t) {
                 $total += $t->saldo;
                 $t->cambiarPagado((float) $t->total, $concepto, $d['metodo']);
-                $liquidados[] = $t->id;
+                // también en las notas del equipo, para verlo en la lista (sin pasar del largo del campo)
+                $marca = 'Pagado '.now()->format('d/m/Y').': '.$motivo;
+                $t->update(['notas' => mb_substr(trim(($t->notas ? $t->notas.' | ' : '').$marca), 0, 255)]);
             }
 
-            return [$liquidados, round($total, 2), $saltados];
+            return [array_map(fn (Telefono $t) => $t->id, $porLiquidar), round($total, 2), $saltados];
         });
 
         if (! $liquidados) {

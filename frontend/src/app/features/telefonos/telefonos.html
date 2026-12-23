@@ -156,9 +156,9 @@
         <option [value]="m.valor">{{ m.texto }}</option>
       }
     </select>
-    <label class="sr-only" for="nota-masiva">Nota</label>
-    <input id="nota-masiva" class="input-chico" type="text" maxlength="150" placeholder="Nota (opcional), ej. folio de transferencia" [(ngModel)]="notaMasiva" />
-    <button class="btn btn-primary btn-sm" type="button" (click)="liquidarMarcados()"><app-icono n="coin" /> Liquidar marcados</button>
+    <label class="sr-only" for="motivo-masivo">Motivo del pago</label>
+    <input id="motivo-masivo" class="input-chico" type="text" maxlength="150" placeholder="Motivo del pago *, ej. pago semanal, folio de transferencia" required [(ngModel)]="motivoMasivo" />
+    <button class="btn btn-primary btn-sm" type="button" (click)="liquidarMarcados()" [disabled]="!motivoMasivo.trim()" [title]="motivoMasivo.trim() ? '' : 'Escribe el motivo del pago'"><app-icono n="coin" /> Liquidar marcados</button>
     <button class="btn btn-secondary btn-sm" type="button" (click)="marcarTodos(false)">Quitar marcas</button>
   </div>
 }

@@ -722,31 +722,35 @@ class RepaposTest extends TestCase
         $ajeno = $this->telefonoDe($this->adminB, ['modelo' => 'AJENO', 'total' => 900, 'pagado' => 0, 'locatario' => 'De otro taller']);
 
         $this->comoTaller($this->adminA);
-        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'CHEQUE'])->assertStatus(422);
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'CHEQUE', 'motivo' => 'x'])->assertStatus(422);
+        // sin motivo no se puede
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'EFECTIVO'])->assertStatus(422)->assertJsonValidationErrors('motivo');
 
         $r = $this->postJson('/api/telefonos/liquidar', [
-            'ids' => [$a->id, $b->id, $pagado->id, $noQuedo->id, $ajeno->id], 'metodo' => 'TRANSFERENCIA', 'nota' => 'BBVA 123',
+            'ids' => [$a->id, $b->id, $pagado->id, $noQuedo->id, $ajeno->id], 'metodo' => 'TRANSFERENCIA', 'motivo' => 'Pago semanal BBVA 123',
         ])->assertOk();
         $this->assertEquals([$a->id, $b->id], $r->json('liquidados'));
         $this->assertEquals(700, $r->json('total'));
         $this->assertCount(2, $r->json('saltados'));
 
         $this->assertEquals(300, $a->fresh()->pagado);
+        $this->assertStringEndsWith('Pagado '.now()->format('d/m/Y').': Pago semanal BBVA 123', $a->fresh()->notas);
+        $this->assertNull(Telefono::withoutGlobalScopes()->find($pagado->id)->notas ?: null);
         $this->assertEquals(500, $b->fresh()->pagado);
         $this->assertEquals(0, Telefono::withoutGlobalScopes()->find($ajeno->id)->pagado);
-        $pagos = Pago::withoutGlobalScopes()->whereIn('telefono_id', [$a->id, $b->id])->where('concepto', 'like', 'Liquidación%')->get();
+        $pagos = Pago::withoutGlobalScopes()->whereIn('telefono_id', [$a->id, $b->id])->where('concepto', 'like', 'Pago masivo%')->get();
         $this->assertCount(2, $pagos);
         $this->assertEquals(700, $pagos->sum('monto'));
         $this->assertSame(['TRANSFERENCIA'], $pagos->pluck('metodo')->unique()->values()->all());
-        $this->assertStringContainsString('BBVA 123', $pagos->first()->concepto);
+        $this->assertSame('Pago masivo (2 teléfonos): Pago semanal BBVA 123', $pagos->first()->concepto);
 
         // nada que liquidar: avisa
-        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'EFECTIVO'])->assertStatus(422);
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$a->id], 'metodo' => 'EFECTIVO', 'motivo' => 'x'])->assertStatus(422);
 
         // sin permiso de cobrar
         $tecnico = $this->usuario($this->tallerA, 'Tecnico');
         $this->comoTaller($tecnico);
-        $this->postJson('/api/telefonos/liquidar', ['ids' => [$b->id], 'metodo' => 'EFECTIVO'])->assertForbidden();
+        $this->postJson('/api/telefonos/liquidar', ['ids' => [$b->id], 'metodo' => 'EFECTIVO', 'motivo' => 'x'])->assertForbidden();
     }
 
     public function test_al_filtrar_un_locatario_se_le_manda_la_lista_de_lo_que_puede_recoger_y_cuanto_es(): void
