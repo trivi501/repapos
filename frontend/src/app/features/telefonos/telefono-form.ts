@@ -29,7 +29,7 @@ function vacio(locatario = '') {
   templateUrl: './telefono-form.html',
   host: { '(document:keydown.escape)': 'alEscape($event)' },
   styles: `
-    /* ventana alta: el cuerpo se desplaza y el pie (entregado + guardar) siempre se ve */
+    /* ventana alta: el cuerpo se desplaza y el pie (estatus + entregado + guardar) siempre se ve */
     .modal-telefono { max-width: 780px; padding: 0; display: flex; flex-direction: column; max-height: calc(100dvh - 4rem); overflow: hidden; }
     .encabezado-tel { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 1.1rem 1.5rem 0.9rem; border-bottom: 1px solid var(--color-border); }
     .encabezado-tel h2 { margin: 0; flex: 1 1 auto; font-size: 1.25rem; }
@@ -71,8 +71,8 @@ function vacio(locatario = '') {
       .fila-cobro { grid-template-columns: 1fr 1fr; }
       .fila-cobro .cifra-cobro { grid-column: 1 / -1; }
       .encabezado-tel, .cuerpo, .pie { padding-left: 1rem; padding-right: 1rem; }
-      .encabezado-tel .segmentado { order: 3; width: 100%; }
-      .encabezado-tel .segmentado button { flex: 1 1 0; }
+      .pie .segmentado { width: 100%; }
+      .pie .segmentado button { flex: 1 1 0; }
     }
   `,
 })
@@ -103,6 +103,19 @@ export class TelefonoForm implements OnInit, AfterViewInit {
     { valor: 'LISTO', texto: 'Listo', clase: 'listo' },
     { valor: 'NO QUEDÓ', texto: 'No quedó', clase: 'no-quedo' },
   ];
+
+  /** El estatus está abajo y el motivo de «No quedó», arriba: se lleva a la persona hasta ese campo. */
+  elegirEstatus(valor: string): void {
+    const cambio = this.m.resultado !== valor;
+    this.m.resultado = valor;
+    if (cambio && valor === 'NO QUEDÓ') {
+      setTimeout(() => {
+        const campo = document.getElementById('motivo_no_quedo');
+        campo?.scrollIntoView({ block: 'center' });
+        campo?.focus({ preventScroll: true });
+      });
+    }
+  }
 
   /** Lo que falta por pagar (negativo: pagó de más). Si no quedó, no se cobra. */
   resta(): number {

@@ -2,12 +2,6 @@
   <div class="modal modal-telefono" role="dialog" aria-modal="true" aria-labelledby="titulo-telefono">
     <div class="encabezado-tel">
       <h2 id="titulo-telefono">{{ telefonoId() ? 'Editar teléfono #' + telefonoId() : 'Alta de teléfono' }}</h2>
-      <div class="segmentado estatus" role="group" aria-label="Estatus">
-        @for (e of estatus; track e.valor) {
-          <button type="button" [class]="e.clase" [class.activo]="m.resultado === e.valor" [attr.aria-pressed]="m.resultado === e.valor"
-                  (click)="m.resultado = e.valor">{{ e.texto }}</button>
-        }
-      </div>
       <button class="icono-btn cerrar" type="button" (click)="cerrar.emit()" aria-label="Cerrar"><app-icono n="x" /></button>
     </div>
 
@@ -153,6 +147,12 @@
       </div>
 
       <div class="pie">
+        <div class="segmentado estatus" role="group" aria-label="Estatus">
+          @for (e of estatus; track e.valor) {
+            <button type="button" [class]="e.clase" [class.activo]="m.resultado === e.valor" [attr.aria-pressed]="m.resultado === e.valor"
+                    (click)="elegirEstatus(e.valor)">{{ e.texto }}</button>
+          }
+        </div>
         <label class="entregado" [class.activo]="m.entregado">
           <input type="checkbox" name="entregado" [(ngModel)]="m.entregado" />
           Ya se entregó
