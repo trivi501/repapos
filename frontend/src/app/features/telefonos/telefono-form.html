@@ -16,15 +16,26 @@
         <section class="seccion-tel">
           <h3><app-icono n="user" /> Locatario</h3>
           <div class="fila fila-locatario">
-            <div class="form-field">
+            <!-- se escribe para buscar (o para dar de alta uno nuevo) y la lista se ve igual que la de los filtros -->
+            <div class="form-field combo-locatario">
               <label for="locatario">Locatario *</label>
-              <input id="locatario" name="locatario" list="lista-locatarios" autocomplete="off" required placeholder="Escribe o elige"
-                     [(ngModel)]="m.locatario" (ngModelChange)="alCambiarLocatario()" #campoLocatario />
-              <datalist id="lista-locatarios">
-                @for (l of locatarios(); track l.id) {
-                  <option [value]="l.nombre"></option>
-                }
-              </datalist>
+              <input id="locatario" name="locatario" autocomplete="off" required placeholder="Escribe o elige"
+                     role="combobox" aria-autocomplete="list" aria-controls="lista-locatarios" [attr.aria-expanded]="listaLocatario()"
+                     [(ngModel)]="m.locatario" (ngModelChange)="escribirLocatario()" (focus)="abrirListaLocatario()" (click)="abrirListaLocatario()"
+                     (blur)="listaLocatario.set(false)" (keydown)="teclaLocatario($event)" #campoLocatario />
+              @if (listaLocatario() && (locatariosFiltrados().length || esNuevoLocatario())) {
+                <div class="select-buscable combo-panel" id="lista-locatarios" role="listbox">
+                  <div class="select-buscable-lista">
+                    @for (l of locatariosFiltrados(); track l.id; let i = $index) {
+                      <div class="select-buscable-item" role="option" [class.marcado]="i === marcadoLocatario()" [class.elegido]="l.nombre === m.locatario"
+                           [attr.aria-selected]="i === marcadoLocatario()" (mousedown)="$event.preventDefault(); elegirLocatario(l.nombre)">{{ l.nombre }}</div>
+                    }
+                    @if (esNuevoLocatario()) {
+                      <div class="select-buscable-vacio">Nuevo locatario: «{{ m.locatario.trim() }}». Se da de alta al guardar.</div>
+                    }
+                  </div>
+                </div>
+              }
             </div>
             <div class="form-field">
               <label for="whatsapp">WhatsApp</label>

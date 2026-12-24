@@ -77,7 +77,7 @@ const MENU: GrupoMenu[] = [
 
 /** Botones de la barra de arriba para lo que más se da de alta. */
 const RAPIDOS = [
-  { ruta: '/telefonos', query: { nuevo: 1 }, etiqueta: 'Teléfono', icono: 'device-mobile', titulo: 'Dar de alta un teléfono de locatario', permiso: 'telefonos.crear' },
+  { ruta: '/telefonos', query: { nuevo: 1 }, etiqueta: 'Teléfono', icono: 'device-mobile', titulo: 'Dar de alta un teléfono de locatario (Alt + T)', permiso: 'telefonos.crear' },
   { ruta: '/reparaciones/crear', query: {}, etiqueta: 'Reparación', icono: 'tool', titulo: 'Nueva orden de reparación', permiso: 'ordenes.crear' },
   { ruta: '/ventas/nueva', query: {}, etiqueta: 'Venta', icono: 'shopping-cart', titulo: 'Nueva venta de mostrador', permiso: 'ventas.crear' },
 ];
@@ -240,9 +240,17 @@ export class Shell implements OnInit {
     return e.charAt(0).toUpperCase() + e.slice(1);
   }
 
-  /** "/" o Ctrl+K enfocan el buscador desde cualquier pantalla (si no se está escribiendo en otro campo). */
+  /**
+   * "/" o Ctrl+K enfocan el buscador desde cualquier pantalla (si no se está escribiendo en otro campo).
+   * Alt+T abre el alta de teléfono de locatario desde donde sea.
+   */
   @HostListener('document:keydown', ['$event'])
   atajo(e: KeyboardEvent): void {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't' && this.auth.tienePermiso('telefonos.crear')) {
+      e.preventDefault();
+      this.router.navigate(['/telefonos'], { queryParams: { nuevo: 1 } });
+      return;
+    }
     const enCampo = (e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]');
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !enCampo)) {
       e.preventDefault();

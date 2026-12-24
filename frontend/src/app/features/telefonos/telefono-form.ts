@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -43,6 +43,8 @@ function vacio(locatario = '') {
     .titulo-seccion { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
     .seccion-tel .form-field { margin: 0; min-width: 0; }
     .fila { display: grid; gap: 0.75rem; align-items: start; }
+    .combo-locatario { position: relative; }
+    .combo-panel { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin-top: 0.25rem; }
     .fila-locatario { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
     .fila-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .fila-cobro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
@@ -228,6 +230,67 @@ export class TelefonoForm implements OnInit, AfterViewInit {
     if (!this.telefonoId()) this.campoLocatario()?.nativeElement.focus();
   }
 
+  // ---- lista de locatarios con buscador (se ve igual que las listas de los filtros)
+  readonly listaLocatario = signal(false);
+  readonly marcadoLocatario = signal(0);
+  private readonly textoLocatario = signal('');
+
+  /** Sin acentos ni mayúsculas, y que estén todas las palabras escritas. */
+  readonly locatariosFiltrados = computed(() => {
+    const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const palabras = plano(this.textoLocatario().trim()).split(/\s+/).filter(Boolean);
+    return this.locatarios().filter((l) => palabras.every((p) => plano(l.nombre).includes(p)));
+  });
+
+  /** Lo escrito no es ninguno de la lista: se dará de alta al guardar. */
+  readonly esNuevoLocatario = computed(() => {
+    const t = this.textoLocatario().trim().toLowerCase();
+    return !!t && !this.locatarios().some((l) => l.nombre.toLowerCase() === t);
+  });
+
+  abrirListaLocatario(): void {
+    // al abrirla se ven todos; al escribir se filtra
+    this.textoLocatario.set(this.esNuevoLocatario() ? this.m.locatario : '');
+    const i = this.locatariosFiltrados().findIndex((l) => l.nombre === this.m.locatario);
+    this.marcadoLocatario.set(Math.max(0, i));
+    this.listaLocatario.set(true);
+  }
+
+  escribirLocatario(): void {
+    this.textoLocatario.set(this.m.locatario);
+    this.marcadoLocatario.set(0);
+    this.listaLocatario.set(true);
+    this.alCambiarLocatario();
+  }
+
+  elegirLocatario(nombre: string): void {
+    this.m.locatario = nombre;
+    this.textoLocatario.set(nombre);
+    this.listaLocatario.set(false);
+    this.alCambiarLocatario();
+    this.cdr.markForCheck();
+  }
+
+  teclaLocatario(e: KeyboardEvent): void {
+    const lista = this.locatariosFiltrados();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!this.listaLocatario()) return this.abrirListaLocatario();
+      const paso = e.key === 'ArrowDown' ? 1 : -1;
+      this.marcadoLocatario.set(Math.min(Math.max(this.marcadoLocatario() + paso, 0), Math.max(lista.length - 1, 0)));
+      setTimeout(() => document.querySelector('.combo-panel .marcado')?.scrollIntoView({ block: 'nearest' }));
+    } else if (e.key === 'Enter' && this.listaLocatario() && lista[this.marcadoLocatario()]) {
+      e.preventDefault();
+      this.elegirLocatario(lista[this.marcadoLocatario()].nombre);
+    } else if (e.key === 'Escape' && this.listaLocatario()) {
+      // Escape solo cierra la lista, no la ventana
+      e.stopPropagation();
+      this.listaLocatario.set(false);
+    } else if (e.key === 'Tab') {
+      this.listaLocatario.set(false);
+    }
+  }
+
   /** Al escribir un locatario conocido se llena su WhatsApp. */
   alCambiarLocatario(): void {
     const l = this.locatarios().find((x) => x.nombre.toLowerCase() === this.m.locatario.trim().toLowerCase());
@@ -250,16 +313,9 @@ export class TelefonoForm implements OnInit, AfterViewInit {
         this.guardando.set(false);
         this.avisos.ok(r.message, r.aviso);
         this.guardado.emit();
-        if (id) {
-          this.cerrar.emit();
-        } else {
-          // la ventana sigue abierta para capturar varios seguidos del mismo locatario
-          sessionStorage.setItem(ULTIMO_LOCATARIO, this.m.locatario);
-          const { locatario, whatsapp } = this.m;
-          this.m = { ...vacio(locatario), whatsapp };
-          this.yaVino.set([]);
-          this.cdr.markForCheck();
-        }
+        // al dar de alta se recuerda el locatario: la siguiente alta (Alt+T) ya lo trae puesto
+        if (!id) sessionStorage.setItem(ULTIMO_LOCATARIO, this.m.locatario);
+        this.cerrar.emit();
       },
       error: (e: HttpErrorResponse) => {
         this.guardando.set(false);
