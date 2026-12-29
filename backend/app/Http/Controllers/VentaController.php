@@ -71,6 +71,7 @@ class VentaController extends Controller
             'id' => $p->id, 'nombre' => $p->nombre, 'codigo' => $p->codigo, 'categoria' => $p->categoria,
             'precio' => $p->precioPara(Venta::CLIENTE), 'precio_locatario' => $p->precioPara(Venta::LOCATARIO),
             'existencia' => $p->existencia->cantidad ?? 0,
+            'imagen_url' => $p->imagenUrl(),
             // piezas en otras sucursales y almacenes: si aquí no hay, se puede ver dónde y traerlas
             'en_otras' => $enOtras[$p->id] ?? 0,
         ]);

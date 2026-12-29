@@ -70,6 +70,13 @@ class PProducto extends Pantalla {
         int minimo = producto.optInt("minimo");
 
         LinearLayout t = Ui.tarjeta(app);
+        View img = Imagenes.producto(app, producto, 180);
+        if (img != null) {
+            img.setContentDescription("Imagen de " + Ui.s(producto, "nombre"));
+            LinearLayout.LayoutParams li = Ui.lp(Ui.MW, Ui.dp(app, 180));
+            li.bottomMargin = Ui.dp(app, 10);
+            t.addView(img, li);
+        }
         t.addView(Ui.texto(app, Ui.s(producto, "nombre"), 20, Ui.TEXTO, true));
         String det = PInventario.detalle(producto);
         if (!det.isEmpty()) t.addView(Ui.texto(app, det, 14, Ui.SUAVE, false));

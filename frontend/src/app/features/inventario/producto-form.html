@@ -8,6 +8,21 @@
 }
 
 <form class="card contenido ancho-3xl" (ngSubmit)="guardar()">
+  <div class="imagen">
+    @if (imagen(); as src) {
+      <img class="vista" [src]="src" alt="Imagen del producto" />
+    } @else {
+      <div class="vista">{{ preparando() ? 'Preparando…' : 'Sin imagen' }}</div>
+    }
+    <div>
+      <input #archivo type="file" accept="image/*" hidden (change)="elegirImagen($event)" />
+      <button class="btn btn-secondary" type="button" [disabled]="preparando()" (click)="archivo.click()">{{ imagen() ? 'Cambiar imagen' : 'Agregar imagen' }}</button>
+      @if (imagen()) {
+        <button class="btn btn-secondary" type="button" (click)="quitarImagen()">Quitar</button>
+      }
+      <p class="ayuda">Opcional. Sale en el inventario y en el punto de venta.</p>
+    </div>
+  </div>
   <div class="rejilla-1-2">
     <div class="form-field"><label for="codigo">Código</label><input id="codigo" name="codigo" [(ngModel)]="m.codigo" /></div>
     <div class="form-field">
@@ -83,7 +98,7 @@
       <input id="existencia_inicial" name="existencia_inicial" type="number" min="0" [(ngModel)]="m.existencia_inicial" (focus)="$any($event.target).select()" />
     </div>
   }
-  <button class="btn btn-primary" type="submit" [disabled]="guardando()">Guardar</button>
+  <button class="btn btn-primary" type="submit" [disabled]="guardando() || preparando()">Guardar</button>
 </form>
 
 @if (id() && auth.tienePermiso('inventario.eliminar')) {

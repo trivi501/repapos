@@ -111,4 +111,12 @@ foreach ($d in @('frontend\public\descargas', 'frontend\dist\frontend\browser\de
     $destino = Join-Path $repo $d
     if (Test-Path $destino) { Copy-Item $salida (Join-Path $destino 'RepaPOS.apk') -Force; Write-Host "Copiada a $d\RepaPOS.apk" }
 }
+# Con esto las apps ya instaladas saben que hay una versión nueva (NuevaVersion.java). El texto sale de novedades.txt
+$novedades = Join-Path $aqui 'novedades.txt'
+$texto = if (Test-Path $novedades) { [IO.File]::ReadAllText($novedades).Trim() -replace "`r", '' } else { '' }
+$json = [ordered]@{ codigo = [int]$versionCode; nombre = $versionName; novedades = $texto } | ConvertTo-Json
+foreach ($d in @('frontend\public\descargas', 'frontend\dist\frontend\browser\descargas')) {
+    $destino = Join-Path $repo $d
+    if (Test-Path $destino) { [IO.File]::WriteAllText((Join-Path $destino 'version.json'), $json, (New-Object Text.UTF8Encoding $false)) }
+}
 Write-Host ("Listo: {0} ({1:N0} KB)" -f $salida, ((Get-Item $salida).Length / 1KB))

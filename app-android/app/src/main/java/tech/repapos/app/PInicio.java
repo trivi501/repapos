@@ -23,6 +23,8 @@ class PInicio extends Pantalla {
         return n.isEmpty() ? "RepaPOS" : n;
     }
 
+    private LinearLayout version;
+
     @Override
     View crear() {
         ScrollView sv = new ScrollView(app);
@@ -37,6 +39,10 @@ class PInicio extends Pantalla {
         TextView hola = Ui.texto(app, "Hola, " + nombre, 24, Ui.TEXTO, true);
         hola.setPadding(Ui.dp(app, 4), Ui.dp(app, 4), 0, Ui.dp(app, 8));
         lista.addView(hola);
+
+        version = Ui.vertical(app);
+        lista.addView(version);
+        sv.post(this::pintarVersion);
 
         JSONObject taller = u.optJSONObject("taller");
         if (taller != null && !taller.optBoolean("vigente", true)) {
@@ -81,6 +87,14 @@ class PInicio extends Pantalla {
     @Override
     void alVolver() {
         cargar();
+        pintarVersion();
+    }
+
+    /** El aviso de versión nueva, solo con Inicio a la vista. */
+    void pintarVersion() {
+        if (app.arriba() != this) return;
+        NuevaVersion.pintar(app, version);
+        NuevaVersion.revisar(app);
     }
 
     /** Permisos, módulos y taller al día (pueden cambiar desde la web). */

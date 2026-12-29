@@ -14,7 +14,7 @@ import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Miniaturas de las fotos de las órdenes: se bajan en otro hilo, reducidas, y quedan en memoria. */
+/** Miniaturas de las fotos de las órdenes y de los productos: se bajan en otro hilo, reducidas, y quedan en memoria. */
 final class Imagenes {
 
     private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
@@ -45,6 +45,35 @@ final class Imagenes {
                 if (url.equals(v.getTag())) v.setImageBitmap(r);
             });
         });
+    }
+
+    /** Cuadro con la imagen de un producto; null si no tiene. */
+    static ImageView producto(App app, org.json.JSONObject p, int lado) {
+        String url = Ui.s(p, "imagen_url");
+        if (url.isEmpty()) return null;
+        ImageView v = marco(app);
+        cargar(v, PReparacion.urlFoto(url), Ui.dp(app, lado));
+        return v;
+    }
+
+    /** Fondo blanco con borde: la imagen se ve completa, sin recortes. */
+    static ImageView marco(App app) {
+        ImageView v = new ImageView(app);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setBackground(Ui.fondo(app, Ui.BLANCO, 8, Ui.BORDE));
+        v.setClipToOutline(true);
+        return v;
+    }
+
+    /** JPEG de máximo {lado} px: la imagen de un producto no necesita el tamaño de una foto. */
+    static byte[] achicar(byte[] jpeg, int lado) {
+        Bitmap b = reducida(jpeg, lado);
+        if (b == null) return jpeg;
+        float e = Math.min(1f, (float) lado / Math.max(b.getWidth(), b.getHeight()));
+        if (e < 1f) b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * e)), Math.max(1, Math.round(b.getHeight() * e)), true);
+        ByteArrayOutputStream s = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 82, s);
+        return s.toByteArray();
     }
 
     static void poner(String url, Bitmap b) {

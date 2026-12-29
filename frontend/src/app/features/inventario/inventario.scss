@@ -18,6 +18,8 @@
 thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; &:hover { text-decoration: underline; } }
 td, th { padding-inline: 0.6rem; }
 .nombre { max-width: 12.5rem; white-space: normal; small { display: block; } }
+.miniatura { float: left; width: 2.75rem; height: 2.75rem; margin-right: 0.65rem; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--color-border); }
+.miniatura + .nombre { overflow: hidden; }
 .etiqueta-calidad { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: var(--tint-primary); color: var(--color-accent); }
 
 .existencia {

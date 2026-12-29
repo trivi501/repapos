@@ -81,6 +81,7 @@
           @for (p of visibles(); track p.id) {
             <tr (contextmenu)="abrirPanel(p, $event)" [class.fila-activa]="panel()?.id === p.id">
               <td>
+                @if (p.imagen_url) { <img class="miniatura" [src]="p.imagen_url" alt="" loading="lazy" /> }
                 <div class="nombre">
                   <strong>{{ p.nombre }}</strong>
                   @if (p.calidad) { <span class="etiqueta-calidad">{{ p.calidad }}</span> }

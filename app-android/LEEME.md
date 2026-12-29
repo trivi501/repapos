@@ -72,6 +72,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Búsqueda aproximada del servidor ("moto g54"), filtro por categoría y "En su mínimo".
   - Resumen: productos, en su mínimo y valor al costo.
   - Lista para resurtir, editable y para mandar por WhatsApp.
+- **Imagen del producto** (desde la 2.8): en alta y edición, con la cámara o de la galería. Se ve en la lista, la ficha y al vender.
+  Pide internet, igual que editar, y **necesita el servidor actualizado con su migración** (`2026_12_29_000002_imagen_de_productos`).
 - **Ficha del producto**:
   - Existencia, precios, ganancia por pieza y kardex de la sucursal.
   - Vender rápido, dar entrada (con o sin salida de caja), ajustar a lo contado y traspasar a otra sucursal.
@@ -146,6 +148,12 @@ Huella SHA-256 del certificado nuevo: `72964ff35d8cbb0bc496bdb03f5b876119836c174
   `PPorSubir` (pantalla). En el servidor: `OperacionUnica`, `SinConexion` y `CopiaLocalController`.
 - **Necesita el servidor actualizado con su migración** (`2026_12_23_000001_trabajo_sin_conexion`) antes de repartir la APK.
 
+## Aviso de versión nueva (desde la 2.8)
+
+`compilar.ps1` escribe `descargas/version.json` junto a la APK, con el código, el nombre y lo que diga `novedades.txt`: **cámbialo en cada
+versión**. La app lo lee cada 6 horas como mucho; si hay una más nueva deja el aviso en Inicio y lo recuerda una vez al día. Las que tienen
+la 2.7 o anterior no avisan: esa actualización se hace a mano.
+
 ## Ventas apartadas (desde la 2.7)
 
 `Apartadas` las guarda cifradas en el aparato, por usuario, taller y sucursal. No son ventas todavía: no van al servidor ni a la cola
@@ -166,9 +174,9 @@ Necesita **JDK 17 o 21** y el **SDK de Android** con `platforms/android-35` y `b
 Los busca en `C:\androidtools\jdk17` y `C:\androidtools\sdk`; si no están, usa el JDK de `%USERPROFILE%\.jdks` y el SDK de Android Studio.
 En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
-1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
+1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.7 (código 9)**.
+   **2.8 (código 10)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -262,5 +270,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.7 a la siguiente; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.7 a la 2.8; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

@@ -1,0 +1,3 @@
+Agrega una imagen a tus productos: se ve en el inventario y al vender.
+Aparta una venta para cobrarle a otro cliente mientras tanto.
+La app te avisa cuando hay una versión nueva.

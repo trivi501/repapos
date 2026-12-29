@@ -4,12 +4,14 @@ import android.app.AlertDialog;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 
 /** Alta (POST /api/inventario) o cambio (PUT /api/inventario/{id}) de un producto. */
@@ -21,6 +23,11 @@ class PProductoForm extends Pantalla {
 
     private final JSONObject producto;   // null = nuevo
     private EditText nombre, categoria, marca, calidad, modelos, codigo, costo, precio, locatario, minimo, inicial;
+
+    private LinearLayout seccionImagen;
+    /** La que se acaba de elegir; se sube al guardar. */
+    private byte[] imagenNueva;
+    private boolean quitarImagen, guardando;
 
     PProductoForm(JSONObject producto) {
         this.producto = producto;
@@ -55,6 +62,9 @@ class PProductoForm extends Pantalla {
         int texto = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
         int dinero = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
 
+        seccionImagen = Ui.vertical(app);
+        c.addView(seccionImagen);
+        pintarImagen();
         nombre = Ui.campo(app, "Ej. Pantalla Moto G54", texto);
         c.addView(Ui.etiquetado(app, "Nombre *", nombre));
         categoria = selector("Elige o escribe", categorias(), "Categoría");
@@ -105,6 +115,48 @@ class PProductoForm extends Pantalla {
         return sv;
     }
 
+    // ------------------------------------------------------------------ imagen
+
+    private void pintarImagen() {
+        seccionImagen.removeAllViews();
+        String url = producto == null || quitarImagen ? "" : Ui.s(producto, "imagen_url");
+        boolean hay = imagenNueva != null || !url.isEmpty();
+        LinearLayout c = Ui.vertical(app);
+        if (hay) {
+            ImageView v = Imagenes.marco(app);
+            v.setContentDescription("Imagen del producto");
+            if (imagenNueva != null) v.setImageBitmap(Imagenes.reducida(imagenNueva, Ui.dp(app, 180)));
+            else Imagenes.cargar(v, PReparacion.urlFoto(url), Ui.dp(app, 180));
+            LinearLayout.LayoutParams lp = Ui.lp(Ui.MW, Ui.dp(app, 180));
+            lp.bottomMargin = Ui.dp(app, 6);
+            c.addView(v, lp);
+        }
+        c.addView(Ui.filaBotones(app,
+                Ui.boton(app, hay ? "📷 Cambiar imagen" : "📷 Agregar imagen", Ui.SECUNDARIO, v -> app.pedirFotos(fotos -> {
+                    imagenNueva = Imagenes.achicar(fotos.get(0), 1000);
+                    quitarImagen = false;
+                    pintarImagen();
+                })),
+                hay ? Ui.boton(app, "Quitar", Ui.SECUNDARIO, v -> {
+                    imagenNueva = null;
+                    quitarImagen = true;
+                    pintarImagen();
+                }) : null));
+        seccionImagen.addView(Ui.etiquetado(app, "Imagen (opcional)", c));
+    }
+
+    /** La imagen va aparte de los datos, ya con el producto guardado. */
+    private void guardarImagen(long id, Runnable listo) {
+        Api.Falla falla = (m, c) -> {
+            new AlertDialog.Builder(app).setTitle("El producto se guardó, pero la imagen no").setMessage(m + "\n\nPuedes intentarlo otra vez en Editar.")
+                    .setPositiveButton("Entendido", null).show();
+            listo.run();
+        };
+        if (imagenNueva != null) Api.foto(app, "inventario/" + id + "/imagen", imagenNueva, new HashMap<>(), r -> listo.run(), falla);
+        else if (quitarImagen && producto != null && !Ui.s(producto, "imagen_url").isEmpty()) Api.delete(app, "inventario/" + id + "/imagen", r -> listo.run(), falla);
+        else listo.run();
+    }
+
     private String[] categorias() {
         LinkedHashSet<String> todas = new LinkedHashSet<>();
         JSONArray c = PInventario.categorias;
@@ -134,6 +186,7 @@ class PProductoForm extends Pantalla {
     }
 
     private void guardar() {
+        if (guardando) return;
         app.ocultarTeclado();
         if (nombre.getText().toString().trim().isEmpty()) {
             nombre.setError("Escribe el nombre");
@@ -170,18 +223,21 @@ class PProductoForm extends Pantalla {
                 // clave de texto
             }
         }
+        guardando = true;
         Api.Ok listo = r -> {
-            app.aviso(Ui.s((JSONObject) r, "message"));
-            if (producto == null) {
-                JSONObject nuevo = ((JSONObject) r).optJSONObject("producto");
-                if (nuevo != null) {
-                    app.reemplazar(new PProducto(nuevo.optLong("id")));
-                    return;
-                }
-            }
-            app.cerrar();
+            JSONObject guardado = ((JSONObject) r).optJSONObject("producto");
+            long id = producto != null ? producto.optLong("id") : guardado == null ? 0 : guardado.optLong("id");
+            guardarImagen(id, () -> {
+                if (app.arriba() != this) return;   // ya salió de aquí mientras subía
+                app.aviso(Ui.s((JSONObject) r, "message"));
+                if (producto == null && id > 0) app.reemplazar(new PProducto(id));
+                else app.cerrar();
+            });
         };
-        Api.Falla falla = (m, c) -> new AlertDialog.Builder(app).setTitle("No se pudo guardar").setMessage(m).setPositiveButton("Entendido", null).show();
+        Api.Falla falla = (m, c) -> {
+            guardando = false;
+            new AlertDialog.Builder(app).setTitle("No se pudo guardar").setMessage(m).setPositiveButton("Entendido", null).show();
+        };
         if (producto == null) Api.post(app, "inventario", d, listo, falla);
         else Api.put(app, "inventario/" + producto.optLong("id"), d, listo, falla);
     }

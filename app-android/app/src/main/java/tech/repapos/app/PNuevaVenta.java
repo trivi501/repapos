@@ -482,7 +482,14 @@ class PNuevaVenta extends Pantalla {
             h.setGravity(Gravity.END);
             der.addView(h);
             String det = Ui.s(p, "codigo") + (Ui.s(p, "categoria").isEmpty() ? "" : (Ui.s(p, "codigo").isEmpty() ? "" : "  ·  ") + Ui.s(p, "categoria"));
-            t.addView(Dialogos.fila(app, Ui.s(p, "nombre"), det, der, v -> agregar(p)));
+            LinearLayout f = Dialogos.fila(app, Ui.s(p, "nombre"), det, der, v -> agregar(p));
+            View img = Imagenes.producto(app, p, 44);
+            if (img != null) {
+                LinearLayout.LayoutParams li = Ui.lp(Ui.dp(app, 44), Ui.dp(app, 44));
+                li.rightMargin = Ui.dp(app, 12);
+                f.addView(img, 0, li);
+            }
+            t.addView(f);
         }
         resultados.addView(t);
     }

@@ -197,6 +197,12 @@ class PInventario extends Pantalla {
         LinearLayout t = Ui.tarjeta(app);
         t.setBackground(Ui.tocable(app, Ui.BLANCO, 12, Ui.BORDE));
         LinearLayout f = Ui.horizontal(app);
+        android.widget.ImageView img = Imagenes.producto(app, pr, 52);
+        if (img != null) {
+            LinearLayout.LayoutParams li = Ui.lp(Ui.dp(app, 52), Ui.dp(app, 52));
+            li.rightMargin = Ui.dp(app, 12);
+            f.addView(img, li);
+        }
         LinearLayout izq = Ui.vertical(app);
         izq.addView(Ui.texto(app, Ui.s(pr, "nombre"), 16, Ui.TEXTO, true));
         String det = detalle(pr);

@@ -197,6 +197,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('inventario/{producto}/donde-hay', [InventarioController::class, 'dondeHay'])->middleware('permission:inventario.ver|ventas.crear|ordenes.editar');
         Route::post('inventario/{producto}/traer', [InventarioController::class, 'traer'])->middleware('permission:inventario.movimiento');
         Route::put('inventario/{inventario}', [InventarioController::class, 'update'])->middleware('permission:inventario.editar');
+        Route::post('inventario/{producto}/imagen', [InventarioController::class, 'ponerImagen'])->middleware('permission:inventario.crear|inventario.editar');
+        Route::delete('inventario/{producto}/imagen', [InventarioController::class, 'quitarImagen'])->middleware('permission:inventario.editar');
         Route::delete('inventario/{inventario}', [InventarioController::class, 'destroy'])->middleware('permission:inventario.eliminar');
 
         // punto de venta

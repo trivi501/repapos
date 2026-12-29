@@ -40,6 +40,7 @@ export interface Producto {
   /** Piezas en las otras sucursales y almacenes. */
   en_otras?: number;
   por_completar?: boolean;
+  imagen_url?: string | null;
 }
 
 interface Datos {

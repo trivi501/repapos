@@ -73,6 +73,10 @@ final class Api {
         enviar(a, "DELETE", ruta, null, null, null, false, ok, null);
     }
 
+    static void delete(App a, String ruta, Ok ok, Falla f) {
+        enviar(a, "DELETE", ruta, null, null, null, false, ok, f);
+    }
+
     /** Un archivo protegido (PDF del recibo): llega como byte[]. */
     static void archivo(App a, String ruta, Ok ok) {
         enviar(a, "GET", ruta, null, null, null, true, ok, null);
@@ -80,9 +84,13 @@ final class Api {
 
     /** Sube una foto (JPEG) con sus campos, como multipart/form-data. Sin internet queda guardada para después. */
     static void foto(App a, String ruta, byte[] jpeg, Map<String, String> campos, Ok ok) {
+        foto(a, ruta, jpeg, campos, ok, null);
+    }
+
+    static void foto(App a, String ruta, byte[] jpeg, Map<String, String> campos, Ok ok, Falla f) {
         JSONObject datos = new JSONObject(campos);
         String limite = "----RepaPOS" + UUID.randomUUID().toString().replace("-", "");
-        enviar(a, "POST", ruta, datos, jpeg, limite, false, ok, null);
+        enviar(a, "POST", ruta, datos, jpeg, limite, false, ok, f);
     }
 
     static byte[] multiparte(String limite, byte[] jpeg, Map<String, String> campos) throws IOException {

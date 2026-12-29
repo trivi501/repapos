@@ -6,6 +6,7 @@ use App\Models\Concerns\DelTaller;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 /** Refacción o accesorio del catálogo del taller. Las existencias se llevan por sucursal. */
 class Producto extends Model
@@ -19,6 +20,13 @@ class Producto extends Model
 
     protected $fillable = ['codigo', 'nombre', 'categoria', 'departamento', 'marca', 'modelos', 'calidad', 'costo', 'precio', 'precio_locatario', 'minimo', 'maximo', 'por_completar'];
 
+    protected $hidden = ['imagen'];
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (Producto $p) => $p->imagen && Storage::disk('public')->delete($p->imagen));
+    }
+
     protected function casts(): array
     {
         return ['costo' => 'decimal:2', 'precio' => 'decimal:2', 'precio_locatario' => 'decimal:2', 'minimo' => 'integer', 'maximo' => 'integer', 'por_completar' => 'boolean'];
@@ -30,6 +38,12 @@ class Producto extends Model
         return $tipoVenta === Venta::LOCATARIO && $this->precio_locatario !== null
             ? (float) $this->precio_locatario
             : (float) $this->precio;
+    }
+
+    /** Dirección de su imagen, o null si no tiene. */
+    public function imagenUrl(): ?string
+    {
+        return $this->imagen ? Storage::disk('public')->url($this->imagen) : null;
     }
 
     /** Existencia en la sucursal en la que se está trabajando. */

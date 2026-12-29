@@ -20,6 +20,7 @@ interface ProductoCatalogo {
   existencia: number;
   /** Piezas en las otras sucursales y almacenes. */
   en_otras?: number;
+  imagen_url?: string | null;
 }
 
 /** Producto conseguido en otro local; pagado: '' = se le debe. */

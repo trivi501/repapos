@@ -12,6 +12,7 @@ use App\Support\BuscadorPiezas;
 use App\Support\Excel;
 use App\Support\Inventario;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
@@ -25,7 +26,7 @@ class InventarioController extends Controller
 
     private function formato(Producto $p): array
     {
-        return $this->verCostos() ? $p->toArray() : collect($p->toArray())->except('costo')->all();
+        return ['imagen_url' => $p->imagenUrl()] + ($this->verCostos() ? $p->toArray() : collect($p->toArray())->except('costo')->all());
     }
 
     public function index(Request $r)
@@ -129,6 +130,33 @@ class InventarioController extends Controller
         $this->anotarPrecios($inventario, $antes);
 
         return response()->json(['message' => 'Producto actualizado.', 'producto' => $this->formato($inventario)]);
+    }
+
+    /** Pone o cambia la imagen del producto (la web y la app ya la mandan reducida). */
+    public function ponerImagen(Request $r, Producto $producto)
+    {
+        $r->validate(['archivo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        // quien solo da de alta le pone imagen al producto nuevo, pero no cambia la que ya tiene
+        abort_if($producto->imagen && ! $r->user()->can('inventario.editar'), 403, 'No tienes permiso para cambiar la imagen de este producto.');
+
+        $anterior = $producto->imagen;
+        $producto->forceFill(['imagen' => $r->file('archivo')->store('productos/'.now()->format('Y/m'), 'public')])->save();
+        if ($anterior) {
+            Storage::disk('public')->delete($anterior);
+        }
+
+        return response()->json(['message' => 'Imagen guardada.', 'imagen_url' => $producto->imagenUrl()]);
+    }
+
+    public function quitarImagen(Producto $producto)
+    {
+        $anterior = $producto->imagen;
+        $producto->forceFill(['imagen' => null])->save();
+        if ($anterior) {
+            Storage::disk('public')->delete($anterior);
+        }
+
+        return response()->json(['message' => 'Imagen eliminada.', 'imagen_url' => null]);
     }
 
     /**
