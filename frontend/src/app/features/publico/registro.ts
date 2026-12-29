@@ -6,12 +6,13 @@ import { ApiService, textoError } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { ErrorCampo, ErroresCampo, irAlCampo } from '../../shared/errores-campo';
+import { FuerzaClave } from '../../shared/fuerza-clave';
 import { AppLogo } from '../../shared/ui';
 import { Producto } from './inicio';
 
 @Component({
   selector: 'app-registro',
-  imports: [FormsModule, RouterLink, AppLogo, ErroresCampo],
+  imports: [FormsModule, RouterLink, AppLogo, ErroresCampo, FuerzaClave],
   styleUrl: '../login/login.scss',
   template: `
     <div class="login-page">
@@ -28,7 +29,7 @@ import { Producto } from './inicio';
         <div class="form-field"><label for="whatsapp">WhatsApp del taller (opcional)</label><input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="10 dígitos" [(ngModel)]="m.whatsapp" aria-describedby="ayuda-whatsapp" /><small class="ayuda" id="ayuda-whatsapp">Sale en tus comprobantes para que te contacten.</small></div>
         <div class="form-field"><label for="name">Tu nombre</label><input id="name" name="name" required autocomplete="name" [(ngModel)]="m.name" /></div>
         <div class="form-field"><label for="email">Correo (con él vas a entrar)</label><input id="email" name="email" type="email" required autocomplete="username" [(ngModel)]="m.email" /></div>
-        <div class="form-field"><label for="password">Contraseña</label><input id="password" name="password" [type]="verClave() ? 'text' : 'password'" aria-describedby="ayuda-clave" required minlength="8" autocomplete="new-password" [(ngModel)]="m.password" /><small class="ayuda" id="ayuda-clave">Mínimo 8 caracteres.</small></div>
+        <div class="form-field"><label for="password">Contraseña</label><input id="password" name="password" [type]="verClave() ? 'text' : 'password'" aria-describedby="ayuda-clave" required minlength="8" autocomplete="new-password" [(ngModel)]="m.password" /><small class="ayuda" id="ayuda-clave">Mínimo 8 caracteres.</small><app-fuerza-clave [clave]="m.password" [datos]="[m.name, m.email, m.taller]" /></div>
         <div class="form-field"><label for="password_confirmation">Repítela</label><input id="password_confirmation" name="password_confirmation" [type]="verClave() ? 'text' : 'password'" required autocomplete="new-password" [(ngModel)]="m.password_confirmation" /></div>
         <label class="check-linea ver-clave"><input type="checkbox" name="ver" [ngModel]="verClave()" (ngModelChange)="verClave.set($event)" /> Ver contraseñas</label>
         <button class="btn btn-primary login-submit" type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Empezar prueba gratis' }}</button>

@@ -9,12 +9,13 @@ import { OrdenService } from '../../core/services/orden.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { textoError } from '../../core/services/api.service';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { FuerzaClave } from '../../shared/fuerza-clave';
 import { ContrasenaNuevaDialogo, PREGUNTA_RESTABLECER } from '../../shared/contrasena-nueva';
 
 @Component({
   selector: 'app-usuarios',
   standalone: true,
-  imports: [TablaTarjetas, ReactiveFormsModule, ContrasenaNuevaDialogo],
+  imports: [TablaTarjetas, ReactiveFormsModule, ContrasenaNuevaDialogo, FuerzaClave],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
 })

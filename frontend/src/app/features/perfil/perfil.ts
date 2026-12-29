@@ -5,10 +5,11 @@ import { Usuario } from '../../core/models/auth.model';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
+import { FuerzaClave } from '../../shared/fuerza-clave';
 
 @Component({
   selector: 'app-perfil',
-  imports: [FormsModule],
+  imports: [FormsModule, FuerzaClave],
   template: `
     <div class="encabezado"><h1>Mi perfil</h1></div>
     <form class="card contenido ancho-3xl" (ngSubmit)="guardar()">
@@ -32,6 +33,7 @@ import { AvisosService } from '../../core/services/avisos.service';
         <div class="form-field">
           <label for="password">Nueva contraseña</label>
           <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" [(ngModel)]="m.password" />
+          <app-fuerza-clave [clave]="m.password" [datos]="[m.name, m.email]" />
         </div>
         <div class="form-field">
           <label for="password_confirmation">Repítela</label>

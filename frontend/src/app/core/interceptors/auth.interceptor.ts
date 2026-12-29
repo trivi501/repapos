@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { reporteErrores } from '../services/errores.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -19,6 +20,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (error.status === 401 && token) {
         // el servidor también vence la sesión web por inactividad
         authService.limpiarSesion('inactividad');
+      }
+      // el servidor no alcanzó a contestar: él no lo puede guardar, se avisa desde aquí
+      if (error.status === 502 || error.status === 504) {
+        reporteErrores.avisar('El servidor no respondió', `${error.status} en ${new URL(req.url, location.origin).pathname.replace(/\/\d+/g, '/{id}')}`);
       }
       // suscripción vencida: solo se puede ver la pantalla de suscripción
       if (error.status === 402) {

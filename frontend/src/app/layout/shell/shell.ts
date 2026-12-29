@@ -71,6 +71,7 @@ const MENU: GrupoMenu[] = [
     items: [
       { ruta: '/ajustes', etiqueta: 'Ajustes', icono: 'settings', color: 'gris', permisos: [] },
       { ruta: '/admin/talleres', etiqueta: 'Talleres', icono: 'building-community', color: 'indigo', permisos: ['talleres.administrar'] },
+      { ruta: '/admin/errores', etiqueta: 'Errores', icono: 'alert-triangle', color: 'rojo', permisos: ['talleres.administrar'] },
     ],
   },
 ];

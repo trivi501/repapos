@@ -176,6 +176,7 @@ export const routes: Routes = [
       { path: 'roles', redirectTo: 'ajustes/roles' },
 
       // dueño del sistema
+      { path: 'admin/errores', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/errores').then((m) => m.Errores) },
       { path: 'admin/talleres', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/talleres').then((m) => m.Talleres) },
     ],
   },

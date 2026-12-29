@@ -99,7 +99,8 @@
           <label for="password">
             {{ usuarioEditando() ? 'Nueva contraseña (opcional)' : 'Contraseña' }}
           </label>
-          <input id="password" type="password" formControlName="password" />
+          <input id="password" type="password" autocomplete="new-password" formControlName="password" />
+          <app-fuerza-clave [clave]="formulario.controls.password.value" [datos]="[formulario.controls.name.value, formulario.controls.email.value]" />
         </div>
         <div class="form-field">
           <label for="sucursal_id">Sucursal</label>

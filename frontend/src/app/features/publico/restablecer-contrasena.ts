@@ -4,12 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, textoError } from '../../core/services/api.service';
 import { AvisosService } from '../../core/services/avisos.service';
+import { FuerzaClave } from '../../shared/fuerza-clave';
 import { AppLogo } from '../../shared/ui';
 
 /** Se abre con el enlace del correo: /restablecer/:token?email=... */
 @Component({
   selector: 'app-restablecer-contrasena',
-  imports: [FormsModule, RouterLink, AppLogo],
+  imports: [FormsModule, RouterLink, AppLogo, FuerzaClave],
   styleUrl: '../login/login.scss',
   template: `
     <div class="login-page">
@@ -33,6 +34,7 @@ import { AppLogo } from '../../shared/ui';
         <div class="form-field">
           <label for="password">Contraseña nueva (mínimo 8)</label>
           <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" [(ngModel)]="m.password" />
+          <app-fuerza-clave [clave]="m.password" [datos]="[m.email]" />
         </div>
         <div class="form-field">
           <label for="password_confirmation">Repítela</label>

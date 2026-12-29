@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // además del archivo de log, quedan en la pantalla "Errores" del dueño del sistema
+        $exceptions->report(function (\Throwable $e): void {
+            \App\Support\RegistroErrores::servidor($e);
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

@@ -50,6 +50,8 @@ Route::post('/password/restablecer', [\App\Http\Controllers\PasswordResetControl
 Route::post('stripe/webhook', \App\Http\Controllers\StripeWebhookController::class);
 // Mercado Pago avisa aquí de los pagos de suscripción (el pago se consulta con ellos antes de abonarlo)
 Route::post('mercadopago/aviso', \App\Http\Controllers\MercadoPagoAvisoController::class)->name('mercadopago.aviso')->middleware('throttle:240,1');
+// la página web avisa aquí de sus errores (pantalla "Errores" del dueño del sistema)
+Route::post('errores', \App\Http\Controllers\ErrorWebController::class)->middleware('throttle:30,1');
 Route::get('/producto', [RegistroController::class, 'producto']);
 
 // Consulta pública del cliente: por folio (sección 08) o con el enlace de su comprobante.
@@ -90,6 +92,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // dueño del sistema
     Route::middleware('permission:talleres.administrar')->prefix('admin')->group(function () {
+        Route::get('errores', [\App\Http\Controllers\Admin\ErrorController::class, 'index']);
+        Route::patch('errores/{error}', [\App\Http\Controllers\Admin\ErrorController::class, 'update']);
         Route::get('talleres', [TallerController::class, 'index']);
         Route::post('talleres', [TallerController::class, 'store'])->middleware('throttle:20,1');
         Route::patch('talleres/{taller}', [TallerController::class, 'update']);
