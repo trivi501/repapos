@@ -1,50 +1,59 @@
 <div class="encabezado">
   <h1>Sucursales</h1>
-  @if (auth.tienePermiso('sucursales.crear') && !nueva()) {
-    <button class="btn btn-primary" type="button" (click)="abrirNueva()">Agregar sucursal</button>
+  @if (auth.tienePermiso('sucursales.crear')) {
+    <button class="btn btn-primary" type="button" (click)="abrir(null)">Agregar sucursal</button>
   }
 </div>
 
-@if (nueva(); as n) {
-  <form class="card contenido sucursal" (ngSubmit)="crear()" aria-labelledby="titulo-nueva">
-    <h2 id="titulo-nueva">Nueva sucursal</h2>
-    <p class="ayuda">Solo si abriste otro local. Para corregir uno que ya tienes, cámbialo en su cuadro y toca Guardar.</p>
-    <div class="campos">
-      <div class="form-field"><label for="s_nombre">Nombre</label><input id="s_nombre" name="nombre" required placeholder="Plaza Tecno" autocomplete="off" [(ngModel)]="n.nombre" /></div>
-      <div class="form-field"><label for="s_dir">Dirección</label><input id="s_dir" name="direccion" autocomplete="off" [(ngModel)]="n.direccion" /></div>
-      <div class="form-field"><label for="s_tel">Teléfono</label><input id="s_tel" name="telefono" type="tel" autocomplete="off" [(ngModel)]="n.telefono" /></div>
-    </div>
-    <label class="check-linea"><input type="checkbox" name="es_almacen" [(ngModel)]="n.es_almacen" /> Es almacén: guarda piezas, pero no vende ni abre caja</label>
-    <div class="acciones">
-      <button class="btn btn-secondary" type="button" (click)="nueva.set(null)">Cancelar</button>
-      <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ guardando() ? 'Agregando…' : 'Agregar sucursal' }}</button>
-    </div>
-  </form>
-}
+<ul class="card lista">
+  @for (s of sucursales(); track s.id) {
+    <li>
+      <button class="fila" type="button" (click)="abrir(s)" [disabled]="!puedeEditar">
+        <span class="icono-fila" [class]="s.es_almacen ? 'ic-ambar' : 'ic-indigo'"><app-icono [n]="s.es_almacen ? 'package' : 'building-store'" /></span>
+        <span class="textos">
+          <span class="nombre">
+            {{ s.nombre }}
+            @if (s.es_almacen) { <span class="badge badge-warning">Almacén</span> }
+            @if (sucursales().length > 1 && s.id === auth.sucursalActual()?.id) { <span class="badge badge-primary">Trabajas aquí</span> }
+          </span>
+          @if (s.direccion || s.telefono) {
+            <span class="renglon">{{ s.direccion || 'Sin dirección' }}</span>
+            <span class="renglon">{{ s.telefono || 'Sin teléfono' }}</span>
+          } @else {
+            <span class="renglon falta">Falta su dirección y teléfono</span>
+          }
+        </span>
+        @if (puedeEditar) { <span class="editar ic-indigo">Editar</span> }
+      </button>
+    </li>
+  }
+</ul>
 
-@for (s of sucursales(); track s.id) {
-  <form class="card contenido sucursal" (ngSubmit)="guardar(s)" [attr.aria-label]="'Sucursal ' + s.nombre">
-    <div class="campos">
-      <div class="form-field"><label [for]="'nombre-' + s.id">Nombre</label><input [id]="'nombre-' + s.id" name="nombre" autocomplete="off" [disabled]="!puedeEditar" [(ngModel)]="s.nombre" /></div>
-      <div class="form-field"><label [for]="'dir-' + s.id">Dirección</label><input [id]="'dir-' + s.id" name="direccion" autocomplete="off" [disabled]="!puedeEditar" [(ngModel)]="s.direccion" /></div>
-      <div class="form-field"><label [for]="'tel-' + s.id">Teléfono</label><input [id]="'tel-' + s.id" name="telefono" type="tel" autocomplete="off" [disabled]="!puedeEditar" [(ngModel)]="s.telefono" /></div>
-    </div>
-    <label class="check-linea"><input type="checkbox" name="es_almacen" [disabled]="!puedeEditar" [(ngModel)]="s.es_almacen" /> Es almacén: guarda piezas, pero no vende ni abre caja</label>
-    <div class="acciones">
-      @if (auth.tienePermiso('sucursales.eliminar') && sucursales().length > 1) {
-        <button class="btn btn-danger" type="button" (click)="eliminar(s)">Eliminar</button>
-      }
-      @if (puedeEditar) {
-        <button class="btn btn-primary" type="submit">Guardar</button>
-      }
-    </div>
-  </form>
-}
+<p class="ayuda">El nombre, la dirección y el teléfono salen en el comprobante del cliente.</p>
+<details class="ayuda">
+  <summary>Qué se comparte entre sucursales</summary>
+  <p>Teléfonos de locatarios, órdenes, caja, cortes e inventario son de cada sucursal. Locatarios, clientes y el catálogo de productos se comparten.</p>
+  <p>Un <strong>almacén</strong> guarda piezas, pero no vende ni abre caja. Desde las sucursales se ve cuántas hay ahí y se traen con «Hay en otras sucursales».</p>
+  <p>En <a routerLink="/usuarios">Usuarios</a> puedes fijar a cada empleado en su sucursal, y en <a routerLink="/ajustes/whatsapp-conexion">WhatsApp → Conexión</a> darle su propio número.</p>
+</details>
 
-<p class="ayuda">
-  El nombre, la dirección y el teléfono salen en el comprobante.
-  Teléfonos de locatarios, órdenes de clientes, caja, cortes e inventario son de cada sucursal. Locatarios, clientes y el catálogo de productos se comparten.
-  Un <strong>almacén</strong> guarda piezas (entradas, conteos, traspasos y kárdex), pero no vende en mostrador ni abre caja; desde las sucursales se ve cuántas hay ahí y se traen con «Hay en otras sucursales».
-  En <a routerLink="/usuarios">Usuarios</a> puedes fijar a cada empleado en su sucursal.
-  Para que una sucursal mande mensajes con su propio número, ve a <a routerLink="/ajustes/whatsapp-conexion">WhatsApp → Conexión</a>.
-</p>
+@if (editando(); as e) {
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="s_titulo" (keydown.escape)="editando.set(null)">
+      <div class="modal-header"><h2 id="s_titulo">{{ e.id ? 'Editar sucursal' : 'Nueva sucursal' }}</h2></div>
+      <form (ngSubmit)="guardar()">
+        <div class="form-field"><label for="s_nombre">Nombre</label><input id="s_nombre" name="nombre" required placeholder="Plaza Tecno" autocomplete="off" [(ngModel)]="e.nombre" /></div>
+        <div class="form-field"><label for="s_dir">Dirección</label><input id="s_dir" name="direccion" autocomplete="off" [(ngModel)]="e.direccion" /></div>
+        <div class="form-field"><label for="s_tel">Teléfono</label><input id="s_tel" name="telefono" type="tel" autocomplete="off" [(ngModel)]="e.telefono" /></div>
+        <label class="check-linea"><input type="checkbox" name="es_almacen" [(ngModel)]="e.es_almacen" /> Es almacén: guarda piezas, pero no vende ni abre caja</label>
+        <div class="modal-actions">
+          @if (e.id && sucursales().length > 1 && auth.tienePermiso('sucursales.eliminar')) {
+            <button class="btn btn-danger eliminar" type="button" (click)="eliminar(e)">Eliminar</button>
+          }
+          <button class="btn btn-secondary" type="button" (click)="editando.set(null)">Cancelar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : e.id ? 'Guardar' : 'Agregar' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

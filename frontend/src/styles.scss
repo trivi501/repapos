@@ -2389,6 +2389,7 @@ app-grafica-barras {
   margin: 0.25rem 0 1.5rem;
   border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 
   a {
