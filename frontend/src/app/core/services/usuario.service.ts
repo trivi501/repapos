@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { Paginado, UsuarioAdmin } from '../models/taller.model';
+import { ContrasenaNueva, Paginado, UsuarioAdmin } from '../models/taller.model';
 
 @Injectable({ providedIn: 'root' })
 export class UsuarioService {
@@ -20,6 +20,10 @@ export class UsuarioService {
 
   actualizar(id: number, datos: { name: string; email: string; password?: string; sucursal_id: number | null; roles: string[]; panel: string[] }) {
     return this.http.put<UsuarioAdmin>(`${this.baseUrl}/${id}`, datos);
+  }
+
+  restablecer(id: number) {
+    return this.http.post<ContrasenaNueva>(`${this.baseUrl}/${id}/restablecer`, {});
   }
 
   eliminar(id: number) {

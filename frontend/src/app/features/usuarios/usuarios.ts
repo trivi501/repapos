@@ -4,16 +4,17 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UsuarioService } from '../../core/services/usuario.service';
 import { RolService } from '../../core/services/rol.service';
 import { AuthService } from '../../core/services/auth.service';
-import { GRAFICAS_BASICAS, GRAFICAS_PANEL, Rol, Sucursal, UsuarioAdmin } from '../../core/models/taller.model';
+import { GRAFICAS_BASICAS, GRAFICAS_PANEL, Rol, Sucursal, UsuarioAdmin, ContrasenaNueva } from '../../core/models/taller.model';
 import { OrdenService } from '../../core/services/orden.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { textoError } from '../../core/services/api.service';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { ContrasenaNuevaDialogo, PREGUNTA_RESTABLECER } from '../../shared/contrasena-nueva';
 
 @Component({
   selector: 'app-usuarios',
   standalone: true,
-  imports: [TablaTarjetas, ReactiveFormsModule],
+  imports: [TablaTarjetas, ReactiveFormsModule, ContrasenaNuevaDialogo],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
 })
@@ -36,6 +37,7 @@ export class Usuarios implements OnInit {
   readonly totalPaginas = signal(1);
   readonly termino = signal('');
   readonly graficas = GRAFICAS_PANEL;
+  readonly contrasena = signal<ContrasenaNueva | null>(null);
 
   readonly formulario = this.fb.group({
     name: ['', Validators.required],
@@ -164,6 +166,14 @@ export class Usuarios implements OnInit {
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.error.set(textoError(e, 'No se pudo guardar el usuario.')),
+    });
+  }
+
+  async restablecer(usuario: UsuarioAdmin): Promise<void> {
+    if (!await this.dialogo.confirmar(PREGUNTA_RESTABLECER(usuario.name), { titulo: 'Restablecer contraseña', aceptar: 'Restablecer' })) return;
+    this.usuarioService.restablecer(usuario.id).subscribe({
+      next: (c) => this.contrasena.set(c),
+      error: (e: HttpErrorResponse) => void this.dialogo.alerta(textoError(e, 'No se pudo restablecer la contraseña.')),
     });
   }
 

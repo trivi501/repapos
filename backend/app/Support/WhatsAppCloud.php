@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Ajuste;
+use App\Models\Sucursal;
 use App\Models\Taller;
 use App\Models\WhatsappMensaje;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -20,6 +21,9 @@ use RuntimeException;
  *   WhatsApp Web. No es oficial: WhatsApp puede bloquear el número si se abusa (mensajes masivos, reportes).
  * - "meta": API oficial de WhatsApp Cloud. Con plantilla, el mensaje va en la variable {{1}} (Meta no acepta
  *   saltos de línea ahí); sin plantilla solo llega a quien escribió en las últimas 24 horas.
+ *
+ * Línea ($linea) = de qué número se habla: null es el WhatsApp general del taller; un id, el propio de esa sucursal.
+ * Los ajustes de una sucursal llevan su id al final de la clave ("wa_api_activo@5").
  */
 class WhatsAppCloud
 {
@@ -34,8 +38,69 @@ class WhatsAppCloud
     // Evolution API
     public const INSTANCIA = 'wa_evo_instancia';
 
+    public const PROPIO = 'wa_propio';             // '1' = la sucursal usa su propio número (siempre con @id)
+
     public const EVOLUTION = 'evolution';
     public const META = 'meta';
+
+    // ------------------------------------------------------------------ líneas (general o de una sucursal)
+
+    private static function clave(string $clave, ?int $linea): string
+    {
+        return $linea ? "{$clave}@{$linea}" : $clave;
+    }
+
+    public static function valor(string $clave, ?int $linea, string $porDefecto = ''): string
+    {
+        return Ajuste::valor(static::clave($clave, $linea), $porDefecto);
+    }
+
+    public static function poner(string $clave, ?int $linea, string $valor): void
+    {
+        Ajuste::poner(static::clave($clave, $linea), $valor);
+    }
+
+    /** La línea que le toca a una sucursal: la suya si tiene número propio, si no la general (null). */
+    public static function lineaDe(?int $tallerId, ?int $sucursalId): ?int
+    {
+        return $tallerId && $sucursalId && Ajuste::valorDe($tallerId, static::clave(self::PROPIO, $sucursalId)) === '1' ? $sucursalId : null;
+    }
+
+    /** La línea de la sucursal en la que se está trabajando. */
+    public static function linea(): ?int
+    {
+        return static::lineaDe(Taller::actualId(), Sucursal::actualId());
+    }
+
+    /** @return array<int, ?int> todas las líneas del taller: la general y las de sucursales con número propio */
+    public static function lineas(int $tallerId): array
+    {
+        $propias = Sucursal::withoutGlobalScopes()->where('taller_id', $tallerId)->orderBy('id')->pluck('id')
+            ->filter(fn ($id) => static::lineaDe($tallerId, $id) !== null);
+
+        return [null, ...$propias->values()->all()];
+    }
+
+    /** Líneas activas por código QR: las que reciben mensajes. */
+    public static function lineasQr(int $tallerId): array
+    {
+        return array_values(array_filter(static::lineas($tallerId), fn ($l) => static::activaPara($tallerId, $l)
+            && Ajuste::valorDe($tallerId, static::clave(self::PROVEEDOR, $l), self::META) === self::EVOLUTION));
+    }
+
+    /** Al borrar una sucursal: desvincula su número y quita sus ajustes. */
+    public static function olvidar(int $sucursalId): void
+    {
+        if (static::valor(self::INSTANCIA, $sucursalId) !== '' && static::evolutionDisponible()) {
+            try {
+                static::evolutionDesconectar($sucursalId);
+            } catch (RuntimeException) {
+                // Evolution apagada: la sucursal se borra de todos modos
+            }
+        }
+        Ajuste::where('clave', 'like', "%@{$sucursalId}")->delete();
+        app()->forgetInstance('ajustes.cache');
+    }
 
     public static function version(): string
     {
@@ -48,27 +113,28 @@ class WhatsAppCloud
         return filled(config('services.evolution.url')) && filled(config('services.evolution.key'));
     }
 
-    public static function proveedor(): string
+    public static function proveedor(?int $linea): string
     {
-        return Ajuste::valor(self::PROVEEDOR, self::META) === self::EVOLUTION ? self::EVOLUTION : self::META;
+        return static::valor(self::PROVEEDOR, $linea, self::META) === self::EVOLUTION ? self::EVOLUTION : self::META;
     }
 
-    /** Credenciales del taller del usuario conectado; null si el envío directo no está activo. */
-    public static function config(): ?array
+    /** Credenciales de esa línea del taller conectado; null si el envío directo no está activo ahí. */
+    public static function config(?int $linea): ?array
     {
-        if (Ajuste::valor(self::ACTIVA) !== '1') {
+        if (static::valor(self::ACTIVA, $linea) !== '1') {
             return null;
         }
-        $dueno = Ajuste::valor(self::DUENO);
+        // si la sucursal no tiene dueño propio, el corte le llega al del taller
+        $dueno = static::valor(self::DUENO, $linea) ?: Ajuste::valor(self::DUENO);
 
-        if (static::proveedor() === self::EVOLUTION) {
+        if (static::proveedor($linea) === self::EVOLUTION) {
             return static::evolutionDisponible()
-                ? ['proveedor' => self::EVOLUTION, 'instancia' => static::instancia(), 'dueno' => $dueno]
+                ? ['proveedor' => self::EVOLUTION, 'instancia' => static::instancia($linea), 'dueno' => $dueno]
                 : null;
         }
 
-        $token = static::token(Ajuste::valor(self::TOKEN));
-        $numeroId = Ajuste::valor(self::NUMERO_ID);
+        $token = static::token(static::valor(self::TOKEN, $linea));
+        $numeroId = static::valor(self::NUMERO_ID, $linea);
         if (! $token || $numeroId === '') {
             return null;
         }
@@ -77,24 +143,24 @@ class WhatsAppCloud
             'proveedor' => self::META,
             'token' => $token,
             'numero_id' => $numeroId,
-            'plantilla' => Ajuste::valor(self::PLANTILLA),
-            'idioma' => Ajuste::valor(self::IDIOMA, 'es_MX'),
+            'plantilla' => static::valor(self::PLANTILLA, $linea),
+            'idioma' => static::valor(self::IDIOMA, $linea, 'es_MX'),
             'dueno' => $dueno,
         ];
     }
 
     /** Para el inicio de sesión (todavía no hay taller elegido en las consultas). */
-    public static function activaPara(int $tallerId): bool
+    public static function activaPara(int $tallerId, ?int $linea = null): bool
     {
-        if (Ajuste::valorDe($tallerId, self::ACTIVA) !== '1') {
+        $valor = fn (string $clave, string $porDefecto = '') => Ajuste::valorDe($tallerId, static::clave($clave, $linea), $porDefecto);
+        if ($valor(self::ACTIVA) !== '1') {
             return false;
         }
-        if (Ajuste::valorDe($tallerId, self::PROVEEDOR, self::META) === self::EVOLUTION) {
+        if ($valor(self::PROVEEDOR, self::META) === self::EVOLUTION) {
             return static::evolutionDisponible();
         }
 
-        return Ajuste::valorDe($tallerId, self::NUMERO_ID) !== ''
-            && static::token(Ajuste::valorDe($tallerId, self::TOKEN)) !== null;
+        return $valor(self::NUMERO_ID) !== '' && static::token($valor(self::TOKEN)) !== null;
     }
 
     public static function token(string $cifrado): ?string
@@ -114,27 +180,27 @@ class WhatsAppCloud
         return Crypt::encryptString($token);
     }
 
-    /** Manda el mensaje y lo registra, haya salido o no. */
-    public static function enviar(string $numero, string $texto): WhatsappMensaje
+    /** Manda el mensaje desde esa línea y lo registra, haya salido o no. */
+    public static function enviar(string $numero, string $texto, ?int $linea): WhatsappMensaje
     {
-        $c = static::config() ?? throw new RuntimeException('El envío directo de WhatsApp no está activo en este taller.');
+        $c = static::config($linea) ?? throw new RuntimeException('El envío directo de WhatsApp no está activo en este taller.');
 
         return $c['proveedor'] === self::EVOLUTION
-            ? static::enviarEvolution($c, $numero, $texto)
-            : static::enviarMeta($c, $numero, $texto);
+            ? static::enviarEvolution($c, $numero, $texto, $linea)
+            : static::enviarMeta($c, $numero, $texto, $linea);
     }
 
     // ------------------------------------------------------------------ Evolution API
 
-    /** Nombre de la instancia de este taller en Evolution API (una por taller). */
-    public static function instancia(): string
+    /** Nombre de la instancia en Evolution API: una por línea. */
+    public static function instancia(?int $linea): string
     {
-        $guardada = Ajuste::valor(self::INSTANCIA);
+        $guardada = static::valor(self::INSTANCIA, $linea);
         if ($guardada !== '') {
             return $guardada;
         }
-        $nombre = 'repapos-taller-'.Taller::actualId();
-        Ajuste::poner(self::INSTANCIA, $nombre);
+        $nombre = 'repapos-taller-'.Taller::actualId().($linea ? "-sucursal-{$linea}" : '');
+        static::poner(self::INSTANCIA, $linea, $nombre);
 
         return $nombre;
     }
@@ -147,10 +213,10 @@ class WhatsAppCloud
     }
 
     /** open = conectado, connecting = esperando el QR, close = desconectado, no_existe = nunca se vinculó. */
-    public static function evolutionEstado(): string
+    public static function evolutionEstado(?int $linea): string
     {
         try {
-            $r = static::evolution()->get('instance/connectionState/'.rawurlencode(static::instancia()));
+            $r = static::evolution()->get('instance/connectionState/'.rawurlencode(static::instancia($linea)));
         } catch (ConnectionException) {
             throw new RuntimeException('No se pudo conectar con Evolution API. Revisa que esté corriendo en el servidor.');
         }
@@ -165,10 +231,10 @@ class WhatsAppCloud
     }
 
     /** Crea la instancia si no existe y regresa el QR para escanear (null si ya está conectado). */
-    public static function evolutionQr(): array
+    public static function evolutionQr(?int $linea): array
     {
-        $instancia = static::instancia();
-        $estado = static::evolutionEstado();
+        $instancia = static::instancia($linea);
+        $estado = static::evolutionEstado($linea);
         if ($estado === 'open') {
             return ['estado' => 'open', 'qr' => null];
         }
@@ -197,10 +263,10 @@ class WhatsAppCloud
      * Le pide a Evolution que avise a RepaPOS de cada mensaje que llega (para el autocontestador de piezas).
      * Con $url vacío apaga el aviso.
      */
-    public static function evolutionWebhook(string $url): void
+    public static function evolutionWebhook(string $url, ?int $linea): void
     {
         try {
-            $r = static::evolution()->post('webhook/set/'.rawurlencode(static::instancia()), ['webhook' => [
+            $r = static::evolution()->post('webhook/set/'.rawurlencode(static::instancia($linea)), ['webhook' => [
                 'enabled' => $url !== '', 'url' => $url !== '' ? $url : 'http://127.0.0.1/apagado',
                 'byEvents' => false, 'base64' => false, 'events' => ['MESSAGES_UPSERT'],
             ]]);
@@ -213,18 +279,18 @@ class WhatsAppCloud
     }
 
     /** Cierra la sesión de WhatsApp en Evolution (el número queda desvinculado). */
-    public static function evolutionDesconectar(): void
+    public static function evolutionDesconectar(?int $linea): void
     {
         try {
-            static::evolution()->delete('instance/logout/'.rawurlencode(static::instancia()));
+            static::evolution()->delete('instance/logout/'.rawurlencode(static::instancia($linea)));
         } catch (ConnectionException) {
             throw new RuntimeException('No se pudo conectar con Evolution API. Revisa que esté corriendo en el servidor.');
         }
     }
 
-    private static function enviarEvolution(array $c, string $numero, string $texto): WhatsappMensaje
+    private static function enviarEvolution(array $c, string $numero, string $texto, ?int $linea): WhatsappMensaje
     {
-        $mensaje = new WhatsappMensaje(['telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(), 'tipo' => WhatsappMensaje::TEXTO]);
+        $mensaje = new WhatsappMensaje(['sucursal_id' => $linea, 'telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(), 'tipo' => WhatsappMensaje::TEXTO]);
         try {
             $r = static::evolution()->post('message/sendText/'.rawurlencode($c['instancia']), ['number' => $numero, 'text' => $texto]);
             if ($r->successful()) {
@@ -252,7 +318,7 @@ class WhatsAppCloud
             $r->status() === 401 => 'Evolution API rechazó la clave: revisa EVOLUTION_API_KEY en el .env del servidor.',
             str_contains($texto, '"exists":false') => 'Ese número no tiene WhatsApp.',
             str_contains(mb_strtolower($texto), 'connection closed') || str_contains(mb_strtolower($texto), 'not connected')
-                => 'El WhatsApp del taller se desconectó: escanea el QR otra vez en Configuración.',
+                => 'Este WhatsApp se desconectó: escanea el QR otra vez en Configuración.',
             default => 'Evolution API respondió: '.mb_substr($texto, 0, 180).' (código '.$r->status().')',
         };
     }
@@ -302,7 +368,7 @@ class WhatsAppCloud
         return $base.' Tus números en esa cuenta: '.$lista.'. Pega ese ID en "ID del número de teléfono" y guarda otra vez.';
     }
 
-    private static function enviarMeta(array $c, string $numero, string $texto): WhatsappMensaje
+    private static function enviarMeta(array $c, string $numero, string $texto, ?int $linea): WhatsappMensaje
     {
         $conPlantilla = $c['plantilla'] !== '';
 
@@ -316,7 +382,7 @@ class WhatsAppCloud
             : ['type' => 'text', 'text' => ['body' => mb_substr($texto, 0, 4096), 'preview_url' => true]];
 
         $mensaje = new WhatsappMensaje([
-            'telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(),
+            'sucursal_id' => $linea, 'telefono' => WhatsappMensaje::claveTelefono($numero), 'texto' => $texto, 'user_id' => auth()->id(),
             'tipo' => $conPlantilla ? WhatsappMensaje::PLANTILLA : WhatsappMensaje::TEXTO,
         ]);
         try {

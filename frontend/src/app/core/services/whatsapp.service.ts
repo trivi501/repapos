@@ -14,7 +14,10 @@ export class WhatsAppService {
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
 
-  readonly apiActiva = computed(() => !!this.auth.usuarioActual()?.taller?.whatsapp_api);
+  readonly apiActiva = computed(
+    // cada sucursal puede tener su propio número: cuenta el de aquella en la que se trabaja
+    () => this.auth.sucursalActual()?.whatsapp_api ?? !!this.auth.usuarioActual()?.taller?.whatsapp_api,
+  );
 
   /** Número y texto de un enlace https://wa.me/525512345678?text=... (sin número, va al dueño). */
   static leerEnlace(url: string): { numero: string; texto: string } | null {

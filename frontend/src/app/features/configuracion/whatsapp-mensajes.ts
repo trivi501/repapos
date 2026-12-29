@@ -110,6 +110,9 @@ const REVISAR_CADA_MS = 8000;
         <div class="wa-buscar">
           <input type="search" placeholder="Buscar, o escribe un número nuevo" aria-label="Buscar chat o número nuevo" [(ngModel)]="buscar" (ngModelChange)="filtro.set($event)" />
         </div>
+        @if (estado()?.sucursal; as s) {
+          <div class="wa-pie tenue">Número propio de <strong>{{ s }}</strong>. Los del general se ven desde otra sucursal.</div>
+        }
         <div class="wa-chats">
           @if (numeroNuevo(); as n) {
             <button type="button" class="wa-chat" (click)="abrir(n)">
@@ -193,7 +196,7 @@ const REVISAR_CADA_MS = 8000;
           <div class="wa-vacio">
             <div>
               <app-icono n="brand-whatsapp" />
-              <p>Elige un chat para ver la conversación y contestar.<br />Los mensajes salen del WhatsApp del taller.</p>
+              <p>Elige un chat para ver la conversación y contestar.<br />Los mensajes salen del WhatsApp {{ estado()?.sucursal ? 'de ' + estado()?.sucursal : 'general del taller' }}.</p>
             </div>
           </div>
         }
@@ -208,7 +211,7 @@ export class WhatsAppChats implements OnInit, OnDestroy {
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
   readonly chats = signal<Chat[]>([]);
-  readonly estado = signal<{ activa: boolean; recibe: boolean } | null>(null);
+  readonly estado = signal<{ activa: boolean; recibe: boolean; sucursal: string | null } | null>(null);
   readonly cargando = signal(true);
   readonly abierto = signal<string | null>(null);
   readonly conversacion = signal<Conversacion | null>(null);
@@ -239,10 +242,10 @@ export class WhatsAppChats implements OnInit, OnDestroy {
   }
 
   cargarChats(): void {
-    this.api.get<{ chats: Chat[]; activa: boolean; recibe: boolean }>('whatsapp/chats').subscribe({
+    this.api.get<{ chats: Chat[]; activa: boolean; recibe: boolean; sucursal: string | null }>('whatsapp/chats').subscribe({
       next: (r) => {
         this.chats.set(r.chats);
-        this.estado.set({ activa: r.activa, recibe: r.recibe });
+        this.estado.set({ activa: r.activa, recibe: r.recibe, sucursal: r.sucursal });
         this.cargando.set(false);
       },
       error: (e: HttpErrorResponse) => {

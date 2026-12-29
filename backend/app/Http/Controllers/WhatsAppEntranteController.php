@@ -45,13 +45,11 @@ class WhatsAppEntranteController extends Controller
         $contestados = 0;
         Taller::$forzado = $tallerId;   // sin usuario conectado: todo lo que se lea o guarde es de este taller
         try {
-            if ($r->filled('instance') && $r->input('instance') !== WhatsAppCloud::instancia()) {
-                abort(404);
-            }
+            $linea = $this->linea($tallerId, $r->input('instance'));
             foreach ($mensajes as $m) {
                 // todo se guarda para los chats; el autocontestador solo contesta si está prendido
-                if ($this->guardar((array) $m) && $bot) {
-                    $contestados += $this->contestar($tallerId, (array) $m) ? 1 : 0;
+                if ($this->guardar((array) $m, $linea) && $bot) {
+                    $contestados += $this->contestar($tallerId, (array) $m, $linea) ? 1 : 0;
                 }
             }
         } finally {
@@ -61,12 +59,26 @@ class WhatsAppEntranteController extends Controller
         return response()->json(['ok' => true, 'contestados' => $contestados]);
     }
 
+    /** A qué número del taller llegó: el general (null) o el propio de una sucursal. */
+    private function linea(int $tallerId, mixed $instancia): ?int
+    {
+        if (blank($instancia)) {
+            return null;
+        }
+        foreach (WhatsAppCloud::lineas($tallerId) as $linea) {
+            if ($instancia === WhatsAppCloud::instancia($linea)) {
+                return $linea;
+            }
+        }
+        abort(404);
+    }
+
     /**
      * Guarda el mensaje en los chats: el que llega y el que se mandó desde el teléfono del taller (los que manda
      * el sistema ya están guardados y Evolution los vuelve a avisar: se reconocen por su id).
      * Regresa true si es un mensaje nuevo que llegó de un cliente (no de grupos ni estados).
      */
-    private function guardar(array $m): bool
+    private function guardar(array $m, ?int $linea): bool
     {
         $key = (array) ($m['key'] ?? []);
         $jid = (string) ($key['remoteJid'] ?? '');
@@ -74,7 +86,7 @@ class WhatsAppEntranteController extends Controller
         if ($jid === '' || str_ends_with($jid, '@g.us') || str_contains($jid, 'broadcast')) {
             return false;
         }
-        if ($id !== '' && WhatsappMensaje::where('meta_id', $id)->exists()) {
+        if ($id !== '' && WhatsappMensaje::deLinea($linea)->where('meta_id', $id)->exists()) {
             return false;   // ya estaba (lo mandó el sistema, o Evolution avisó dos veces)
         }
         $numero = $this->numero($key);
@@ -84,6 +96,7 @@ class WhatsAppEntranteController extends Controller
         }
         $deMi = (bool) ($key['fromMe'] ?? false);
         WhatsappMensaje::create([
+            'sucursal_id' => $linea,
             'telefono' => WhatsappMensaje::claveTelefono($numero),
             'direccion' => $deMi ? WhatsappMensaje::SALIENTE : WhatsappMensaje::ENTRANTE,
             'nombre' => $deMi ? null : (mb_substr(trim((string) ($m['pushName'] ?? '')), 0, 100) ?: null),
@@ -149,7 +162,7 @@ class WhatsAppEntranteController extends Controller
         return $seguro($otro) || ! $seguro($res) ? $otro : $res;
     }
 
-    private function contestar(int $tallerId, array $m): bool
+    private function contestar(int $tallerId, array $m, ?int $linea): bool
     {
         $key = (array) ($m['key'] ?? []);
         $jid = (string) ($key['remoteJid'] ?? '');
@@ -164,11 +177,11 @@ class WhatsAppEntranteController extends Controller
         $numero = str_ends_with($jid, '@s.whatsapp.net') ? strstr($jid, '@', true)
             : (string) (strstr((string) ($key['remoteJidAlt'] ?? $key['senderPn'] ?? ''), '@', true) ?: $jid);
 
-        $pendiente = "autocontestador:{$tallerId}:{$numero}";
+        $pendiente = "autocontestador:{$tallerId}:{$linea}:{$numero}";
         $res = Autocontestador::responder($tallerId, $texto);
         if ($res['saludo']) {
             // "hola": se le saluda y se le pide la pieza, una vez al día por número (no en cada "hola")
-            $saludado = "autocontestador-saludo:{$tallerId}:{$numero}";
+            $saludado = "autocontestador-saludo:{$tallerId}:{$linea}:{$numero}";
             if (Cache::has($saludado)) {
                 return false;
             }
@@ -203,7 +216,7 @@ class WhatsAppEntranteController extends Controller
         RateLimiter::hit($limite, 3600);
 
         try {
-            return WhatsAppCloud::enviar($numero, $res['texto'])->estado === \App\Models\WhatsappMensaje::ENVIADO;
+            return WhatsAppCloud::enviar($numero, $res['texto'], $linea)->estado === \App\Models\WhatsappMensaje::ENVIADO;
         } catch (Throwable $e) {
             Log::warning('Autocontestador: no se pudo contestar por WhatsApp', ['taller' => $tallerId, 'error' => $e->getMessage()]);
 

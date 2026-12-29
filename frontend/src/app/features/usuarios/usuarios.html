@@ -37,6 +37,9 @@
           <td class="acciones">
             @if (authService.tienePermiso('usuarios.editar')) {
               <button class="btn btn-secondary" (click)="abrirEditar(usuario)">Editar</button>
+              @if (usuario.id !== authService.usuarioActual()?.id) {
+                <button class="btn btn-secondary" (click)="restablecer(usuario)">Restablecer contraseña</button>
+              }
             }
             @if (authService.tienePermiso('usuarios.eliminar')) {
               <button class="btn btn-danger" (click)="eliminar(usuario)">Eliminar</button>
@@ -66,6 +69,10 @@
     <button class="btn btn-secondary" (click)="cambiarPagina(1)" [disabled]="pagina() >= totalPaginas()">Siguiente</button>
   </div>
 </div>
+
+@if (contrasena(); as c) {
+  <app-contrasena-nueva [datos]="c" (cerrar)="contrasena.set(null)" />
+}
 
 @if (modalAbierto()) {
   <div class="modal-backdrop" (click)="cerrarModal()">

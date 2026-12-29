@@ -538,6 +538,15 @@
     padding: 0 0.5rem;
   }
 
+  /* cede espacio para que el menú del usuario no se salga de la pantalla */
+  .buscador-general {
+    min-width: 4rem;
+  }
+
+  .buscador-general input {
+    padding-right: 0.5rem;
+  }
+
   .buscador-general input::placeholder {
     font-size: 0.85rem;
   }

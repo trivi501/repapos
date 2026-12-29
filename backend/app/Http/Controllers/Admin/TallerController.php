@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\RegistroController;
+use App\Models\Bitacora;
 use App\Models\Taller;
 use App\Models\User;
+use App\Support\ContrasenaTemporal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +31,7 @@ class TallerController extends Controller
             'talleres' => $talleres->map(fn (Taller $t) => [
                 'id' => $t->id, 'nombre' => $t->nombre, 'whatsapp' => $t->whatsapp, 'notas' => $t->notas, 'estado' => $t->estado,
                 'estado_texto' => $t->estadoTexto(), 'vigente' => $t->vigente(),
-                'admin' => $t->usuarios->first()?->only(['name', 'email']),
+                'admin' => $t->usuarios->first()?->only(['id', 'name', 'email']),
                 'usuarios_count' => $t->usuarios_count, 'telefonos_count' => $t->telefonos_count,
                 'ultimo_uso' => $t->ultimo_uso, 'created_at' => $t->created_at,
             ])->values(),
@@ -76,5 +79,31 @@ class TallerController extends Controller
         }
 
         return response()->json(['message' => $msg]);
+    }
+
+    /** Da de alta un taller en prueba con su administrador; la contraseña se regresa una sola vez, para mandársela por WhatsApp. */
+    public function store(Request $r)
+    {
+        $password = ContrasenaTemporal::generar();
+        $user = RegistroController::crear(['password' => $password] + RegistroController::validar($r));
+
+        return response()->json(['message' => "Taller {$user->taller->nombre} dado de alta."]
+            + ContrasenaTemporal::datos($user, $password, 'tu cuenta de '.config('venta.producto').' ya está lista')
+            + ['numero' => (string) $user->taller->whatsapp], 201)->header('Cache-Control', 'no-store');
+    }
+
+    /** Contraseña nueva al azar para un administrador del taller; se regresa una sola vez, para mandársela por WhatsApp. */
+    public function restablecer(Request $r, Taller $taller, User $user)
+    {
+        abort_unless($user->taller_id === $taller->id && $user->hasRole(User::ROL_ADMIN), 404);
+        abort_if($user->esSuperadmin(), 422, 'La contraseña del dueño del sistema se cambia en Mi perfil y contraseña.');
+
+        $datos = ContrasenaTemporal::poner($user);
+        // queda en la bitácora del taller, para que sepan que no fue nadie de ellos
+        $b = new Bitacora(['tipo' => 'usuarios', 'descripcion' => "Soporte de RepaPOS restableció la contraseña de {$user->name}.", 'datos' => ['usuario_id' => $user->id], 'ip' => $r->ip()]);
+        $b->taller_id = $taller->id;
+        $b->save();
+
+        return response()->json($datos + ['numero' => (string) $taller->whatsapp])->header('Cache-Control', 'no-store');
     }
 }

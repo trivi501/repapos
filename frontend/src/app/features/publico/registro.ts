@@ -66,7 +66,8 @@ export class Registro implements OnInit {
     const errores: ErrorCampo[] = [];
     const falta = (campo: string, texto: string) => errores.push({ campo, texto });
     if (!taller.trim()) falta('taller', 'Escribe el nombre de tu taller.');
-    if (whatsapp.trim() && !/^[\d\s\-+()]{10,20}$/.test(whatsapp.trim())) falta('whatsapp', 'El WhatsApp debe tener al menos 10 dígitos.');
+    // solo cuentan los dígitos: un número pegado desde los contactos trae puntos o caracteres invisibles
+    if (whatsapp.trim() && !/^\d{10,15}$/.test(whatsapp.replace(/\D/g, ''))) falta('whatsapp', 'El WhatsApp debe tener entre 10 y 15 dígitos.');
     if (!name.trim()) falta('name', 'Escribe tu nombre.');
     if (!email.trim()) falta('email', 'Escribe tu correo.');
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) falta('email', 'Ese correo no está completo. Ejemplo: taller@correo.com');

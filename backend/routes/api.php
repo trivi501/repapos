@@ -91,7 +91,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // dueño del sistema
     Route::middleware('permission:talleres.administrar')->prefix('admin')->group(function () {
         Route::get('talleres', [TallerController::class, 'index']);
+        Route::post('talleres', [TallerController::class, 'store'])->middleware('throttle:20,1');
         Route::patch('talleres/{taller}', [TallerController::class, 'update']);
+        Route::post('talleres/{taller}/usuarios/{user}/restablecer', [TallerController::class, 'restablecer'])->middleware('throttle:20,1');
     });
 
     Route::middleware(['suscripcion', 'operacion'])->group(function () {
@@ -270,6 +272,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('usuarios/{user}', [UserController::class, 'show'])->middleware('permission:usuarios.ver');
         Route::post('usuarios', [UserController::class, 'store'])->middleware('permission:usuarios.crear');
         Route::put('usuarios/{user}', [UserController::class, 'update'])->middleware('permission:usuarios.editar');
+        Route::post('usuarios/{user}/restablecer', [UserController::class, 'restablecer'])->middleware(['permission:usuarios.editar', 'throttle:20,1']);
         Route::delete('usuarios/{user}', [UserController::class, 'destroy'])->middleware('permission:usuarios.eliminar');
 
         Route::get('roles', [RoleController::class, 'index'])->middleware('permission:roles.ver');

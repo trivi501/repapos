@@ -72,6 +72,7 @@ class SucursalController extends Controller
                 return response()->json(['message' => "No se puede borrar {$sucursal->nombre}: ya tiene movimientos. Puedes cambiarle el nombre."], 422);
             }
         }
+        \App\Support\WhatsAppCloud::olvidar($sucursal->id);
         $sucursal->delete();
 
         return response()->json(null, 204);

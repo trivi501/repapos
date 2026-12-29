@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\DelTaller;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -24,7 +25,7 @@ class WhatsappMensaje extends Model
 
     protected $table = 'whatsapp_mensajes';
 
-    protected $fillable = ['telefono', 'direccion', 'nombre', 'tipo', 'texto', 'estado', 'error', 'meta_id', 'user_id', 'leido_at'];
+    protected $fillable = ['sucursal_id', 'telefono', 'direccion', 'nombre', 'tipo', 'texto', 'estado', 'error', 'meta_id', 'user_id', 'leido_at'];
 
     protected function casts(): array
     {
@@ -40,6 +41,12 @@ class WhatsappMensaje extends Model
         $d = preg_replace('/\D/', '', $numero);
 
         return strlen($d) === 13 && str_starts_with($d, '521') ? '52'.substr($d, 3) : $d;
+    }
+
+    /** Los de un solo número: el general del taller (null) o el propio de una sucursal. */
+    public function scopeDeLinea(Builder $q, ?int $linea): void
+    {
+        $linea ? $q->where('whatsapp_mensajes.sucursal_id', $linea) : $q->whereNull('whatsapp_mensajes.sucursal_id');
     }
 
     public function user(): BelongsTo

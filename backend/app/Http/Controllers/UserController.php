@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bitacora;
 use App\Models\User;
+use App\Support\ContrasenaTemporal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -134,6 +135,18 @@ class UserController extends Controller
         }
 
         return response()->json($user->load('roles:id,name'));
+    }
+
+    /** Le pone una contraseña al azar y la regresa una sola vez, para mandársela por WhatsApp. */
+    public function restablecer(Request $request, User $user)
+    {
+        $this->puedeModificar($request, $user);
+        abort_if($user->is($request->user()), 422, 'La tuya se cambia en Mi perfil y contraseña.');
+
+        $datos = ContrasenaTemporal::poner($user);
+        Bitacora::registrar('usuarios', "Restableció la contraseña de {$user->name}.", ['usuario_id' => $user->id]);
+
+        return response()->json($datos)->header('Cache-Control', 'no-store');
     }
 
     public function destroy(Request $request, User $user)

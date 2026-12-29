@@ -13,21 +13,41 @@ class RegistroController extends Controller
 {
     public function store(Request $r)
     {
-        $d = $r->validate([
+        $user = static::crear(static::validar($r, ['password' => ['required', 'confirmed', Password::min(8)]]));
+
+        return response()->json([
+            'token' => $user->createToken(AuthController::nombreToken($r))->plainTextToken,
+            'user' => AuthController::formatUser($user),
+            'message' => '¡Bienvenido! Tu prueba gratis de '.config('venta.dias_prueba').' días ya empezó.',
+        ], 201);
+    }
+
+    /** Los datos para dar de alta un taller, por su dueño o desde el panel del dueño del sistema. */
+    public static function validar(Request $r, array $mas = []): array
+    {
+        // un número pegado desde los contactos del celular trae puntos o caracteres invisibles: solo cuentan los dígitos
+        if ($r->filled('whatsapp') && is_string($r->input('whatsapp'))) {
+            $r->merge(['whatsapp' => preg_replace('/\D/', '', $r->input('whatsapp')) ?: '0']);
+        }
+
+        return $r->validate([
             'taller' => ['required', 'string', 'max:120'],
-            'whatsapp' => ['nullable', 'regex:/^[\d\s\-\+\(\)]{10,20}$/'],
+            'whatsapp' => ['nullable', 'string', 'regex:/^\d{10,15}$/'],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-        ], [
-            'taller.required' => 'Escribe el nombre de tu taller.',
-            'whatsapp.regex' => 'El WhatsApp debe tener al menos 10 dígitos.',
+        ] + $mas, [
+            'taller.required' => 'Escribe el nombre del taller.',
+            'whatsapp.regex' => 'El WhatsApp debe tener entre 10 y 15 dígitos.',
         ]);
+    }
 
-        $user = DB::transaction(function () use ($d) {
+    /** Crea el taller en prueba y a su administrador. */
+    public static function crear(array $d): User
+    {
+        return DB::transaction(function () use ($d) {
             $taller = Taller::create([
                 'nombre' => trim($d['taller']),
-                'whatsapp' => preg_replace('/\D/', '', (string) ($d['whatsapp'] ?? '')) ?: null,
+                'whatsapp' => $d['whatsapp'] ?? null,
                 'estado' => Taller::PRUEBA,
                 'prueba_hasta' => today()->addDays(config('venta.dias_prueba')),
             ]);
@@ -38,12 +58,6 @@ class RegistroController extends Controller
 
             return $user;
         });
-
-        return response()->json([
-            'token' => $user->createToken(AuthController::nombreToken($r))->plainTextToken,
-            'user' => AuthController::formatUser($user),
-            'message' => '¡Bienvenido! Tu prueba gratis de '.config('venta.dias_prueba').' días ya empezó.',
-        ], 201);
     }
 
     /** Datos públicos del producto para la página de venta. */

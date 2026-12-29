@@ -48,7 +48,9 @@ class AutocontestadorController extends Controller
         try {
             // el aviso de Evolution se queda prendido aunque se apague el bot: con él llegan los chats
             if ($prender || $this->whatsappListo($tallerId)) {
-                static::prenderAviso();
+                foreach (WhatsAppCloud::lineasQr($tallerId) as $linea) {
+                    static::prenderAviso($linea);
+                }
             }
         } catch (RuntimeException $e) {
             if ($prender) {
@@ -62,22 +64,22 @@ class AutocontestadorController extends Controller
 
     private function whatsappListo(int $tallerId): bool
     {
-        return WhatsAppCloud::activaPara($tallerId) && Ajuste::valor(WhatsAppCloud::PROVEEDOR) === WhatsAppCloud::EVOLUTION;
+        return WhatsAppCloud::lineasQr($tallerId) !== [];
     }
 
     /**
-     * Pide a Evolution que avise de cada mensaje (para los chats y el autocontestador) en el taller conectado.
+     * Pide a Evolution que avise de cada mensaje (para los chats y el autocontestador) en esa línea del taller conectado.
      *
      * @throws RuntimeException si Evolution no responde
      */
-    public static function prenderAviso(): void
+    public static function prenderAviso(?int $linea): void
     {
         $token = Ajuste::valor(Autocontestador::WHATSAPP_TOKEN);
         if ($token === '') {
             $token = Str::random(32);
             Ajuste::poner(Autocontestador::WHATSAPP_TOKEN, $token);
         }
-        WhatsAppCloud::evolutionWebhook(static::urlAviso($token));
+        WhatsAppCloud::evolutionWebhook(static::urlAviso($token), $linea);
     }
 
     /** Dirección a la que Evolution avisa de cada mensaje. */

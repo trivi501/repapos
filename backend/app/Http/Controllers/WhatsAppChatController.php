@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cliente;
 use App\Models\Locatario;
+use App\Models\Sucursal;
 use App\Models\WhatsappMensaje;
 use App\Support\WhatsApp;
 use App\Support\WhatsAppCloud;
@@ -11,13 +12,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/** Chats de WhatsApp del taller, como en WhatsApp: la lista de conversaciones, cada conversación y responder. */
+/**
+ * Chats de WhatsApp, como en WhatsApp: la lista de conversaciones, cada conversación y responder.
+ * Se ven los del número de la sucursal en la que se trabaja (o los del general, si no tiene propio).
+ */
 class WhatsAppChatController extends Controller
 {
     /** Conversaciones, la más reciente arriba, con su último mensaje y cuántos no se han leído. */
     public function index(Request $r)
     {
-        $ultimos = WhatsappMensaje::query()->toBase()
+        $linea = WhatsAppCloud::linea();
+        $ultimos = WhatsappMensaje::deLinea($linea)->toBase()
             ->selectRaw('telefono, MAX(id) as ultimo_id, SUM(CASE WHEN direccion = ? AND leido_at IS NULL THEN 1 ELSE 0 END) as sin_leer', [WhatsappMensaje::ENTRANTE])
             ->groupBy('telefono');
         $chats = WhatsappMensaje::query()
@@ -42,9 +47,11 @@ class WhatsAppChatController extends Controller
 
         return response()->json([
             'chats' => $lista->values(),
-            'activa' => WhatsAppCloud::config() !== null,
+            'activa' => WhatsAppCloud::config($linea) !== null,
             // con el WhatsApp por QR llegan los mensajes; con Meta solo se ven los que se mandan
-            'recibe' => WhatsAppCloud::proveedor() === WhatsAppCloud::EVOLUTION,
+            'recibe' => WhatsAppCloud::proveedor($linea) === WhatsAppCloud::EVOLUTION,
+            // nombre de la sucursal cuando el número es suyo (null = el general del taller)
+            'sucursal' => $linea ? Sucursal::whereKey($linea)->value('nombre') : null,
         ]);
     }
 
@@ -52,9 +59,10 @@ class WhatsAppChatController extends Controller
     public function show(string $telefono)
     {
         $telefono = WhatsappMensaje::claveTelefono($telefono);
-        $mensajes = WhatsappMensaje::with('user:id,name')->where('telefono', $telefono)
+        $linea = WhatsAppCloud::linea();
+        $mensajes = WhatsappMensaje::with('user:id,name')->deLinea($linea)->where('telefono', $telefono)
             ->latest('id')->limit(300)->get()->reverse()->values();
-        WhatsappMensaje::where('telefono', $telefono)->where('direccion', WhatsappMensaje::ENTRANTE)
+        WhatsappMensaje::deLinea($linea)->where('telefono', $telefono)->where('direccion', WhatsappMensaje::ENTRANTE)
             ->whereNull('leido_at')->update(['leido_at' => now()]);
 
         return response()->json([
@@ -71,14 +79,15 @@ class WhatsAppChatController extends Controller
     public function responder(Request $r, string $telefono)
     {
         $d = $r->validate(['texto' => ['required', 'string', 'max:4096']]);
-        if (! WhatsAppCloud::config()) {
+        $linea = WhatsAppCloud::linea();
+        if (! WhatsAppCloud::config($linea)) {
             return response()->json(['message' => 'El envío directo de WhatsApp no está activo: actívalo en Ajustes → WhatsApp → Conexión.'], 422);
         }
         $numero = WhatsApp::numero($telefono);
         if (! $numero || strlen($numero) < 11) {
             return response()->json(['message' => 'Ese número no es válido: escribe los 10 dígitos.'], 422);
         }
-        $m = WhatsAppCloud::enviar($numero, trim($d['texto']));
+        $m = WhatsAppCloud::enviar($numero, trim($d['texto']), $linea);
         if ($m->estado !== WhatsappMensaje::ENVIADO) {
             return response()->json(['message' => "No se envió: {$m->error}"], 422);
         }
@@ -89,16 +98,17 @@ class WhatsAppChatController extends Controller
     /** Vuelve a pedir a Evolution que avise de los mensajes que llegan (si los chats no se llenan). */
     public function recibir()
     {
-        if (! WhatsAppCloud::config() || WhatsAppCloud::proveedor() !== WhatsAppCloud::EVOLUTION) {
+        $linea = WhatsAppCloud::linea();
+        if (! WhatsAppCloud::config($linea) || WhatsAppCloud::proveedor($linea) !== WhatsAppCloud::EVOLUTION) {
             return response()->json(['message' => 'Para recibir mensajes aquí, vincula el WhatsApp con código QR (Evolution API) y actívalo.'], 422);
         }
         try {
-            AutocontestadorController::prenderAviso();
+            AutocontestadorController::prenderAviso($linea);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['message' => 'Listo: los mensajes que lleguen al WhatsApp del taller aparecerán aquí.']);
+        return response()->json(['message' => 'Listo: los mensajes que lleguen a este WhatsApp aparecerán aquí.']);
     }
 
     /**

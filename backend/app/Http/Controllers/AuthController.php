@@ -86,6 +86,8 @@ class AuthController extends Controller
             'pantalla_inicial' => $user->pantalla_inicial,
             'sucursales' => $user->taller_id
                 ? Sucursal::withoutGlobalScopes()->where('taller_id', $user->taller_id)->orderBy('es_almacen')->orderBy('id')->get(['id', 'nombre', 'es_almacen'])
+                    // el WhatsApp que le toca (el suyo o el general) envía directo
+                    ->each(fn ($s) => $s->setAttribute('whatsapp_api', \App\Support\WhatsAppCloud::activaPara($user->taller_id, \App\Support\WhatsAppCloud::lineaDe($user->taller_id, $s->id))))
                 : [],
             'taller' => $taller ? [
                 'id' => $taller->id,

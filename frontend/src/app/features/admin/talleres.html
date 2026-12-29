@@ -1,6 +1,7 @@
 <div class="encabezado">
   <h1>Talleres (panel del dueño)</h1>
   <input class="search-input" type="search" placeholder="Buscar taller…" aria-label="Buscar taller" [(ngModel)]="q" (keyup.enter)="cargar()" />
+  <button class="btn btn-primary" type="button" (click)="abrirNuevo()">Nuevo taller</button>
 </div>
 
 @if (d(); as x) {
@@ -28,7 +29,11 @@
                 <button class="enlace" (click)="actuar(t, 'notas', { notas: t.notas })">Guardar</button>
               </div>
             </td>
-            <td>{{ t.admin?.name }}<div class="tenue"><small>{{ t.admin?.email }}</small></div></td>
+            <td>{{ t.admin?.name }}<div class="tenue"><small>{{ t.admin?.email }}</small></div>
+              @if (t.admin) {
+                <button class="enlace" (click)="restablecer(t)">Restablecer contraseña</button>
+              }
+            </td>
             <td>
               <span class="badge" [class.badge-danger]="!t.vigente" [class.badge-success]="t.vigente && (t.estado === 'activo' || t.estado === 'cortesia')" [class.badge-warning]="t.vigente && t.estado === 'prueba'">{{ t.estado_texto }}</span>
             </td>
@@ -42,7 +47,7 @@
             <td>
               <div class="acciones-fila">
                 <span class="grupo-en-linea">
-                  <select [attr.aria-label]="'Meses a activar de ' + t.nombre" [(ngModel)]="meses[t.id]">
+                  <select [attr.aria-label]="'Meses a activar de ' + t.nombre" [ngModel]="meses[t.id] ?? 1" (ngModelChange)="meses[t.id] = $event">
                     <option [ngValue]="1">1 mes</option>
                     <option [ngValue]="3">3 meses</option>
                     <option [ngValue]="6">6 meses</option>
@@ -67,4 +72,27 @@
     </table>
   </div>
   <p class="ayuda">"Activar / renovar" suma los meses a lo que ya tenga pagado (o desde hoy si estaba vencido o en prueba).</p>
+}
+
+@if (nuevo(); as n) {
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="nuevo-titulo" (keydown.escape)="nuevo.set(null)">
+      <div class="modal-header"><h2 id="nuevo-titulo">Nuevo taller</h2></div>
+      <form [erroresCampo]="errores()" (ngSubmit)="crear()" novalidate>
+        <div class="form-field"><label for="nuevo-taller">Nombre del taller</label><input id="nuevo-taller" name="taller" maxlength="120" [(ngModel)]="n.taller" /></div>
+        <div class="form-field"><label for="nuevo-whatsapp">WhatsApp (opcional)</label><input id="nuevo-whatsapp" name="whatsapp" type="tel" placeholder="10 dígitos" [(ngModel)]="n.whatsapp" /></div>
+        <div class="form-field"><label for="nuevo-name">Nombre del administrador</label><input id="nuevo-name" name="name" maxlength="120" autocomplete="off" [(ngModel)]="n.name" /></div>
+        <div class="form-field"><label for="nuevo-email">Correo del administrador</label><input id="nuevo-email" name="email" type="email" autocomplete="off" [(ngModel)]="n.email" /></div>
+        <p class="ayuda">Empieza con la prueba gratis. La contraseña se genera al azar y la puedes mandar por WhatsApp al terminar.</p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" (click)="nuevo.set(null)">Cancelar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ guardando() ? 'Creando…' : 'Dar de alta' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (contrasena(); as c) {
+  <app-contrasena-nueva [datos]="c" (cerrar)="contrasena.set(null)" />
 }

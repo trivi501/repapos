@@ -183,6 +183,16 @@ export interface UsuarioAdmin {
   panel?: string[];
 }
 
+/** Contraseña al azar recién puesta: el servidor la regresa una sola vez. */
+export interface ContrasenaNueva {
+  nombre: string;
+  email: string;
+  password: string;
+  /** Mensaje listo para WhatsApp. */
+  texto: string;
+  numero?: string;
+}
+
 /** Cada gráfica del panel tiene su permiso. */
 export const GRAFICAS_PANEL: { permiso: string; nombre: string }[] = [
   { permiso: 'panel.ingresos', nombre: 'Cobros y salidas' },
