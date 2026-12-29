@@ -1,12 +1,12 @@
-import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { sucursalParecida } from './parecida';
 
 interface Sucursal {
   id: number;
@@ -18,19 +18,13 @@ interface Sucursal {
 
 @Component({
   selector: 'app-sucursales',
-  imports: [TablaTarjetas, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './sucursales.html',
   styles: `
-    /* en pantalla ancha todo en una línea; en angosta se acomoda en dos */
-    .fila-sucursal { flex-wrap: nowrap; }
-    @media (max-width: 1280px) { .fila-sucursal { flex-wrap: wrap; max-width: 36rem; } }
-    .chip-almacen {
-      display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
-      padding: 0.4rem 0.7rem; border: 1px solid var(--color-border); border-radius: var(--radius);
-      font-size: 0.85rem; cursor: pointer; color: var(--color-text-muted, inherit);
-    }
-    .chip-almacen.activo { border-color: var(--color-primary); color: var(--color-primary); font-weight: 600; }
-    .chip-almacen input { margin: 0; }
+    .sucursal { margin-bottom: 1rem; }
+    .campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 0 1rem; }
+    .acciones { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+    @media (max-width: 760px) { .campos { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class Sucursales implements OnInit {
@@ -40,7 +34,11 @@ export class Sucursales implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly sucursales = signal<Sucursal[]>([]);
-  nueva = { nombre: '', direccion: '', telefono: '', es_almacen: false };
+  /** La que se está agregando; null = formulario cerrado. */
+  readonly nueva = signal<Omit<Sucursal, 'id'> | null>(null);
+  readonly guardando = signal(false);
+  readonly puedeEditar = this.auth.tienePermiso('sucursales.editar');
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.cargar();
@@ -60,13 +58,30 @@ export class Sucursales implements OnInit {
     this.cargar();
   }
 
-  crear(): void {
-    this.api.post<{ message: string }>('sucursales', this.nueva).subscribe({
+  abrirNueva(): void {
+    this.nueva.set({ nombre: '', direccion: '', telefono: '', es_almacen: false });
+    afterNextRender(() => document.getElementById('s_nombre')?.focus(), { injector: this.injector });
+  }
+
+  async crear(): Promise<void> {
+    const n = this.nueva();
+    if (!n || this.guardando()) return;
+    const otra = sucursalParecida(n, this.sucursales());
+    if (otra && !await this.dialogo.confirmar(
+      `Ya tienes "${otra.nombre}", que parece la misma. Si solo quieres corregirla, cancela y cámbiala en su cuadro.`,
+      { titulo: '¿Es otra sucursal?', aceptar: 'Sí, es otra', cancelar: 'Cancelar' },
+    )) return;
+    this.guardando.set(true);
+    this.api.post<{ message: string }>('sucursales', n).subscribe({
       next: (r) => {
-        this.nueva = { nombre: '', direccion: '', telefono: '', es_almacen: false };
+        this.guardando.set(false);
+        this.nueva.set(null);
         this.alTerminar(r.message);
       },
-      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+      error: (e: HttpErrorResponse) => {
+        this.guardando.set(false);
+        this.avisos.fallo(e);
+      },
     });
   }
 
