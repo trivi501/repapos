@@ -42,8 +42,9 @@
         <div class="taller">{{ $venta->taller->nombre }}</div>
         @if ($doc['encabezado'] !== '')<div class="chico">{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
         @if ($ver['direccion'])
+            @if ($venta->sucursal?->nombre)<div class="chico">Sucursal {{ $venta->sucursal->nombre }}</div>@endif
             @if ($venta->sucursal->direccion)<div class="chico">{{ $venta->sucursal->direccion }}</div>@endif
-            @if ($venta->sucursal->telefono)<div class="chico">Tel. {{ $venta->sucursal->telefono }}</div>@endif
+            @if ($venta->sucursal->telefono || $venta->taller->whatsapp)<div class="chico">Tel. {{ $venta->sucursal->telefono ?: $venta->taller->whatsapp }}</div>@endif
         @endif
     </div>
     @if ($logoLado)</td>@if ($doc['logo_pos'] === 'derecha')<td style="width: 1%; padding-left: 5px; vertical-align: middle;">{!! $imgLogo !!}</td>@endif</tr></table>@endif

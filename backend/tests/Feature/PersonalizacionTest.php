@@ -207,6 +207,43 @@ class PersonalizacionTest extends TestCase
         $this->post('/api/personalizacion/vista-previa/venta', ['documento' => ['papel' => 'carta']])->assertOk();
     }
 
+    public function test_el_ticket_de_venta_lleva_el_nombre_y_los_datos_de_la_sucursal(): void
+    {
+        $u = $this->usuario();
+        \App\Models\Sucursal::withoutGlobalScopes()->where('taller_id', $u->taller_id)
+            ->update(['nombre' => 'Centro Norte', 'direccion' => 'Av. Juárez 12', 'telefono' => '6141234567']);
+        $p = $this->postJson('/api/inventario', ['nombre' => 'Mica', 'categoria' => 'Micas', 'costo' => 60, 'precio' => 100, 'minimo' => 1, 'existencia_inicial' => 2])
+            ->assertCreated()->json('producto.id');
+        $this->abrirCaja();
+        // no se vende más de lo que hay en stock
+        $this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p, 'cantidad' => 3, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'recibido' => 300])
+            ->assertStatus(422);
+        $id = $this->postJson('/api/ventas', ['lineas' => [['producto_id' => $p, 'cantidad' => 2, 'precio' => 100]], 'metodo' => 'EFECTIVO', 'recibido' => 200])
+            ->assertCreated()->json('venta.id');
+
+        $this->getJson("/api/ventas/{$id}/ticket")->assertOk()
+            ->assertJsonPath('venta.sucursal.nombre', 'Centro Norte')
+            ->assertJsonPath('venta.sucursal.direccion', 'Av. Juárez 12')
+            ->assertJsonPath('venta.sucursal.telefono', '6141234567');
+
+        // el PDF (moderno y clásico): se guarda con qué datos se dibujó la nota y se vuelve a dibujar como HTML
+        $vistas = [];
+        \Illuminate\Support\Facades\View::composer(['pdf.venta', 'pdf.clasico.venta'], function ($vista) use (&$vistas) {
+            $vistas[] = [$vista->getName(), $vista->getData()];
+        });
+        foreach (['moderno', 'clasico'] as $diseno) {
+            $vistas = [];
+            $this->putJson('/api/personalizacion', ['documentos' => ['venta' => ['papel' => 'ticket80', 'diseno' => $diseno]]])->assertOk();
+            $this->get("/api/ventas/{$id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+            $this->assertNotEmpty($vistas, "No se dibujó la nota ({$diseno})");
+            [$nombre, $datos] = $vistas[0];
+            $html = view($nombre, $datos)->render();
+            $this->assertStringContainsString('Sucursal Centro Norte', $html, $diseno);
+            $this->assertStringContainsString('Av. Juárez 12', $html, $diseno);
+            $this->assertStringContainsString('6141234567', $html, $diseno);
+        }
+    }
+
     public function test_letra_etiquetas_orden_y_textos_propios(): void
     {
         $this->usuario();

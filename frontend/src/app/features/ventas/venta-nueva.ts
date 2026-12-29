@@ -264,7 +264,31 @@ export class VentaNueva implements OnInit, OnDestroy {
 
   cambiarCantidad(l: Linea, mas: number): void {
     const cantidad = Number(l.cantidad) + mas;
+    if (mas > 0 && cantidad > this.maximo(l)) return this.sinMas(l.nombre, this.maximo(l), l.producto_id);
     if (cantidad >= 1) this.carrito.update((c) => c.map((x) => (x === l ? { ...x, cantidad } : x)));
+  }
+
+  /** Lo más que se puede vender de un renglón: lo que hay en stock de esta sucursal (o las piezas del alta exprés). */
+  maximo(l: Linea): number {
+    if (l.producto_id === null) return l.express ? l.express.piezas : Infinity;
+    return l.bodega ? Infinity : this.existencia(l.producto_id);
+  }
+
+  /** Al escribir la cantidad no se deja pasar de lo que hay. */
+  ajustarCantidad(l: Linea, campo?: HTMLInputElement): void {
+    const tope = this.maximo(l);
+    if (Number(l.cantidad) > tope) {
+      l.cantidad = tope;
+      // el número ya era ese: ngModel no repinta la casilla, se pone a mano
+      if (campo) campo.value = String(tope);
+      this.sinMas(l.nombre, tope, l.producto_id);
+    }
+  }
+
+  /** No hay más piezas: se avisa y, si hay en otras sucursales, se ofrece ver dónde. */
+  private sinMas(nombre: string, hay: number, id: number | null): void {
+    this.avisos.fallo(hay > 0 ? `Solo hay ${hay} de ${nombre} en stock.` : `No hay ${nombre} en stock.`);
+    if (id !== null && this.enOtras(id) > 0) this.dondeHay.set({ producto: { id, nombre }, necesita: hay + 1 });
   }
 
   async vaciar(): Promise<void> {
@@ -292,6 +316,18 @@ export class VentaNueva implements OnInit, OnDestroy {
   }
 
   agregar(p: ProductoCatalogo, piezas = 1): void {
+    // no se agrega más de lo que hay en stock
+    const ya = this.carrito().find((l) => l.producto_id === p.id);
+    const libres = (ya ? this.maximo(ya) : p.existencia) - (ya ? Number(ya.cantidad) : 0);
+    if (libres <= 0) {
+      this.sinMas(p.nombre, ya ? this.maximo(ya) : p.existencia, p.id);
+      this.limpiarBusqueda();
+      return;
+    }
+    if (piezas > libres) {
+      this.sinMas(p.nombre, ya ? this.maximo(ya) : p.existencia, p.id);
+      piezas = libres;
+    }
     this.carrito.update((c) => {
       const ya = c.find((l) => l.producto_id === p.id);
       return ya

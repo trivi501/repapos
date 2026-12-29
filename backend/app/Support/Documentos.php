@@ -130,7 +130,7 @@ class Documentos
         $ticket = in_array($doc['papel'], ['ticket80', 'ticket58'], true);
         $datos['s'] = Personalizacion::estilo($doc, $ticket ? 'mono' : 'sans');
         // en ticket el largo crece con lo que lleva
-        $alto = 150 + 6 * $grupo->count() + 5 * count($datos['extras'])
+        $alto = 154 + 6 * $grupo->count() + 5 * count($datos['extras'])
             + ($doc['mostrar']['clausulas'] ? 4.2 * mb_strlen($datos['terminos']) / ($doc['papel'] === 'ticket58' ? 34 : 48) : 0)
             + ($doc['mostrar']['revision'] ? 18 : 0) + ($doc['mostrar']['fisico'] && $o->estado_fisico ? 4 * count($o->estado_fisico) : 0) + ($doc['mostrar']['qr'] ? 32 : 0) + ($datos['logo'] ? 20 * $datos['s']['logo'] : 0)
             + 4.2 * mb_strlen($doc['texto']) / ($doc['papel'] === 'ticket58' ? 34 : 48) + 4 * substr_count($doc['texto'].$doc['encabezado'], "\n");
@@ -170,7 +170,7 @@ class Documentos
         // el largo crece con los productos (y en 58 mm los nombres ocupan más renglones)
         $s = Personalizacion::estilo($doc, 'mono');
         $porRenglon = $angosto ? 34 : 48;
-        $alto = (95 + ($angosto ? 13 : 9) * $v->detalles->count() + ($logo ? 22 * $s['logo'] : 0) + ((float) $v->descuento > 0 ? 8 : 0)
+        $alto = (99 + ($angosto ? 13 : 9) * $v->detalles->count() + ($logo ? 22 * $s['logo'] : 0) + ((float) $v->descuento > 0 ? 8 : 0)
             + 4 * (substr_count($doc['encabezado'].$doc['clausulas'].$doc['texto'], "\n") + ($doc['encabezado'] !== '' ? 1 : 0))
             + 4.2 * (mb_strlen($doc['clausulas']) + mb_strlen($doc['texto'])) / $porRenglon
             + ($doc['diseno'] !== 'clasico' ? 12 + 3 * $v->detalles->count() : 0)) * $s['k'];

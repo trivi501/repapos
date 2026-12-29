@@ -30,6 +30,7 @@
         <div class="grande">{{ $orden->taller->nombre }}</div>
         @if ($doc['encabezado'] !== '')<div>{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
         @if ($ver['direccion'])
+            @if ($orden->sucursal?->nombre)<div>Sucursal {{ $orden->sucursal->nombre }}</div>@endif
             @if ($orden->sucursal->direccion)<div>{{ $orden->sucursal->direccion }}</div>@endif
             @if ($orden->sucursal->telefono || $orden->taller->whatsapp)<div>Tel. {{ $orden->sucursal->telefono ?: $orden->taller->whatsapp }}</div>@endif
         @endif

@@ -138,7 +138,7 @@
           <div class="linea-cifras">
             <div class="cantidad">
               <button type="button" (click)="cambiarCantidad(l, -1)" [disabled]="l.cantidad <= 1" [attr.aria-label]="'Una pieza menos de ' + l.nombre">−</button>
-              <input type="number" min="1" [attr.aria-label]="'Cantidad de ' + l.nombre" [(ngModel)]="l.cantidad" (focus)="$any($event.target).select()" />
+              <input type="number" min="1" [attr.aria-label]="'Cantidad de ' + l.nombre" [(ngModel)]="l.cantidad" (ngModelChange)="ajustarCantidad(l, campoCant)" #campoCant (focus)="$any($event.target).select()" />
               <button type="button" (click)="cambiarCantidad(l, 1)" [attr.aria-label]="'Una pieza más de ' + l.nombre">+</button>
             </div>
             <label class="precio"><span>$</span><input type="number" min="0" step="0.01" [attr.aria-label]="'Precio de ' + l.nombre" [(ngModel)]="l.precio" (focus)="$any($event.target).select()" /></label>
@@ -149,9 +149,6 @@
               <span>{{ hay(l) > 0 ? 'Solo hay ' + hay(l) : 'No hay en stock' }}</span>
               @if (enOtras(l.producto_id); as n) {
                 <button class="btn btn-secondary btn-sm" type="button" (click)="verDondeHay(l)">Hay {{ n }} en otras sucursales</button>
-              }
-              @if (l.producto_id !== null && auth.tienePermiso('inventario.movimiento')) {
-                <button class="btn btn-secondary btn-sm" type="button" (click)="marcarBodega(l, true)">Sí hay, está en bodega</button>
               }
             </div>
           }

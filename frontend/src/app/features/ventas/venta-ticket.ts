@@ -6,8 +6,8 @@ import { DineroPipe, FechaPipe } from '../../shared/ui';
 import { Venta, metodoTexto } from './ventas';
 
 interface Ticket {
-  venta: Venta & { sucursal?: { direccion: string; telefono: string } };
-  taller: { nombre: string; logo_url: string | null };
+  venta: Venta & { sucursal?: { nombre: string; direccion: string | null; telefono: string | null } };
+  taller: { nombre: string; whatsapp: string | null; logo_url: string | null };
   pie: string;
 }
 
@@ -28,11 +28,14 @@ interface Ticket {
             <img [src]="d.taller.logo_url" alt="" class="logo" />
           }
           <div class="grande">{{ d.taller.nombre }}</div>
+          @if (d.venta.sucursal?.nombre) {
+            <div>Sucursal {{ d.venta.sucursal?.nombre }}</div>
+          }
           @if (d.venta.sucursal?.direccion) {
             <div>{{ d.venta.sucursal?.direccion }}</div>
           }
-          @if (d.venta.sucursal?.telefono) {
-            <div>Tel. {{ d.venta.sucursal?.telefono }}</div>
+          @if (d.venta.sucursal?.telefono || d.taller.whatsapp) {
+            <div>Tel. {{ d.venta.sucursal?.telefono || d.taller.whatsapp }}</div>
           }
         </div>
         <div class="linea"></div>

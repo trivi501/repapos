@@ -28,8 +28,9 @@
         <div class="grande color">{{ $venta->taller->nombre }}</div>
         @if ($doc['encabezado'] !== '')<div>{!! nl2br(e($doc['encabezado'])) !!}</div>@endif
         @if ($ver['direccion'])
+            @if ($venta->sucursal?->nombre)<div>Sucursal {{ $venta->sucursal->nombre }}</div>@endif
             @if ($venta->sucursal->direccion)<div>{{ $venta->sucursal->direccion }}</div>@endif
-            @if ($venta->sucursal->telefono)<div>Tel. {{ $venta->sucursal->telefono }}</div>@endif
+            @if ($venta->sucursal->telefono || $venta->taller->whatsapp)<div>Tel. {{ $venta->sucursal->telefono ?: $venta->taller->whatsapp }}</div>@endif
         @endif
     </div>
 
