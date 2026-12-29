@@ -4,14 +4,24 @@
 #
 # Uso:  powershell -ExecutionPolicy Bypass -File app-android\compilar.ps1
 # Rutas (cámbialas con variables de entorno si están en otro lado):
-#   JAVA_HOME     JDK 17            (por omisión C:\androidtools\jdk17)
-#   ANDROID_HOME  SDK de Android    (por omisión C:\androidtools\sdk; necesita platforms\android-35 y build-tools\34.0.0)
+#   JAVA_HOME     JDK 17 o 21       (por omisión C:\androidtools\jdk17 o, si no está, el más nuevo de %USERPROFILE%\.jdks)
+#   ANDROID_HOME  SDK de Android    (por omisión C:\androidtools\sdk o el de Android Studio; necesita platforms\android-35 y build-tools\34.0.0;
+#                                    con JDK 21 también build-tools\35 o más nuevo)
 $ErrorActionPreference = 'Stop'
 
 $aqui = $PSScriptRoot
 $jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { 'C:\androidtools\jdk17' }
+if (-not (Test-Path (Join-Path $jdk 'bin\javac.exe'))) {
+    $otro = Get-ChildItem (Join-Path $env:USERPROFILE '.jdks') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') } | Sort-Object Name | Select-Object -Last 1
+    if ($otro) { $jdk = $otro.FullName }
+}
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'C:\androidtools\sdk' }
+if (-not (Test-Path $sdk)) { $sdk = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $bt = Join-Path $sdk 'build-tools\34.0.0'
+# El d8 más nuevo que haya: el de la 34 falla con lo que compila un JDK 21
+$d8 = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
+    Sort-Object { [version]$_.Name } | ForEach-Object { Join-Path $_.FullName 'lib\d8.jar' } | Where-Object { Test-Path $_ } | Select-Object -Last 1
 $androidJar = Join-Path $sdk 'platforms\android-35\android.jar'
 $java = Join-Path $jdk 'bin\java.exe'
 $javac = Join-Path $jdk 'bin\javac.exe'
@@ -55,7 +65,7 @@ Invoke-Paso 'Empaquetar' {
 $fuentes = @(Get-ChildItem "$main\java", "$obra\gen" -Recurse -Filter *.java | ForEach-Object FullName)
 Invoke-Paso 'Compilar Java' { & $javac -nowarn -encoding UTF-8 -source 17 -target 17 -classpath $androidJar -d "$obra\clases" @fuentes }
 $clases = @(Get-ChildItem "$obra\clases" -Recurse -Filter *.class | ForEach-Object FullName)
-Invoke-Paso 'Convertir a DEX' { & $java -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --output "$obra\dex" @clases }
+Invoke-Paso 'Convertir a DEX' { & $java -cp $d8 com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --output "$obra\dex" @clases }
 
 # 4. Meter classes.dex en la APK, alinear y firmar
 Push-Location "$obra\dex"
@@ -90,7 +100,12 @@ try {
 Invoke-Paso 'Verificar firma' { & $java -jar "$bt\lib\apksigner.jar" verify $salida }
 Remove-Item "$salida.idsig" -ErrorAction SilentlyContinue
 
-# 5. Copiar a la web
+# 5. Copiar a la web (solo con la llave de RepaPOS: una firmada con otra no se puede instalar encima de la que ya tienen)
+if (-not (Test-Path $props)) {
+    Write-Warning 'Falta firma\firma.properties: la APK es solo para probar y NO se copió a la web.'
+    Write-Host "Listo: $salida"
+    return
+}
 $repo = Split-Path $aqui
 foreach ($d in @('frontend\public\descargas', 'frontend\dist\frontend\browser\descargas')) {
     $destino = Join-Path $repo $d

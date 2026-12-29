@@ -124,7 +124,11 @@ está en `firma/firma.properties`. Esa carpeta **no se sube al repo**, porque es
 > encima de la app si viene firmada con la **misma llave**. Si se pierde, habrá que desinstalar la app en cada
 > teléfono e instalar la nueva, y se cierra la sesión.
 
-Si `firma/firma.properties` no existe, el script firma con la llave de **depuración** de Android y lo avisa.
+Si `firma/firma.properties` no existe, el script firma con la llave de **depuración** de Android, lo avisa y **no** copia la APK a la web.
+
+**Llave nueva desde la 2.7** (29/12/2026): la de las versiones 1.0 a 2.6 se perdió. Quien tenga una de esas debe subir sus cambios
+pendientes (☰ ▸ Copia y cambios por subir), desinstalar la app, instalar la 2.7 y entrar otra vez. De ahí en adelante se actualiza encima.
+Huella SHA-256 del certificado nuevo: `72964ff35d8cbb0bc496bdb03f5b876119836c1749453bd09e1de68e8ef239ae`.
 
 ## Sin internet (desde la 2.5)
 
@@ -158,8 +162,8 @@ G 54») y `Modelos` lo saca de la copia de la tablet, así que también funciona
 
 ### Opción 1: el script, sin Gradle y sin internet (✅ la que se usó)
 
-Necesita **JDK 17** y el **SDK de Android** con `platforms/android-35` y `build-tools/34.0.0`.
-En esta computadora ya están en `C:\androidtools\jdk17` y `C:\androidtools\sdk`, que son los valores por omisión.
+Necesita **JDK 17 o 21** y el **SDK de Android** con `platforms/android-35` y `build-tools/34.0.0` (con JDK 21, también la 35 o más nueva).
+Los busca en `C:\androidtools\jdk17` y `C:\androidtools\sdk`; si no están, usa el JDK de `%USERPROFILE%\.jdks` y el SDK de Android Studio.
 En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
@@ -258,5 +262,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.6 a la 2.7), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.7 a la siguiente; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.
