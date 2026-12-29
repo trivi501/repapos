@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'taller_id', 'sucursal_id'])]
+#[Fillable(['name', 'usuario', 'email', 'password', 'taller_id', 'sucursal_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -34,6 +34,12 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** Con qué entra: su usuario o, si no tiene, su correo. */
+    public function acceso(): string
+    {
+        return (string) ($this->usuario ?? $this->email);
     }
 
     public function taller(): BelongsTo

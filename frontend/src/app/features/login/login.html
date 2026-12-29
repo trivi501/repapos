@@ -13,10 +13,10 @@
     }
 
     <div class="form-field">
-      <label for="email">Correo electrónico</label>
-      <input id="email" type="email" formControlName="email" placeholder="tu@correo.com"autocomplete="username" />
+      <label for="email">Usuario o correo</label>
+      <input id="email" type="text" formControlName="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
       @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
-        <span class="form-error">Ingresa un correo válido.</span>
+        <span class="form-error">Escribe tu usuario o tu correo.</span>
       }
     </div>
 

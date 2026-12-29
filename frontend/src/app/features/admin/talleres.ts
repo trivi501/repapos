@@ -18,7 +18,7 @@ interface TallerFila {
   estado: string;
   estado_texto: string;
   vigente: boolean;
-  admin: { id: number; name: string; email: string } | null;
+  admin: { id: number; name: string; usuario: string | null; email: string | null } | null;
   usuarios_count: number;
   telefonos_count: number;
   ultimo_uso: string | null;
@@ -43,7 +43,7 @@ export class Talleres implements OnInit {
   readonly d = signal<Datos | null>(null);
   readonly contrasena = signal<ContrasenaNueva | null>(null);
   /** Alta de un taller; null = cerrada. */
-  readonly nuevo = signal<{ taller: string; whatsapp: string; name: string; email: string } | null>(null);
+  readonly nuevo = signal<{ taller: string; whatsapp: string; name: string; usuario: string; email: string } | null>(null);
   readonly errores = signal<ErrorCampo[]>([]);
   readonly guardando = signal(false);
   q = '';
@@ -72,7 +72,7 @@ export class Talleres implements OnInit {
 
   abrirNuevo(): void {
     this.errores.set([]);
-    this.nuevo.set({ taller: '', whatsapp: '', name: '', email: '' });
+    this.nuevo.set({ taller: '', whatsapp: '', name: '', usuario: '', email: '' });
   }
 
   crear(): void {
@@ -80,7 +80,7 @@ export class Talleres implements OnInit {
     if (!n || this.guardando()) return;
     this.errores.set([]);
     this.guardando.set(true);
-    this.api.post<ContrasenaNueva>('admin/talleres', { ...n, email: n.email.trim(), whatsapp: n.whatsapp.trim() || null }).subscribe({
+    this.api.post<ContrasenaNueva>('admin/talleres', { ...n, usuario: n.usuario.trim() || null, email: n.email.trim() || null, whatsapp: n.whatsapp.trim() || null }).subscribe({
       next: (c) => {
         this.guardando.set(false);
         this.nuevo.set(null);

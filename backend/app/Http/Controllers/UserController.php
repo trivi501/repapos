@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bitacora;
 use App\Models\User;
+use App\Support\Acceso;
 use App\Support\ContrasenaTemporal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,7 @@ class UserController extends Controller
             ->when($request->query('buscar'), function ($query, $buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('name', 'like', "%{$buscar}%")
+                        ->orWhere('usuario', 'like', "%{$buscar}%")
                         ->orWhere('email', 'like', "%{$buscar}%");
                 });
             })
@@ -65,13 +67,11 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $datos = $request->validate($this->reglas($request) + [
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', Password::min(8)],
-        ]);
+        $datos = Acceso::validar($request, $this->reglas($request) + ['password' => ['required', Password::min(8)]]);
 
         $usuario = User::create([
             'name' => $datos['name'],
+            'usuario' => $datos['usuario'],
             'email' => $datos['email'],
             'password' => $datos['password'],
             'taller_id' => $request->user()->taller_id,
@@ -80,7 +80,7 @@ class UserController extends Controller
 
         $usuario->syncRoles($datos['roles'] ?? []);
         $this->asignarGraficas($request, $usuario, $datos['panel'] ?? null);
-        Bitacora::registrar('usuarios', "Creó el usuario {$usuario->name} ({$usuario->email}) con rol "
+        Bitacora::registrar('usuarios', "Creó el usuario {$usuario->name} ({$usuario->acceso()}) con rol "
             .($usuario->getRoleNames()->implode(', ') ?: 'ninguno').'.', ['usuario_id' => $usuario->id]);
 
         return response()->json($usuario->load('roles:id,name'), 201);
@@ -97,10 +97,7 @@ class UserController extends Controller
     {
         $this->puedeModificar($request, $user);
 
-        $datos = $request->validate($this->reglas($request) + [
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', Password::min(8)],
-        ]);
+        $datos = Acceso::validar($request, $this->reglas($request) + ['password' => ['nullable', Password::min(8)]], $user);
 
         $roles = $datos['roles'] ?? [];
         if ($user->is($request->user()) && $user->hasRole(User::ROL_ADMIN) && ! in_array(User::ROL_ADMIN, $roles, true)) {
@@ -108,7 +105,7 @@ class UserController extends Controller
         }
 
         $rolesAntes = $user->getRoleNames()->sort()->values()->all();
-        $user->fill(['name' => $datos['name'], 'email' => $datos['email'], 'sucursal_id' => $datos['sucursal_id'] ?? null]);
+        $user->fill(['name' => $datos['name'], 'usuario' => $datos['usuario'], 'email' => $datos['email'], 'sucursal_id' => $datos['sucursal_id'] ?? null]);
         if (! empty($datos['password'])) {
             $user->password = $datos['password'];
         }
@@ -125,6 +122,7 @@ class UserController extends Controller
         $rolesAhora = $user->load('roles')->getRoleNames()->sort()->values()->all();
         $que = array_values(array_filter([
             in_array('name', $cambios, true) ? 'el nombre' : null,
+            in_array('usuario', $cambios, true) ? 'el usuario para entrar' : null,
             in_array('email', $cambios, true) ? 'el correo' : null,
             in_array('password', $cambios, true) ? 'la contraseña' : null,
             in_array('sucursal_id', $cambios, true) ? 'la sucursal' : null,
@@ -157,7 +155,7 @@ class UserController extends Controller
             return response()->json(['message' => 'No puedes eliminar tu propio usuario.'], 422);
         }
 
-        Bitacora::registrar('usuarios', "Eliminó el usuario {$user->name} ({$user->email}).", ['usuario_id' => $user->id]);
+        Bitacora::registrar('usuarios', "Eliminó el usuario {$user->name} ({$user->acceso()}).", ['usuario_id' => $user->id]);
         $user->delete();
 
         return response()->json(null, 204);

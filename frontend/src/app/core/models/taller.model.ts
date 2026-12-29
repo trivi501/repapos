@@ -175,7 +175,9 @@ export interface Permiso {
 export interface UsuarioAdmin {
   id: number;
   name: string;
-  email: string;
+  /** Entra con su usuario o con su correo: tiene al menos uno. */
+  usuario: string | null;
+  email: string | null;
   roles: Rol[];
   sucursal_id?: number | null;
   sucursal?: { id: number; nombre: string } | null;
@@ -186,7 +188,8 @@ export interface UsuarioAdmin {
 /** Contraseña al azar recién puesta: el servidor la regresa una sola vez. */
 export interface ContrasenaNueva {
   nombre: string;
-  email: string;
+  /** Usuario o correo con el que entra. */
+  acceso: string;
   password: string;
   /** Mensaje listo para WhatsApp. */
   texto: string;

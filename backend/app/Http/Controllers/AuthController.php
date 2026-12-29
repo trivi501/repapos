@@ -13,11 +13,12 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            // se llama "email" por la app de Android ya instalada, pero también puede ser el usuario
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $user = \App\Support\Acceso::buscar($credentials['email']);
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             if ($user) {
@@ -73,6 +74,7 @@ class AuthController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'usuario' => $user->usuario,
             'email' => $user->email,
             'roles' => $user->getRoleNames(),
             // sin los permisos de los módulos que el taller no usa

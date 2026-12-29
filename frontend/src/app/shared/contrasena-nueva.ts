@@ -18,7 +18,7 @@ export const PREGUNTA_RESTABLECER = (quien: string) =>
     <div class="modal-backdrop dialogo-fondo no-imprimir">
       <div class="modal modal-dialogo" role="dialog" aria-modal="true" aria-labelledby="clave-titulo" (keydown.escape)="cerrar.emit()">
         <div class="modal-header"><h2 id="clave-titulo">Contraseña nueva de {{ datos().nombre }}</h2></div>
-        <p class="ayuda">Entra con {{ datos().email }}. Cópiala o mándala ahora: al cerrar ya no se vuelve a mostrar.</p>
+        <p class="ayuda">Entra con {{ datos().acceso }}. Cópiala o mándala ahora: al cerrar ya no se vuelve a mostrar.</p>
         <div class="recuadro-clave">
           <code>{{ datos().password }}</code>
           <button #copiarBoton class="btn btn-secondary btn-sm" type="button" (click)="copiar()">{{ copiada() ? 'Copiada' : 'Copiar' }}</button>

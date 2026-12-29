@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -22,7 +23,7 @@ export class Login {
   readonly aviso = signal<string | null>(this.motivoCierre());
 
   readonly formulario = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required]],
     password: ['', [Validators.required]],
   });
 
@@ -52,9 +53,13 @@ export class Login {
         this.cargando.set(false);
         this.router.navigateByUrl(this.authService.rutaInicial());
       },
-      error: () => {
+      error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
-        this.error.set('Correo o contraseña incorrectos.');
+        this.error.set(
+          e.status === 422 ? 'Usuario o contraseña incorrectos.'
+          : e.status === 429 ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
+          : 'No se pudo entrar. Revisa tu conexión e intenta de nuevo.',
+        );
       },
     });
   }

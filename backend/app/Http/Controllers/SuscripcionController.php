@@ -97,7 +97,7 @@ class SuscripcionController extends Controller
         $correo = ($d['correo'] ?? null) ?: $enLinea['correo'];
         $conCorreo = $d['automatico'] && $d['moneda'] === 'MXN' && $enLinea['mercado_pago'];
         abort_if($conCorreo && ! $correo, 422, 'Escribe el correo con el que vas a pagar en Mercado Pago.');
-        abort_if($conCorreo && MercadoPago::dePrueba() && strcasecmp($correo, $r->user()->email) === 0, 422,
+        abort_if($conCorreo && MercadoPago::dePrueba() && strcasecmp($correo, (string) $r->user()->email) === 0, 422,
             'Estás en modo de prueba: escribe el correo de tu cuenta de comprador de prueba de Mercado Pago, no el tuyo.');
 
         return $this->abrir(fn () => match (true) {

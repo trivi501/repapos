@@ -13,7 +13,11 @@ class RegistroController extends Controller
 {
     public function store(Request $r)
     {
-        $user = static::crear(static::validar($r, ['password' => ['required', 'confirmed', Password::min(8)]]));
+        $user = static::crear($r->validate(static::reglas($r) + [
+            // aquí el correo es obligatorio: sin él, el dueño no podría recuperar su contraseña
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ], self::MENSAJES));
 
         return response()->json([
             'token' => $user->createToken(AuthController::nombreToken($r))->plainTextToken,
@@ -22,23 +26,24 @@ class RegistroController extends Controller
         ], 201);
     }
 
-    /** Los datos para dar de alta un taller, por su dueño o desde el panel del dueño del sistema. */
-    public static function validar(Request $r, array $mas = []): array
+    public const MENSAJES = [
+        'taller.required' => 'Escribe el nombre del taller.',
+        'whatsapp.regex' => 'El WhatsApp debe tener entre 10 y 15 dígitos.',
+    ];
+
+    /** Lo que se pide de un taller nuevo, por su dueño o desde el panel del dueño del sistema. Deja el WhatsApp en puros dígitos. */
+    public static function reglas(Request $r): array
     {
         // un número pegado desde los contactos del celular trae puntos o caracteres invisibles: solo cuentan los dígitos
         if ($r->filled('whatsapp') && is_string($r->input('whatsapp'))) {
             $r->merge(['whatsapp' => preg_replace('/\D/', '', $r->input('whatsapp')) ?: '0']);
         }
 
-        return $r->validate([
+        return [
             'taller' => ['required', 'string', 'max:120'],
             'whatsapp' => ['nullable', 'string', 'regex:/^\d{10,15}$/'],
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-        ] + $mas, [
-            'taller.required' => 'Escribe el nombre del taller.',
-            'whatsapp.regex' => 'El WhatsApp debe tener entre 10 y 15 dígitos.',
-        ]);
+        ];
     }
 
     /** Crea el taller en prueba y a su administrador. */
@@ -52,7 +57,7 @@ class RegistroController extends Controller
                 'prueba_hasta' => today()->addDays(config('venta.dias_prueba')),
             ]);
             $user = User::create([
-                'taller_id' => $taller->id, 'name' => trim($d['name']), 'email' => $d['email'], 'password' => $d['password'],
+                'taller_id' => $taller->id, 'name' => trim($d['name']), 'usuario' => $d['usuario'] ?? null, 'email' => $d['email'] ?? null, 'password' => $d['password'],
             ]);
             $user->assignRole(User::ROL_ADMIN);
 

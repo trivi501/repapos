@@ -11,7 +11,8 @@ export interface TallerActual {
 export interface Usuario {
   id: number;
   name: string;
-  email: string;
+  usuario?: string | null;
+  email: string | null;
   roles: string[];
   permissions?: string[];
   es_superadmin?: boolean;

@@ -7,6 +7,7 @@ use App\Http\Controllers\RegistroController;
 use App\Models\Bitacora;
 use App\Models\Taller;
 use App\Models\User;
+use App\Support\Acceso;
 use App\Support\ContrasenaTemporal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class TallerController extends Controller
             'talleres' => $talleres->map(fn (Taller $t) => [
                 'id' => $t->id, 'nombre' => $t->nombre, 'whatsapp' => $t->whatsapp, 'notas' => $t->notas, 'estado' => $t->estado,
                 'estado_texto' => $t->estadoTexto(), 'vigente' => $t->vigente(),
-                'admin' => $t->usuarios->first()?->only(['id', 'name', 'email']),
+                'admin' => $t->usuarios->first()?->only(['id', 'name', 'usuario', 'email']),
                 'usuarios_count' => $t->usuarios_count, 'telefonos_count' => $t->telefonos_count,
                 'ultimo_uso' => $t->ultimo_uso, 'created_at' => $t->created_at,
             ])->values(),
@@ -85,7 +86,8 @@ class TallerController extends Controller
     public function store(Request $r)
     {
         $password = ContrasenaTemporal::generar();
-        $user = RegistroController::crear(['password' => $password] + RegistroController::validar($r));
+        // basta con un usuario: el correo es opcional
+        $user = RegistroController::crear(['password' => $password] + Acceso::validar($r, RegistroController::reglas($r), null, RegistroController::MENSAJES));
 
         return response()->json(['message' => "Taller {$user->taller->nombre} dado de alta."]
             + ContrasenaTemporal::datos($user, $password, 'tu cuenta de '.config('venta.producto').' ya está lista')

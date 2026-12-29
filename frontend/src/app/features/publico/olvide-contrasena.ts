@@ -16,7 +16,7 @@ import { AppLogo } from '../../shared/ui';
         <div class="login-brand">
           <app-logo tamano="md" />
           <h1>¿Olvidaste tu contraseña?</h1>
-          <p>Escribe tu correo y te mandamos un enlace para poner una nueva.</p>
+          <p>Escribe tu correo y te mandamos un enlace para poner una nueva. Si entras con un usuario sin correo, pídele una nueva al administrador de tu taller.</p>
         </div>
         @if (enviado()) {
           <div class="alert alert-success" role="status">{{ enviado() }}</div>

@@ -29,7 +29,7 @@
                 <button class="enlace" (click)="actuar(t, 'notas', { notas: t.notas })">Guardar</button>
               </div>
             </td>
-            <td>{{ t.admin?.name }}<div class="tenue"><small>{{ t.admin?.email }}</small></div>
+            <td>{{ t.admin?.name }}<div class="tenue"><small>{{ t.admin?.usuario ?? t.admin?.email }}</small></div>
               @if (t.admin) {
                 <button class="enlace" (click)="restablecer(t)">Restablecer contraseña</button>
               }
@@ -82,7 +82,8 @@
         <div class="form-field"><label for="nuevo-taller">Nombre del taller</label><input id="nuevo-taller" name="taller" maxlength="120" [(ngModel)]="n.taller" /></div>
         <div class="form-field"><label for="nuevo-whatsapp">WhatsApp (opcional)</label><input id="nuevo-whatsapp" name="whatsapp" type="tel" placeholder="10 dígitos" [(ngModel)]="n.whatsapp" /></div>
         <div class="form-field"><label for="nuevo-name">Nombre del administrador</label><input id="nuevo-name" name="name" maxlength="120" autocomplete="off" [(ngModel)]="n.name" /></div>
-        <div class="form-field"><label for="nuevo-email">Correo del administrador</label><input id="nuevo-email" name="email" type="email" autocomplete="off" [(ngModel)]="n.email" /></div>
+        <div class="form-field"><label for="nuevo-usuario">Usuario para entrar</label><input id="nuevo-usuario" name="usuario" maxlength="40" placeholder="dulcell" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" [(ngModel)]="n.usuario" /></div>
+        <div class="form-field"><label for="nuevo-email">Correo (opcional si tiene usuario)</label><input id="nuevo-email" name="email" type="email" autocomplete="off" [(ngModel)]="n.email" /></div>
         <p class="ayuda">Empieza con la prueba gratis. La contraseña se genera al azar y la puedes mandar por WhatsApp al terminar.</p>
         <div class="modal-actions">
           <button class="btn btn-secondary" type="button" (click)="nuevo.set(null)">Cancelar</button>

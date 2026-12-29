@@ -25,14 +25,13 @@ class PerfilController extends Controller
     public function update(Request $r)
     {
         $u = $r->user();
-        $d = $r->validate([
+        $d = \App\Support\Acceso::validar($r, [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($u->id)],
             'password_actual' => ['required_with:password', 'nullable', 'current_password:sanctum'],
             'password' => ['nullable', 'confirmed', Password::min(8)],
-        ], ['password_actual.current_password' => 'La contraseña actual no es correcta.']);
+        ], $u);
 
-        $u->fill(['name' => $d['name'], 'email' => $d['email']]);
+        $u->fill(['name' => $d['name'], 'usuario' => $d['usuario'], 'email' => $d['email']]);
         if ($u->isDirty('email')) {
             $u->email_verified_at = null;
         }

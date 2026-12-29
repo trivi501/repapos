@@ -4,7 +4,7 @@
   <input
     class="search-input"
     type="text"
-    placeholder="Buscar por nombre o correo…"
+    placeholder="Buscar por nombre, usuario o correo…"
     (input)="buscar($any($event.target).value)"
   />
   @if (authService.tienePermiso('usuarios.crear')) {
@@ -17,7 +17,7 @@
     <thead>
       <tr>
         <th>Nombre</th>
-        <th>Correo</th>
+        <th>Entra con</th>
         <th>Sucursal</th>
         <th>Roles</th>
         <th></th>
@@ -27,7 +27,10 @@
       @for (usuario of usuarios(); track usuario.id) {
         <tr>
           <td>{{ usuario.name }}</td>
-          <td>{{ usuario.email }}</td>
+          <td>
+            @if (usuario.usuario) { <div>{{ usuario.usuario }}</div> }
+            @if (usuario.email) { <div [class.tenue]="usuario.usuario">{{ usuario.email }}</div> }
+          </td>
           <td>{{ usuario.sucursal?.nombre || 'Todas' }}</td>
           <td>
             @for (rol of usuario.roles; track rol.id) {
@@ -92,15 +95,21 @@
           <input id="name" type="text" formControlName="name" />
         </div>
         <div class="form-field">
-          <label for="email">Correo electrónico</label>
-          <input id="email" type="email" formControlName="email" />
+          <label for="usuario">Usuario</label>
+          <input id="usuario" type="text" formControlName="usuario" placeholder="juan.centro" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+          <span class="ayuda">Con él entra al sistema. Letras y números, sin espacios.</span>
+        </div>
+        <div class="form-field">
+          <label for="email">Correo (opcional si tiene usuario)</label>
+          <input id="email" type="email" formControlName="email" autocomplete="off" />
+          <span class="ayuda">También sirve para entrar y para recuperar la contraseña.</span>
         </div>
         <div class="form-field">
           <label for="password">
             {{ usuarioEditando() ? 'Nueva contraseña (opcional)' : 'Contraseña' }}
           </label>
           <input id="password" type="password" autocomplete="new-password" formControlName="password" />
-          <app-fuerza-clave [clave]="formulario.controls.password.value" [datos]="[formulario.controls.name.value, formulario.controls.email.value]" />
+          <app-fuerza-clave [clave]="formulario.controls.password.value" [datos]="[formulario.controls.name.value, formulario.controls.usuario.value, formulario.controls.email.value]" />
         </div>
         <div class="form-field">
           <label for="sucursal_id">Sucursal</label>

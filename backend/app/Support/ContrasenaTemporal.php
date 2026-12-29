@@ -11,7 +11,7 @@ class ContrasenaTemporal
     // sin letras ni números que se confunden (o/0, i/l/1)
     private const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
 
-    /** @return array{message: string, nombre: string, email: string, password: string, texto: string} */
+    /** @return array{message: string, nombre: string, acceso: string, password: string, texto: string} */
     public static function poner(User $u): array
     {
         $password = static::generar();
@@ -27,8 +27,8 @@ class ContrasenaTemporal
     public static function datos(User $u, string $password, string $aviso): array
     {
         return [
-            'nombre' => $u->name, 'email' => $u->email, 'password' => $password,
-            'texto' => "Hola {$u->name}, {$aviso}:\n\nCorreo: {$u->email}\nContraseña: {$password}\n\n"
+            'nombre' => $u->name, 'acceso' => $u->acceso(), 'password' => $password,
+            'texto' => "Hola {$u->name}, {$aviso}:\n\n".($u->usuario ? 'Usuario' : 'Correo').": {$u->acceso()}\nContraseña: {$password}\n\n"
                 .'Entra aquí: '.rtrim((string) config('app.frontend_url'), '/')."/login\nAl entrar, cámbiala en Mi perfil y contraseña.",
         ];
     }

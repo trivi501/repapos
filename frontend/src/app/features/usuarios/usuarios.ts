@@ -42,7 +42,8 @@ export class Usuarios implements OnInit {
 
   readonly formulario = this.fb.group({
     name: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
+    usuario: [''],
+    email: ['', Validators.email],
     password: [''],
     sucursal_id: [null as number | null],
     roles: this.fb.control<string[]>([]),
@@ -93,7 +94,8 @@ export class Usuarios implements OnInit {
     this.usuarioEditando.set(usuario);
     this.formulario.reset({
       name: usuario.name,
-      email: usuario.email,
+      usuario: usuario.usuario ?? '',
+      email: usuario.email ?? '',
       password: '',
       sucursal_id: usuario.sucursal_id ?? null,
       roles: usuario.roles.map((r) => r.name),
@@ -135,18 +137,26 @@ export class Usuarios implements OnInit {
   }
 
   guardar(): void {
-    if (this.formulario.invalid) {
+    const datos = this.formulario.getRawValue();
+    const c = this.formulario.controls;
+    const falta = c.name.invalid ? 'Escribe el nombre.'
+      : !datos.usuario?.trim() && !datos.email?.trim() ? 'Escribe un usuario o un correo para que pueda entrar.'
+      : c.email.invalid ? 'Ese correo no está completo.'
+      : c.password.invalid ? 'La contraseña debe tener al menos 8 caracteres.'
+      : null;
+    if (falta) {
       this.formulario.markAllAsTouched();
+      this.mostrarError(falta);
       return;
     }
 
-    const datos = this.formulario.getRawValue();
     const editando = this.usuarioEditando();
 
     const peticion = editando
       ? this.usuarioService.actualizar(editando.id, {
           name: datos.name!,
-          email: datos.email!,
+          usuario: datos.usuario?.trim() || null,
+          email: datos.email?.trim() || null,
           password: datos.password || undefined,
           sucursal_id: datos.sucursal_id,
           roles: datos.roles ?? [],
@@ -154,7 +164,8 @@ export class Usuarios implements OnInit {
         })
       : this.usuarioService.crear({
           name: datos.name!,
-          email: datos.email!,
+          usuario: datos.usuario?.trim() || null,
+          email: datos.email?.trim() || null,
           password: datos.password!,
           sucursal_id: datos.sucursal_id,
           roles: datos.roles ?? [],
@@ -166,8 +177,14 @@ export class Usuarios implements OnInit {
         this.modalAbierto.set(false);
         this.cargar();
       },
-      error: (e: HttpErrorResponse) => this.error.set(textoError(e, 'No se pudo guardar el usuario.')),
+      error: (e: HttpErrorResponse) => this.mostrarError(textoError(e, 'No se pudo guardar el usuario.')),
     });
+  }
+
+  /** El aviso sale arriba: en celular hay que subir para verlo. */
+  private mostrarError(texto: string): void {
+    this.error.set(texto);
+    document.querySelector('app-usuarios .modal-backdrop')?.scrollTo({ top: 0 });
   }
 
   async restablecer(usuario: UsuarioAdmin): Promise<void> {
