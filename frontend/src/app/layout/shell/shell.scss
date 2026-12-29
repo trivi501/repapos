@@ -482,6 +482,10 @@
     left: 0;
     bottom: 0;
     height: auto;
+    /* sin esto, "flex-start" lo deja del alto de su contenido (Chrome reciente) y no se puede desplazar */
+    align-self: stretch;
+    /* al llegar al final no arrastra la página de atrás */
+    overscroll-behavior: contain;
     z-index: 40;
     transform: translateX(-100%);
     transition: transform 0.2s ease;
