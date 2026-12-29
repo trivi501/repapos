@@ -58,6 +58,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Cliente final o locatario, con el precio de cada uno. A crédito solo a locatarios.
   - Cantidad con − / +, precio editable (toca el precio), descuento.
   - En efectivo calcula el cambio. Avisa si no alcanza la existencia.
+  - **Apartar** (desde la 2.7): guarda la venta a un lado y deja la pantalla en blanco para cobrarle a otro. Las apartadas salen
+    arriba con su nombre y total: se tocan para retomarlas (si había otra empezada, se aparta en su lugar) y con ✕ se borran.
   - Al cobrar abre la ficha de la venta.
 - **Ventas**: Hoy, Ayer, 7 días, Este mes, rango de fechas, y las de crédito que deben. Resumen: vendido,
   ganancia, por cobrar y por forma de pago. "Hoy" usa el día del servidor.
@@ -140,6 +142,12 @@ Si `firma/firma.properties` no existe, el script firma con la llave de **depurac
   `PPorSubir` (pantalla). En el servidor: `OperacionUnica`, `SinConexion` y `CopiaLocalController`.
 - **Necesita el servidor actualizado con su migración** (`2026_12_23_000001_trabajo_sin_conexion`) antes de repartir la APK.
 
+## Ventas apartadas (desde la 2.7)
+
+`Apartadas` las guarda cifradas en el aparato, por usuario, taller y sucursal. No son ventas todavía: no van al servidor ni a la cola
+de cambios por subir, y funcionan igual sin internet. Siguen al cerrar la app. Al cerrar sesión se avisa y se borran; si la sesión la
+termina el servidor, se quedan y solo las vuelve a ver ese mismo usuario. No se comparten con las que se apartan en la web.
+
 ## Marcas y modelos ya ingresados (desde la 2.6)
 
 Al escribir la marca o el modelo (reparación, equipo o teléfono de locatario) salen los que ya se han recibido, con cuántas
@@ -156,7 +164,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.6 (código 8)**.
+   **2.7 (código 9)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -206,6 +214,7 @@ app-android/
 │   ├── PNuevaReparacion               nueva orden
 │   ├── PClientes / PCliente / PClienteForm   clientes
 │   ├── PNuevaVenta / PVentas / PVenta  punto de venta, lista y ficha de ventas
+│   ├── Apartadas.java                 ventas apartadas, cifradas en el aparato
 │   ├── PInventario / PProducto / PProductoForm   inventario
 │   ├── PEquipos / PEquipo / PEquipoForm   equipos
 │   ├── PCorte / PSalidas               corte del día, caja y salidas
@@ -249,5 +258,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.5 a la 2.6), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.6 a la 2.7), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

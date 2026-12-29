@@ -18,8 +18,10 @@ import org.json.JSONObject;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Punto de venta (POST /api/ventas). El catálogo se trae una vez (GET /api/ventas/catalogo) y se busca en el teléfono.
@@ -40,6 +42,13 @@ class PNuevaVenta extends Pantalla {
     private String metodo = "EFECTIVO", locatario = "";
 
     private EditText buscar, descuento, recibido, clienteNombre, clienteTel;
+    private ScrollView hoja;
+    private LinearLayout seccionApartadas;
+    private TextView bApartar;
+    /** Dónde se guardan las apartadas de este usuario y sucursal. */
+    private String claveApartadas;
+    /** Con qué nombre estaba apartada la venta que se retomó: si se vuelve a apartar sin nombre, lo conserva. */
+    private String apodo = "";
     private LinearLayout resultados, lineas, tipos, metodos, seccionCliente, seccionEfectivo;
     private TextView tSubtotal, tTotal, tCambio, bLocatario, bCobrar, vacio;
     private boolean guardando;
@@ -52,9 +61,14 @@ class PNuevaVenta extends Pantalla {
     @Override
     View crear() {
         ScrollView sv = new ScrollView(app);
+        hoja = sv;
+        claveApartadas = Apartadas.clave(app);
         LinearLayout c = Ui.vertical(app);
         int p = Ui.dp(app, 12);
         c.setPadding(p, p, p, p * 3);
+
+        seccionApartadas = Ui.vertical(app);
+        c.addView(seccionApartadas);
 
         tipos = Ui.horizontal(app);
         TextView tCliente = Dialogos.chipFiltro(app, "🧍 Cliente final", v -> cambiarTipo(false));
@@ -82,7 +96,14 @@ class PNuevaVenta extends Pantalla {
         resultados = Ui.vertical(app);
         c.addView(resultados);
 
-        c.addView(Ui.titulo(app, "Productos de la venta"));
+        LinearLayout encabezado = Ui.horizontal(app);
+        encabezado.setPadding(0, Ui.dp(app, 8), 0, Ui.dp(app, 6));
+        encabezado.setMinimumHeight(Ui.dp(app, 60));   // no brinca al aparecer el botón
+        encabezado.addView(Ui.titulo(app, "Productos de la venta"), new LinearLayout.LayoutParams(0, Ui.WC, 1));
+        bApartar = Ui.boton(app, "⏸  Apartar", Ui.SECUNDARIO, v -> apartar());
+        bApartar.setContentDescription("Apartar esta venta y atender a otro cliente");
+        encabezado.addView(bApartar);
+        c.addView(encabezado);
         LinearLayout tarjetaCarrito = Dialogos.lista(app);
         lineas = Ui.vertical(app);
         tarjetaCarrito.addView(lineas);
@@ -125,7 +146,8 @@ class PNuevaVenta extends Pantalla {
         sv.addView(c);
         pintarMetodos();
         pintarCliente();
-        recalcular();
+        pintarCarrito();
+        pintarApartadas();
         Api.get(app, "ventas/catalogo", r -> {
             JSONObject o = (JSONObject) r;
             catalogo = o.optJSONArray("productos") == null ? new JSONArray() : o.getJSONArray("productos");
@@ -135,6 +157,9 @@ class PNuevaVenta extends Pantalla {
             if (catalogo.length() == 0) {
                 vacio.setText("No hay productos en el inventario. Agrégalos en Inventario para poder venderlos.");
             }
+            // si se retomó una venta antes de que llegara el catálogo, toma la existencia de ahora
+            for (Linea x : carrito) x.producto = delCatalogo(x.producto);
+            if (!carrito.isEmpty()) pintarCarrito();
             buscar.requestFocus();
         });
         return sv;
@@ -143,11 +168,168 @@ class PNuevaVenta extends Pantalla {
     @Override
     boolean alAtras() {
         if (carrito.isEmpty() || guardando) return false;
-        app.confirmar("Salir sin cobrar", "La venta tiene " + carrito.size() + " producto(s) y no se ha cobrado. ¿Salir y descartarla?", "Descartar", () -> {
-            carrito.clear();
-            app.cerrar();
-        });
+        new AlertDialog.Builder(app).setTitle("Salir sin cobrar")
+                .setMessage("La venta tiene " + carrito.size() + " producto(s) y no se ha cobrado. Puedes apartarla para seguir después, o descartarla.")
+                .setPositiveButton("Apartar y salir", (d, i) -> {
+                    if (apartar()) app.cerrar();
+                })
+                .setNeutralButton("Descartar", (d, i) -> {
+                    carrito.clear();
+                    app.cerrar();
+                })
+                .setNegativeButton("Cancelar", null).show();
         return true;
+    }
+
+    // ------------------------------------------------------------------ ventas apartadas (atender a otro mientras tanto)
+
+    private String nombreApartada(List<JSONObject> otras) {
+        String n = aLocatario ? locatario : clienteNombre.getText().toString().trim();
+        if (!n.isEmpty()) return n;
+        if (!apodo.isEmpty()) return apodo;
+        Set<String> usados = new HashSet<>();
+        for (JSONObject a : otras) usados.add(Ui.s(a, "nombre"));
+        int i = 1;
+        while (usados.contains("Cliente " + i)) i++;
+        return "Cliente " + i;
+    }
+
+    /** La venta que se ve, lista para guardarse. Del producto va solo lo que la pantalla usa. */
+    private JSONObject ventaActual(List<JSONObject> otras) {
+        JSONArray ls = new JSONArray();
+        for (Linea l : carrito) {
+            JSONObject p = l.producto;
+            ls.put(PReparacion.json("cantidad", l.cantidad, "precio", l.precio, "producto", PReparacion.json(
+                    "id", p.optLong("id"), "nombre", Ui.s(p, "nombre"), "codigo", Ui.s(p, "codigo"), "categoria", Ui.s(p, "categoria"),
+                    "precio", Ui.n(p, "precio"), "precio_locatario", Ui.n(p, "precio_locatario"), "existencia", p.optInt("existencia"))));
+        }
+        double d = Dialogos.numero(descuento);
+        return PReparacion.json("id", java.util.UUID.randomUUID().toString(), "nombre", nombreApartada(otras), "guardada", System.currentTimeMillis(),
+                "lineas", ls, "locatario_venta", aLocatario, "locatario", locatario, "descuento", Double.isNaN(d) ? 0 : d, "total", total(),
+                "cliente_nombre", clienteNombre.getText().toString(), "cliente_telefono", clienteTel.getText().toString());
+    }
+
+    private void avisoNoGuardo() {
+        new AlertDialog.Builder(app).setTitle("No se pudo apartar").setMessage("El aparato no dejó guardarla. La venta sigue aquí, sin cambios.")
+                .setPositiveButton("Entendido", null).show();
+    }
+
+    /** Guarda la venta a un lado y deja la pantalla en blanco para el siguiente cliente. */
+    private boolean apartar() {
+        if (guardando || carrito.isEmpty()) return false;
+        List<JSONObject> l = Apartadas.leer(app, claveApartadas);
+        JSONObject a = ventaActual(l);
+        l.add(a);
+        if (!Apartadas.guardar(app, claveApartadas, l)) {
+            avisoNoGuardo();
+            return false;
+        }
+        ventaEnBlanco();
+        pintarApartadas();
+        app.aviso("Venta de " + Ui.s(a, "nombre") + " apartada. Retómala cuando regrese.");
+        return true;
+    }
+
+    /** Trae una venta apartada; si había otra empezada, se aparta en su lugar (las dos cosas de una vez). */
+    private void retomar(String id) {
+        if (guardando) return;
+        List<JSONObject> l = Apartadas.leer(app, claveApartadas);
+        JSONObject a = null;
+        for (JSONObject x : l) if (Ui.s(x, "id").equals(id)) a = x;
+        if (a == null) {
+            pintarApartadas();
+            return;
+        }
+        JSONObject actual = carrito.isEmpty() ? null : ventaActual(l);
+        l.remove(a);
+        if (actual != null) l.add(actual);
+        if (!Apartadas.guardar(app, claveApartadas, l)) {
+            avisoNoGuardo();
+            return;
+        }
+        ventaEnBlanco();
+        apodo = Ui.s(a, "nombre");
+        aLocatario = a.optBoolean("locatario_venta");
+        locatario = Ui.s(a, "locatario");
+        double d = a.optDouble("descuento", 0);
+        descuento.setText(d > 0 ? Dialogos.sinCeros(d) : "");
+        clienteNombre.setText(Ui.s(a, "cliente_nombre"));
+        clienteTel.setText(Ui.s(a, "cliente_telefono"));
+        JSONArray ls = a.optJSONArray("lineas");
+        for (int i = 0; ls != null && i < ls.length(); i++) {
+            JSONObject o = ls.optJSONObject(i);
+            Linea x = new Linea();
+            x.producto = delCatalogo(o.optJSONObject("producto"));
+            x.cantidad = o.optInt("cantidad", 1);
+            x.precio = o.optDouble("precio", 0);   // el que se había acordado, aunque el catálogo haya cambiado
+            carrito.add(x);
+        }
+        pintarTodo();
+        pintarApartadas();
+        if (actual != null) app.aviso("La venta de " + Ui.s(actual, "nombre") + " quedó apartada.");
+    }
+
+    private void borrarApartada(String id, String nombre) {
+        app.confirmar("Borrar venta apartada", "¿Borrar la venta apartada de " + nombre + "? Los productos no se cobran.", "Borrar", () -> {
+            List<JSONObject> l = Apartadas.leer(app, claveApartadas);
+            l.removeIf(x -> Ui.s(x, "id").equals(id));
+            if (!Apartadas.guardar(app, claveApartadas, l)) app.aviso("No se pudo borrar. Inténtalo otra vez.");
+            pintarApartadas();
+        });
+    }
+
+    /** El mismo producto con la existencia de ahora; si ya no está en el catálogo, como se guardó. */
+    private JSONObject delCatalogo(JSONObject p) {
+        for (int i = 0; i < catalogo.length(); i++) {
+            JSONObject x = catalogo.optJSONObject(i);
+            if (x.optLong("id") == p.optLong("id")) return x;
+        }
+        return p;
+    }
+
+    private void ventaEnBlanco() {
+        carrito.clear();
+        aLocatario = false;
+        locatario = "";
+        metodo = "EFECTIVO";
+        apodo = "";
+        for (EditText e : new EditText[]{descuento, recibido, clienteNombre, clienteTel, buscar}) e.setText("");
+        pintarTodo();
+        buscar.requestFocus();
+        hoja.scrollTo(0, 0);
+    }
+
+    private void pintarTodo() {
+        Dialogos.marcar(app, tipos, tipos.getChildAt(aLocatario ? 1 : 0));
+        pintarMetodos();
+        pintarCliente();
+        pintarCarrito();
+    }
+
+    private void pintarApartadas() {
+        seccionApartadas.removeAllViews();
+        List<JSONObject> l = Apartadas.leer(app, claveApartadas);
+        if (l.isEmpty()) return;
+        seccionApartadas.addView(Ui.titulo(app, "Ventas apartadas (" + l.size() + ") · toca para retomar"));
+        LinearLayout t = Dialogos.lista(app);
+        for (JSONObject a : l) {
+            String id = Ui.s(a, "id"), nombre = Ui.s(a, "nombre");
+            JSONArray ls = a.optJSONArray("lineas");
+            int piezas = 0;
+            for (int i = 0; ls != null && i < ls.length(); i++) piezas += ls.optJSONObject(i).optInt("cantidad");
+            LinearLayout der = Ui.horizontal(app);
+            der.addView(Ui.texto(app, Ui.dinero(a.optDouble("total", 0)), 16, Ui.TEXTO, true));
+            TextView x = Ui.texto(app, "✕", 18, Ui.SUAVE, false);
+            x.setGravity(Gravity.CENTER);
+            x.setContentDescription("Borrar la venta apartada de " + nombre);
+            x.setBackground(Ui.tocable(app, Ui.BLANCO, 8, 0));
+            x.setOnClickListener(v -> borrarApartada(id, nombre));
+            LinearLayout.LayoutParams lx = Ui.lp(Ui.dp(app, 48), Ui.dp(app, 48));
+            lx.leftMargin = Ui.dp(app, 6);
+            der.addView(x, lx);
+            t.addView(Dialogos.fila(app, "⏸  " + nombre, (piezas == 1 ? "1 pieza" : piezas + " piezas") + "  ·  " + App.cuando(a.optLong("guardada")), der, v -> retomar(id)));
+        }
+        seccionApartadas.addView(t);
     }
 
     // ------------------------------------------------------------------ armar la pantalla
@@ -341,6 +523,7 @@ class PNuevaVenta extends Pantalla {
     private void pintarCarrito() {
         lineas.removeAllViews();
         vacio.setVisibility(carrito.isEmpty() ? View.VISIBLE : View.GONE);
+        bApartar.setVisibility(carrito.isEmpty() ? View.GONE : View.VISIBLE);
         for (Linea l : carrito) lineas.addView(linea(l));
         recalcular();
     }

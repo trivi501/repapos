@@ -510,8 +510,11 @@ public class App extends Activity {
     private void cerrarSesion() {
         int[] n = Copia.de(this).cuenta(Sesion.usuarioId(this));
         int faltan = n[0] + n[1];
+        int apartadas = Apartadas.cuantas(this, Sesion.usuarioId(this));
+        String tambien = apartadas == 0 ? "" : apartadas == 1 ? "\n\nTambién se borra 1 venta apartada que no se ha cobrado."
+                : "\n\nTambién se borran " + apartadas + " ventas apartadas que no se han cobrado.";
         if (faltan == 0) {
-            confirmar("Cerrar sesión", "¿Salir de RepaPOS en este aparato? Se borra la copia que guarda para trabajar sin internet.", "Salir", this::salir);
+            confirmar("Cerrar sesión", "¿Salir de RepaPOS en este aparato? Se borra la copia que guarda para trabajar sin internet." + tambien, "Salir", this::salir);
             return;
         }
         String cuantos = faltan == 1 ? "1 cambio que todavía no sube" : faltan + " cambios que todavía no suben";
@@ -523,7 +526,7 @@ public class App extends Activity {
                     abrir(new PPorSubir());
                 })
                 .setNeutralButton("Perderlos y salir", (d, i) -> confirmar("¿Seguro?", "Se van a borrar " + cuantos
-                        + ". No se pueden recuperar.", "Sí, perderlos", () -> {
+                        + ". No se pueden recuperar." + tambien, "Sí, perderlos", () -> {
                     Copia.de(this).borrarPendientes(Sesion.usuarioId(this));
                     salir();
                 }))
@@ -535,6 +538,7 @@ public class App extends Activity {
         Api.post(this, "logout", new JSONObject(), r -> {
         }, (m, c) -> {
         });
+        Apartadas.borrar(this, Sesion.usuarioId(this));
         Sesion.cerrar(this);
         Copia.de(this).borrarCopia();
         android.webkit.CookieManager.getInstance().removeAllCookies(null);
