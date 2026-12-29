@@ -31,7 +31,8 @@ final class Imagenes {
 
     static void cargar(ImageView v, String url, int lado) {
         v.setTag(url);
-        Bitmap b = CACHE.get(url);
+        String clave = url + "@" + lado;   // la miniatura no sirve para la imagen grande
+        Bitmap b = CACHE.get(clave);
         if (b != null) {
             v.setImageBitmap(b);
             return;
@@ -40,7 +41,7 @@ final class Imagenes {
         HILOS.execute(() -> {
             Bitmap r = bajar(url, lado);
             if (r == null) return;
-            CACHE.put(url, r);
+            CACHE.put(clave, r);
             UI.post(() -> {
                 if (url.equals(v.getTag())) v.setImageBitmap(r);
             });
@@ -74,10 +75,6 @@ final class Imagenes {
         ByteArrayOutputStream s = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.JPEG, 82, s);
         return s.toByteArray();
-    }
-
-    static void poner(String url, Bitmap b) {
-        CACHE.put(url, b);
     }
 
     private static Bitmap bajar(String url, int lado) {

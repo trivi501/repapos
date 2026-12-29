@@ -353,7 +353,7 @@ public class App extends Activity {
         cabeza.setPadding(p, p * 2, p, p);
         cabeza.addView(Ui.texto(this, taller != null ? Ui.s(taller, "nombre") : "RepaPOS", 20, Ui.NARANJA, true));
         cabeza.addView(Ui.texto(this, Ui.s(u, "name"), 15, Ui.BLANCO, false));
-        cabeza.addView(Ui.texto(this, Ui.s(u, "email"), 13, 0xFF9CA3AF, false));
+        cabeza.addView(Ui.texto(this, Ui.s(u, Ui.s(u, "email").isEmpty() ? "usuario" : "email"), 13, 0xFF9CA3AF, false));
         panel.addView(cabeza);
 
         LinearLayout lista = Ui.vertical(this);
@@ -511,8 +511,8 @@ public class App extends Activity {
         int[] n = Copia.de(this).cuenta(Sesion.usuarioId(this));
         int faltan = n[0] + n[1];
         int apartadas = Apartadas.cuantas(this, Sesion.usuarioId(this));
-        String tambien = apartadas == 0 ? "" : apartadas == 1 ? "\n\nTambién se borra 1 venta apartada que no se ha cobrado."
-                : "\n\nTambién se borran " + apartadas + " ventas apartadas que no se han cobrado.";
+        String tambien = apartadas == 0 ? "" : apartadas == 1 ? "\n\nTambién se borra 1 venta abierta que no se ha cobrado."
+                : "\n\nTambién se borran " + apartadas + " ventas abiertas que no se han cobrado.";
         if (faltan == 0) {
             confirmar("Cerrar sesión", "¿Salir de RepaPOS en este aparato? Se borra la copia que guarda para trabajar sin internet." + tambien, "Salir", this::salir);
             return;

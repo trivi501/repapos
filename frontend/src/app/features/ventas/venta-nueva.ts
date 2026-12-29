@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
@@ -49,7 +50,7 @@ interface Linea {
   externo?: Externo;
 }
 
-/** Venta apartada para atender a otro cliente mientras tanto; se guarda en el navegador. */
+/** Venta abierta que no es la que se está viendo; se guarda en el navegador. */
 interface VentaApartada {
   id: string;
   nombre: string;
@@ -71,7 +72,7 @@ export const TECLAS: { tecla: string; que: string }[] = [
   { tecla: 'Supr', que: 'Quitar renglón' },
   { tecla: 'F4', que: 'Pagó con (efectivo)' },
   { tecla: 'F8', que: 'Pago mixto' },
-  { tecla: 'F6', que: 'Apartar venta' },
+  { tecla: 'F6', que: 'Otra venta nueva' },
   { tecla: 'F7', que: 'Cambiar de venta' },
   { tecla: 'F12', que: 'Cobrar' },
 ];
@@ -91,11 +92,11 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 /** Punto de venta: el catálogo se trae una vez y se busca sin volver al servidor. */
 @Component({
   selector: 'app-venta-nueva',
-  imports: [AppIcono, FormsModule, RouterLink, DineroPipe, DondeHay],
+  imports: [AppIcono, FormsModule, NgTemplateOutlet, RouterLink, DineroPipe, DondeHay],
   templateUrl: './venta-nueva.html',
   styleUrl: './venta-nueva.scss',
 })
-export class VentaNueva implements OnInit {
+export class VentaNueva implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly avisos = inject(AvisosService);
   private readonly dialogo = inject(DialogoService);
@@ -131,7 +132,15 @@ export class VentaNueva implements OnInit {
   readonly teclas = TECLAS;
   /** Renglón elegido con las flechas (o el último que se agregó). */
   readonly elegida = signal<string | null>(null);
+  /** Las otras ventas abiertas, en el orden de sus pestañas. */
   readonly apartadas = signal<VentaApartada[]>([]);
+  /** Qué pestaña ocupa la venta que se ve, para que no cambien de lugar al pasar de una a otra. */
+  readonly lugar = signal(0);
+  /** "Cliente 2": lo conserva mientras no se escriba un nombre. */
+  private apodo = '';
+  private readonly claveApartadas = `repapos.ventas-apartadas.${this.auth.sucursalActual()?.id ?? 0}`;
+  private cobrada = false;
+  private salio = false;
 
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
   readonly categoria = signal('');
@@ -166,6 +175,26 @@ export class VentaNueva implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.apartadas.set(this.leerApartadas());
+    this.lugar.set(this.apartadas().length);
+  }
+
+  /** Al salir o recargar sin cobrar, la venta queda abierta. */
+  ngOnDestroy(): void {
+    this.salio = true;
+    this.dejarAbierta();
+  }
+
+  @HostListener('window:pagehide')
+  dejarAbierta(): void {
+    if (!this.cobrada && !this.guardando()) this.apartar(false);
+  }
+
+  /** Otra ventana del navegador abrió, retomó o borró una venta. */
+  @HostListener('window:storage', ['$event'])
+  cambioEnOtraVentana(e: StorageEvent): void {
+    if (e.key !== this.claveApartadas) return;
+    this.apartadas.set(this.leerApartadas());
+    this.lugar.update((n) => Math.min(n, this.apartadas().length));
   }
 
   private cargar(): void {
@@ -488,15 +517,11 @@ export class VentaNueva implements OnInit {
     else this.cobrar();
   }
 
-  // ---- ventas apartadas (atender a otro mientras tanto)
-
-  private claveApartadas(): string {
-    return `repapos.ventas-apartadas.${this.auth.sucursalActual()?.id ?? 0}`;
-  }
+  // ---- varias ventas abiertas (atender a otro mientras tanto)
 
   private leerApartadas(): VentaApartada[] {
     try {
-      const v = JSON.parse(localStorage.getItem(this.claveApartadas()) ?? '[]');
+      const v = JSON.parse(localStorage.getItem(this.claveApartadas) ?? '[]');
       return Array.isArray(v) ? v : [];
     } catch {
       return [];
@@ -506,44 +531,50 @@ export class VentaNueva implements OnInit {
   private guardarApartadas(lista: VentaApartada[]): void {
     this.apartadas.set(lista);
     try {
-      if (lista.length) localStorage.setItem(this.claveApartadas(), JSON.stringify(lista));
-      else localStorage.removeItem(this.claveApartadas());
+      if (lista.length) localStorage.setItem(this.claveApartadas, JSON.stringify(lista));
+      else localStorage.removeItem(this.claveApartadas);
     } catch {
       // sin espacio en el navegador: siguen en memoria mientras no se recargue
     }
   }
 
-  private nombreApartada(): string {
+  /** Cómo se llama la venta que se ve: el cliente o locatario, o "Cliente 2". */
+  nombreVenta(): string {
     const nombre = (this.tipo() === 'LOCATARIO' ? this.locatario : this.clienteNombre).trim();
     if (nombre) return nombre;
     const usados = new Set(this.apartadas().map((a) => a.nombre));
+    if (this.apodo && !usados.has(this.apodo)) return this.apodo;
     let n = 1;
     while (usados.has(`Cliente ${n}`)) n++;
     return `Cliente ${n}`;
   }
 
-  /** Guarda la venta actual a un lado y deja el ticket en blanco para el siguiente cliente. */
+  /** Deja abierta la venta que se ve y pone el ticket en blanco para el siguiente cliente. */
   apartar(avisar = true): void {
     if (!this.carrito().length) {
-      if (avisar) this.avisos.fallo('No hay productos en esta venta para apartarla.');
+      if (avisar) this.avisos.fallo('Esta venta todavía está vacía: úsala para el siguiente cliente.');
       return;
     }
     const a: VentaApartada = {
-      id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, nombre: this.nombreApartada(), guardada: new Date().toISOString(),
+      id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, nombre: this.nombreVenta(), guardada: new Date().toISOString(),
       carrito: this.carrito(), tipo: this.tipo(), locatario: this.locatario, descuento: Number(this.descuento || 0),
       clienteNombre: this.clienteNombre, clienteTelefono: this.clienteTelefono,
     };
-    this.guardarApartadas([...this.apartadas(), a]);
+    const i = this.lugar();
+    this.guardarApartadas([...this.apartadas().slice(0, i), a, ...this.apartadas().slice(i)]);
+    this.lugar.set(this.apartadas().length);
     this.ventaEnBlanco();
-    if (avisar) this.avisos.ok(`Venta de ${a.nombre} apartada. Retómala cuando regrese.`);
-    this.enfocarBuscador();
+    if (avisar) this.enfocarBuscador();
   }
 
-  /** Trae una venta apartada; si había algo en el ticket, se aparta en su lugar. */
+  /** Pasa a otra venta abierta; la que se veía queda en su pestaña. */
   retomar(a: VentaApartada): void {
-    this.guardarApartadas(this.apartadas().filter((x) => x.id !== a.id));
+    if (this.guardando()) return;
     this.apartar(false);
     this.ventaEnBlanco();
+    this.lugar.set(this.apartadas().findIndex((x) => x.id === a.id));
+    this.guardarApartadas(this.apartadas().filter((x) => x.id !== a.id));
+    if (/^Cliente \d+$/.test(a.nombre)) this.apodo = a.nombre;
     this.tipo.set(a.tipo);
     this.locatario = a.locatario;
     this.descuento = a.descuento;
@@ -557,13 +588,15 @@ export class VentaNueva implements OnInit {
   }
 
   private siguienteApartada(): void {
-    const a = this.apartadas()[0];
+    // la pestaña que sigue; después de la última, la primera
+    const a = this.apartadas()[this.lugar()] ?? this.apartadas()[0];
     if (a) this.retomar(a);
-    else this.avisos.fallo('No hay ventas apartadas.');
+    else this.avisos.fallo('No hay otra venta abierta.');
   }
 
   async descartar(a: VentaApartada): Promise<void> {
-    if (await this.dialogo.confirmar(`¿Borrar la venta apartada de ${a.nombre}? Los productos no se cobran.`)) {
+    if (await this.dialogo.confirmar(`¿Cerrar la venta de ${a.nombre} sin cobrarla?`)) {
+      if (this.apartadas().findIndex((x) => x.id === a.id) < this.lugar()) this.lugar.update((n) => n - 1);
       this.guardarApartadas(this.apartadas().filter((x) => x.id !== a.id));
     }
   }
@@ -573,6 +606,7 @@ export class VentaNueva implements OnInit {
   }
 
   private ventaEnBlanco(): void {
+    this.apodo = '';
     this.carrito.set([]);
     this.elegida.set(null);
     this.tipo.set('CLIENTE');
@@ -617,10 +651,15 @@ export class VentaNueva implements OnInit {
         cliente_telefono: this.tipo() === 'CLIENTE' ? this.clienteTelefono || null : null,
       })
       .subscribe({
-        next: (r) => this.router.navigate(['/ventas', r.venta.id]).then(() => this.avisos.ok(r.message)),
+        next: (r) => {
+          this.cobrada = true;
+          this.router.navigate(['/ventas', r.venta.id]).then(() => this.avisos.ok(r.message));
+        },
         error: (e: HttpErrorResponse) => {
           this.guardando.set(false);
           this.avisos.fallo(e);
+          // se fue de la pantalla mientras se cobraba y no se pudo: que no se pierda
+          if (this.salio) this.apartar(false);
         },
       });
   }

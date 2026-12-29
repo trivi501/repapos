@@ -52,8 +52,8 @@ class PLogin extends Pantalla {
         centro.addView(lema);
 
         LinearLayout t = Ui.tarjeta(app);
-        correo = Ui.campo(app, "correo@ejemplo.com", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        t.addView(Ui.etiquetado(app, "Correo", correo));
+        correo = Ui.campo(app, "Tu usuario o tu correo", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        t.addView(Ui.etiquetado(app, "Usuario o correo", correo));
         clave = Ui.campo(app, "Contraseña", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         clave.setTypeface(android.graphics.Typeface.DEFAULT);
         clave.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -94,7 +94,7 @@ class PLogin extends Pantalla {
         String c = correo.getText().toString().trim();
         String k = clave.getText().toString();
         if (c.isEmpty() || k.isEmpty()) {
-            mostrarError("Escribe tu correo y tu contraseña.");
+            mostrarError("Escribe tu usuario o correo y tu contraseña.");
             return;
         }
         app.ocultarTeclado();

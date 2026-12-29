@@ -24,7 +24,7 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 
 ### Qué hace cada pantalla nativa
 
-- **Entrar**: correo y contraseña (`POST /api/login`). El token queda guardado: al cerrar y abrir la app sigue
+- **Entrar**: usuario o correo, y contraseña (`POST /api/login`). El token queda guardado: al cerrar y abrir la app sigue
   con la sesión. "¿Olvidaste tu contraseña?" abre la página de la web.
 - **Inicio**: botones para Nueva reparación, Reparaciones, Clientes y Más módulos. Resumen de los últimos 7 días
   (`GET /api/panel`): en el taller, recibidas, entregadas, cobrado y ventas, las abiertas por estatus y las listas
@@ -58,8 +58,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Cliente final o locatario, con el precio de cada uno. A crédito solo a locatarios.
   - Cantidad con − / +, precio editable (toca el precio), descuento.
   - En efectivo calcula el cambio. Avisa si no alcanza la existencia.
-  - **Apartar** (desde la 2.7): guarda la venta a un lado y deja la pantalla en blanco para cobrarle a otro. Las apartadas salen
-    arriba con su nombre y total: se tocan para retomarlas (si había otra empezada, se aparta en su lugar) y con ✕ se borran.
+  - **Varias ventas a la vez** (en pestañas desde la 2.9; en la 2.7 y 2.8 era "Apartar"): "＋ Nueva venta" deja abierta la que se ve y
+    empieza otra. Las pestañas de arriba traen nombre y total: se tocan para cambiar de venta y con ✕ se cierran sin cobrar.
   - Al cobrar abre la ficha de la venta.
 - **Ventas**: Hoy, Ayer, 7 días, Este mes, rango de fechas, y las de crédito que deben. Resumen: vendido,
   ganancia, por cobrar y por forma de pago. "Hoy" usa el día del servidor.
@@ -93,7 +93,7 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
 - **Ajustes**: mensajes y datos del taller (nombre, lada, avisos a locatarios y textos para clientes), WhatsApp de
   cada locatario, usuarios (alta, edición con roles y sucursal, baja), sucursales y suscripción. Notas y
   formularios, colores, roles y permisos, módulos y la configuración completa siguen en la vista web.
-- **Mi perfil**: nombre, correo y cambio de contraseña.
+- **Mi perfil**: nombre, usuario, correo y cambio de contraseña.
 - **Menú ☰**: módulos nativos, cambio de sucursal (si hay varias), los módulos de la web y Cerrar sesión.
 
 Funciona en vertical y horizontal sin perder la pantalla. En tablets y en horizontal el contenido queda centrado
@@ -154,11 +154,11 @@ Huella SHA-256 del certificado nuevo: `72964ff35d8cbb0bc496bdb03f5b876119836c174
 versión**. La app lo lee cada 6 horas como mucho; si hay una más nueva deja el aviso en Inicio y lo recuerda una vez al día. Las que tienen
 la 2.7 o anterior no avisan: esa actualización se hace a mano.
 
-## Ventas apartadas (desde la 2.7)
+## Varias ventas abiertas (desde la 2.7)
 
 `Apartadas` las guarda cifradas en el aparato, por usuario, taller y sucursal. No son ventas todavía: no van al servidor ni a la cola
 de cambios por subir, y funcionan igual sin internet. Siguen al cerrar la app. Al cerrar sesión se avisa y se borran; si la sesión la
-termina el servidor, se quedan y solo las vuelve a ver ese mismo usuario. No se comparten con las que se apartan en la web.
+termina el servidor, se quedan y solo las vuelve a ver ese mismo usuario. No se comparten con las que quedan abiertas en la web.
 
 ## Marcas y modelos ya ingresados (desde la 2.6)
 
@@ -176,7 +176,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.8 (código 10)**.
+   **2.9 (código 11)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -226,7 +226,7 @@ app-android/
 │   ├── PNuevaReparacion               nueva orden
 │   ├── PClientes / PCliente / PClienteForm   clientes
 │   ├── PNuevaVenta / PVentas / PVenta  punto de venta, lista y ficha de ventas
-│   ├── Apartadas.java                 ventas apartadas, cifradas en el aparato
+│   ├── Apartadas.java                 las otras ventas abiertas, cifradas en el aparato
 │   ├── PInventario / PProducto / PProductoForm   inventario
 │   ├── PEquipos / PEquipo / PEquipoForm   equipos
 │   ├── PCorte / PSalidas               corte del día, caja y salidas
@@ -268,7 +268,7 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    **Configuración**, activa **Permitir de esta fuente** y regresa.
 3. Toca **Instalar**. Si sale **Play Protect**, toca **Más detalles ▸ Instalar de todas formas**. Avisa porque la
    app no está en Play Store.
-4. Abre **RepaPOS** y entra con tu correo y contraseña de repapos.tech. La sesión se queda guardada.
+4. Abre **RepaPOS** y entra con tu usuario o correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.7 a la 2.8; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.8 a la 2.9; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

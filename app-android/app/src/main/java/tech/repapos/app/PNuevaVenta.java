@@ -43,11 +43,15 @@ class PNuevaVenta extends Pantalla {
 
     private EditText buscar, descuento, recibido, clienteNombre, clienteTel;
     private ScrollView hoja;
-    private LinearLayout seccionApartadas;
-    private TextView bApartar;
-    /** Dónde se guardan las apartadas de este usuario y sucursal. */
+    private LinearLayout pestanas;
+    private android.widget.HorizontalScrollView tiraPestanas;
+    private TextView tActual;
+    /** Las otras ventas abiertas, y qué pestaña ocupa la que se ve (para que no cambien de lugar). */
+    private List<JSONObject> abiertas = new ArrayList<>();
+    private int lugar;
+    /** Dónde se guardan las ventas abiertas de este usuario y sucursal. */
     private String claveApartadas;
-    /** Con qué nombre estaba apartada la venta que se retomó: si se vuelve a apartar sin nombre, lo conserva. */
+    /** "Cliente 2": lo conserva mientras no se escriba un nombre. */
     private String apodo = "";
     private LinearLayout resultados, lineas, tipos, metodos, seccionCliente, seccionEfectivo;
     private TextView tSubtotal, tTotal, tCambio, bLocatario, bCobrar, vacio;
@@ -67,8 +71,15 @@ class PNuevaVenta extends Pantalla {
         int p = Ui.dp(app, 12);
         c.setPadding(p, p, p, p * 3);
 
-        seccionApartadas = Ui.vertical(app);
-        c.addView(seccionApartadas);
+        abiertas = Apartadas.leer(app, claveApartadas);
+        lugar = abiertas.size();
+        tiraPestanas = new android.widget.HorizontalScrollView(app);
+        tiraPestanas.setHorizontalScrollBarEnabled(false);
+        pestanas = Ui.horizontal(app);
+        tiraPestanas.addView(pestanas);
+        LinearLayout.LayoutParams lpp = Ui.lp(Ui.MW, Ui.WC);
+        lpp.bottomMargin = Ui.dp(app, 12);
+        c.addView(tiraPestanas, lpp);
 
         tipos = Ui.horizontal(app);
         TextView tCliente = Dialogos.chipFiltro(app, "🧍 Cliente final", v -> cambiarTipo(false));
@@ -98,11 +109,7 @@ class PNuevaVenta extends Pantalla {
 
         LinearLayout encabezado = Ui.horizontal(app);
         encabezado.setPadding(0, Ui.dp(app, 8), 0, Ui.dp(app, 6));
-        encabezado.setMinimumHeight(Ui.dp(app, 60));   // no brinca al aparecer el botón
         encabezado.addView(Ui.titulo(app, "Productos de la venta"), new LinearLayout.LayoutParams(0, Ui.WC, 1));
-        bApartar = Ui.boton(app, "⏸  Apartar", Ui.SECUNDARIO, v -> apartar());
-        bApartar.setContentDescription("Apartar esta venta y atender a otro cliente");
-        encabezado.addView(bApartar);
         c.addView(encabezado);
         LinearLayout tarjetaCarrito = Dialogos.lista(app);
         lineas = Ui.vertical(app);
@@ -169,8 +176,8 @@ class PNuevaVenta extends Pantalla {
     boolean alAtras() {
         if (carrito.isEmpty() || guardando) return false;
         new AlertDialog.Builder(app).setTitle("Salir sin cobrar")
-                .setMessage("La venta tiene " + carrito.size() + " producto(s) y no se ha cobrado. Puedes apartarla para seguir después, o descartarla.")
-                .setPositiveButton("Apartar y salir", (d, i) -> {
+                .setMessage("La venta tiene " + carrito.size() + " producto(s) y no se ha cobrado. Puedes dejarla abierta para seguir después, o descartarla.")
+                .setPositiveButton("Dejar abierta", (d, i) -> {
                     if (apartar()) app.cerrar();
                 })
                 .setNeutralButton("Descartar", (d, i) -> {
@@ -181,14 +188,14 @@ class PNuevaVenta extends Pantalla {
         return true;
     }
 
-    // ------------------------------------------------------------------ ventas apartadas (atender a otro mientras tanto)
+    // ------------------------------------------------------------------ varias ventas abiertas (atender a otro mientras tanto)
 
     private String nombreApartada(List<JSONObject> otras) {
         String n = aLocatario ? locatario : clienteNombre.getText().toString().trim();
         if (!n.isEmpty()) return n;
-        if (!apodo.isEmpty()) return apodo;
         Set<String> usados = new HashSet<>();
         for (JSONObject a : otras) usados.add(Ui.s(a, "nombre"));
+        if (!apodo.isEmpty() && !usados.contains(apodo)) return apodo;
         int i = 1;
         while (usados.contains("Cliente " + i)) i++;
         return "Cliente " + i;
@@ -201,7 +208,7 @@ class PNuevaVenta extends Pantalla {
             JSONObject p = l.producto;
             ls.put(PReparacion.json("cantidad", l.cantidad, "precio", l.precio, "producto", PReparacion.json(
                     "id", p.optLong("id"), "nombre", Ui.s(p, "nombre"), "codigo", Ui.s(p, "codigo"), "categoria", Ui.s(p, "categoria"),
-                    "precio", Ui.n(p, "precio"), "precio_locatario", Ui.n(p, "precio_locatario"), "existencia", p.optInt("existencia"))));
+                    "precio", Ui.n(p, "precio"), "precio_locatario", Ui.n(p, "precio_locatario"), "existencia", p.optInt("existencia"), "imagen_url", Ui.s(p, "imagen_url"))));
         }
         double d = Dialogos.numero(descuento);
         return PReparacion.json("id", java.util.UUID.randomUUID().toString(), "nombre", nombreApartada(otras), "guardada", System.currentTimeMillis(),
@@ -210,27 +217,32 @@ class PNuevaVenta extends Pantalla {
     }
 
     private void avisoNoGuardo() {
-        new AlertDialog.Builder(app).setTitle("No se pudo apartar").setMessage("El aparato no dejó guardarla. La venta sigue aquí, sin cambios.")
+        new AlertDialog.Builder(app).setTitle("No se pudo guardar").setMessage("El aparato no dejó guardarla. La venta sigue aquí, sin cambios.")
                 .setPositiveButton("Entendido", null).show();
     }
 
-    /** Guarda la venta a un lado y deja la pantalla en blanco para el siguiente cliente. */
+    /** Deja abierta la venta que se ve y deja la pantalla en blanco para el siguiente cliente. */
     private boolean apartar() {
-        if (guardando || carrito.isEmpty()) return false;
+        if (guardando) return false;
+        if (carrito.isEmpty()) {
+            app.aviso("Esta venta todavía está vacía: úsala para el siguiente cliente.");
+            return false;
+        }
         List<JSONObject> l = Apartadas.leer(app, claveApartadas);
         JSONObject a = ventaActual(l);
-        l.add(a);
+        l.add(Math.min(lugar, l.size()), a);
         if (!Apartadas.guardar(app, claveApartadas, l)) {
             avisoNoGuardo();
             return false;
         }
+        lugar = l.size();
         ventaEnBlanco();
         pintarApartadas();
-        app.aviso("Venta de " + Ui.s(a, "nombre") + " apartada. Retómala cuando regrese.");
+        app.aviso("La venta de " + Ui.s(a, "nombre") + " sigue abierta arriba.");
         return true;
     }
 
-    /** Trae una venta apartada; si había otra empezada, se aparta en su lugar (las dos cosas de una vez). */
+    /** Pasa a otra venta abierta; la que se veía queda en su pestaña (las dos cosas de una vez). */
     private void retomar(String id) {
         if (guardando) return;
         List<JSONObject> l = Apartadas.leer(app, claveApartadas);
@@ -241,14 +253,16 @@ class PNuevaVenta extends Pantalla {
             return;
         }
         JSONObject actual = carrito.isEmpty() ? null : ventaActual(l);
-        l.remove(a);
-        if (actual != null) l.add(actual);
+        if (actual != null) l.add(Math.min(lugar, l.size()), actual);
+        int nuevo = l.indexOf(a);
+        l.remove(nuevo);
         if (!Apartadas.guardar(app, claveApartadas, l)) {
             avisoNoGuardo();
             return;
         }
+        lugar = nuevo;
         ventaEnBlanco();
-        apodo = Ui.s(a, "nombre");
+        if (Ui.s(a, "nombre").matches("Cliente \\d+")) apodo = Ui.s(a, "nombre");
         aLocatario = a.optBoolean("locatario_venta");
         locatario = Ui.s(a, "locatario");
         double d = a.optDouble("descuento", 0);
@@ -266,14 +280,17 @@ class PNuevaVenta extends Pantalla {
         }
         pintarTodo();
         pintarApartadas();
-        if (actual != null) app.aviso("La venta de " + Ui.s(actual, "nombre") + " quedó apartada.");
     }
 
     private void borrarApartada(String id, String nombre) {
-        app.confirmar("Borrar venta apartada", "¿Borrar la venta apartada de " + nombre + "? Los productos no se cobran.", "Borrar", () -> {
+        app.confirmar("Cerrar sin cobrar", "¿Cerrar la venta de " + nombre + " sin cobrarla?", "Cerrar venta", () -> {
+            if (guardando) return;
             List<JSONObject> l = Apartadas.leer(app, claveApartadas);
-            l.removeIf(x -> Ui.s(x, "id").equals(id));
-            if (!Apartadas.guardar(app, claveApartadas, l)) app.aviso("No se pudo borrar. Inténtalo otra vez.");
+            int i = 0;
+            while (i < l.size() && !Ui.s(l.get(i), "id").equals(id)) i++;
+            if (i < l.size()) l.remove(i);
+            if (!Apartadas.guardar(app, claveApartadas, l)) app.aviso("No se pudo cerrar. Inténtalo otra vez.");
+            else if (i < lugar) lugar--;
             pintarApartadas();
         });
     }
@@ -306,30 +323,65 @@ class PNuevaVenta extends Pantalla {
         pintarCarrito();
     }
 
+    /** Una pestaña por venta abierta, la que se ve resaltada, y el botón para empezar otra. */
     private void pintarApartadas() {
-        seccionApartadas.removeAllViews();
-        List<JSONObject> l = Apartadas.leer(app, claveApartadas);
-        if (l.isEmpty()) return;
-        seccionApartadas.addView(Ui.titulo(app, "Ventas apartadas (" + l.size() + ") · toca para retomar"));
-        LinearLayout t = Dialogos.lista(app);
-        for (JSONObject a : l) {
-            String id = Ui.s(a, "id"), nombre = Ui.s(a, "nombre");
-            JSONArray ls = a.optJSONArray("lineas");
-            int piezas = 0;
-            for (int i = 0; ls != null && i < ls.length(); i++) piezas += ls.optJSONObject(i).optInt("cantidad");
-            LinearLayout der = Ui.horizontal(app);
-            der.addView(Ui.texto(app, Ui.dinero(a.optDouble("total", 0)), 16, Ui.TEXTO, true));
-            TextView x = Ui.texto(app, "✕", 18, Ui.SUAVE, false);
-            x.setGravity(Gravity.CENTER);
-            x.setContentDescription("Borrar la venta apartada de " + nombre);
-            x.setBackground(Ui.tocable(app, Ui.BLANCO, 8, 0));
-            x.setOnClickListener(v -> borrarApartada(id, nombre));
-            LinearLayout.LayoutParams lx = Ui.lp(Ui.dp(app, 48), Ui.dp(app, 48));
-            lx.leftMargin = Ui.dp(app, 6);
-            der.addView(x, lx);
-            t.addView(Dialogos.fila(app, "⏸  " + nombre, (piezas == 1 ? "1 pieza" : piezas + " piezas") + "  ·  " + App.cuando(a.optLong("guardada")), der, v -> retomar(id)));
+        abiertas = Apartadas.leer(app, claveApartadas);
+        lugar = Math.min(lugar, abiertas.size());
+        pestanas.removeAllViews();
+        for (int i = 0; i <= abiertas.size(); i++) {
+            if (i == lugar) {
+                tActual = pestana("", Ui.BLANCO);
+                tActual.setBackground(Ui.fondo(app, Ui.OSCURO, 10, 0));
+                pestanas.addView(tActual, margenPestana());
+            }
+            if (i < abiertas.size()) {
+                JSONObject a = abiertas.get(i);
+                String id = Ui.s(a, "id"), nombre = Ui.s(a, "nombre");
+                LinearLayout g = Ui.horizontal(app);
+                g.setBackground(Ui.fondo(app, Ui.BLANCO, 10, Ui.BORDE));
+                TextView t = pestana(corto(nombre) + "\n" + Ui.dinero(a.optDouble("total", 0)), Ui.TEXTO);
+                t.setContentDescription("Pasar a la venta de " + nombre);
+                t.setOnClickListener(v -> retomar(id));
+                g.addView(t);
+                TextView x = Ui.texto(app, "✕", 17, Ui.SUAVE, false);
+                x.setGravity(Gravity.CENTER);
+                x.setContentDescription("Cerrar sin cobrar la venta de " + nombre);
+                x.setOnClickListener(v -> borrarApartada(id, nombre));
+                g.addView(x, Ui.lp(Ui.dp(app, 44), Ui.dp(app, 52)));
+                pestanas.addView(g, margenPestana());
+            }
         }
-        seccionApartadas.addView(t);
+        pestanas.addView(Ui.boton(app, "＋ Nueva venta", Ui.SECUNDARIO, v -> apartar()));
+        pintarActual();
+        View actual = tActual;
+        tiraPestanas.post(() -> tiraPestanas.smoothScrollTo(Math.max(0, actual.getLeft() - Ui.dp(app, 40)), 0));
+    }
+
+    private TextView pestana(String s, int color) {
+        TextView t = Ui.texto(app, s, 14, color, true);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMaxLines(2);
+        t.setMaxWidth(Ui.dp(app, 170));
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setMinHeight(Ui.dp(app, 52));
+        t.setPadding(Ui.dp(app, 14), Ui.dp(app, 4), Ui.dp(app, 14), Ui.dp(app, 4));
+        return t;
+    }
+
+    private LinearLayout.LayoutParams margenPestana() {
+        LinearLayout.LayoutParams lp = Ui.lp(Ui.WC, Ui.WC);
+        lp.rightMargin = Ui.dp(app, 8);
+        return lp;
+    }
+
+    /** Para que el total siempre quepa en el segundo renglón. */
+    private static String corto(String nombre) {
+        return nombre.length() > 16 ? nombre.substring(0, 15).trim() + "…" : nombre;
+    }
+
+    /** Nombre y total de la venta que se ve, al día mientras se arma. */
+    private void pintarActual() {
+        if (tActual != null) tActual.setText(corto(nombreApartada(abiertas)) + "\n" + Ui.dinero(total()));
     }
 
     // ------------------------------------------------------------------ armar la pantalla
@@ -402,6 +454,7 @@ class PNuevaVenta extends Pantalla {
             String t = clienteTel == null ? "" : clienteTel.getText().toString();
             clienteNombre = Ui.campo(app, "Nombre, para el ticket", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
             clienteNombre.setText(n);
+            clienteNombre.addTextChangedListener(cambio(this::pintarActual));
             seccionCliente.addView(clienteNombre);
             clienteTel = Ui.campo(app, "WhatsApp, para mandarle el ticket", InputType.TYPE_CLASS_PHONE);
             clienteTel.setText(t);
@@ -530,7 +583,6 @@ class PNuevaVenta extends Pantalla {
     private void pintarCarrito() {
         lineas.removeAllViews();
         vacio.setVisibility(carrito.isEmpty() ? View.VISIBLE : View.GONE);
-        bApartar.setVisibility(carrito.isEmpty() ? View.GONE : View.VISIBLE);
         for (Linea l : carrito) lineas.addView(linea(l));
         recalcular();
     }
@@ -541,6 +593,12 @@ class PNuevaVenta extends Pantalla {
         c.setPadding(p, Ui.dp(app, 10), p, Ui.dp(app, 10));
         LinearLayout f = Ui.horizontal(app);
         f.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView img = Imagenes.producto(app, l.producto, 44);
+        if (img != null) {
+            LinearLayout.LayoutParams li = Ui.lp(Ui.dp(app, 44), Ui.dp(app, 44));
+            li.rightMargin = Ui.dp(app, 10);
+            f.addView(img, li);
+        }
         f.addView(Ui.texto(app, Ui.s(l.producto, "nombre"), 15, Ui.TEXTO, true), new LinearLayout.LayoutParams(0, Ui.WC, 1));
         TextView quitar = Ui.texto(app, "✕", 18, Ui.SUAVE, false);
         quitar.setPadding(Ui.dp(app, 12), Ui.dp(app, 2), Ui.dp(app, 4), Ui.dp(app, 2));
@@ -625,6 +683,7 @@ class PNuevaVenta extends Pantalla {
         tSubtotal.setText(Ui.dinero(subtotal()));
         double total = total();
         tTotal.setText(Ui.dinero(total));
+        pintarActual();
         double r = Dialogos.numero(recibido);
         if ("EFECTIVO".equals(metodo) && !Double.isNaN(r) && r > 0) {
             if (r < total) {

@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Usuarios del taller (GET/POST/PUT/DELETE /api/usuarios): nombre, correo, contraseña, roles y sucursal.
+ * Usuarios del taller (GET/POST/PUT/DELETE /api/usuarios): nombre, usuario o correo, contraseña, roles y sucursal.
  * Las gráficas del panel de cada usuario se eligen en la web (aquí no se tocan).
  */
 class PUsuarios extends Pantalla {
@@ -79,7 +79,8 @@ class PUsuarios extends Pantalla {
         for (int i = 0; i < l.length(); i++) {
             JSONObject u = l.optJSONObject(i);
             JSONObject suc = u.optJSONObject("sucursal");
-            String det = Ui.s(u, "email") + "\n" + (nombresRoles(u).isEmpty() ? "Sin rol" : nombresRoles(u))
+            String acceso = Ui.s(u, "usuario"), mail = Ui.s(u, "email");
+            String det = acceso + (acceso.isEmpty() || mail.isEmpty() ? "" : "  ·  ") + mail + "\n" + (nombresRoles(u).isEmpty() ? "Sin rol" : nombresRoles(u))
                     + (suc == null ? "" : "  ·  🏪 " + Ui.s(suc, "nombre"));
             lista.addView(Dialogos.fila(app, "👤 " + Ui.s(u, "name") + (u.optInt("id") == yo ? " (tú)" : ""), det, null, v -> opciones(u, yo)));
         }
@@ -106,11 +107,13 @@ class PUsuarios extends Pantalla {
     private void editar(JSONObject u) {
         LinearLayout caja = Dialogos.caja(app);
         EditText nombre = Ui.campo(app, "Nombre", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        EditText usuario = Ui.campo(app, "Ej. juan.centro", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         EditText correo = Ui.campo(app, "correo@ejemplo.com", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         EditText clave = Ui.campo(app, u == null ? "Mínimo 8 caracteres" : "Déjala vacía para no cambiarla",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         caja.addView(Ui.etiquetado(app, "Nombre *", nombre));
-        caja.addView(Ui.etiquetado(app, "Correo *", correo));
+        caja.addView(Ui.etiquetado(app, "Usuario para entrar", usuario));
+        caja.addView(Ui.etiquetado(app, "Correo (opcional si tiene usuario)", correo));
         caja.addView(Ui.etiquetado(app, u == null ? "Contraseña *" : "Contraseña nueva", clave));
 
         // roles: los que tiene (o ninguno si es nuevo)
@@ -170,6 +173,7 @@ class PUsuarios extends Pantalla {
 
         if (u != null) {
             nombre.setText(Ui.s(u, "name"));
+            usuario.setText(Ui.s(u, "usuario"));
             correo.setText(Ui.s(u, "email"));
         }
         ScrollView sv = new ScrollView(app);
@@ -177,20 +181,22 @@ class PUsuarios extends Pantalla {
         AlertDialog d = new AlertDialog.Builder(app).setTitle(u == null ? "Nuevo usuario" : "Editar usuario").setView(sv)
                 .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create();
         d.setOnShowListener(o -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String n = nombre.getText().toString().trim(), c = correo.getText().toString().trim(), k = clave.getText().toString();
+            String n = nombre.getText().toString().trim(), a = usuario.getText().toString().trim(),
+                    c = correo.getText().toString().trim(), k = clave.getText().toString();
             if (n.isEmpty()) {
                 nombre.setError("Escribe el nombre");
                 return;
             }
-            if (c.isEmpty()) {
-                correo.setError("Escribe el correo");
+            if (a.isEmpty() && c.isEmpty()) {
+                usuario.setError("Escribe un usuario o un correo");
+                usuario.requestFocus();
                 return;
             }
             if ((u == null || !k.isEmpty()) && k.length() < 8) {
                 clave.setError("Mínimo 8 caracteres");
                 return;
             }
-            JSONObject j = PReparacion.json("name", n, "email", c, "roles", new JSONArray(elegidos),
+            JSONObject j = PReparacion.json("name", n, "usuario", a, "email", c, "roles", new JSONArray(elegidos),
                     "sucursal_id", suc[0] == 0 ? JSONObject.NULL : suc[0]);
             if (!k.isEmpty()) {
                 try {

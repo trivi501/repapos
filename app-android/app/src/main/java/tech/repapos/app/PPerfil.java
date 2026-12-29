@@ -13,7 +13,7 @@ import org.json.JSONObject;
 /** Mi perfil (PUT /api/perfil): nombre, correo y cambio de contraseña. */
 class PPerfil extends Pantalla {
 
-    private EditText nombre, correo, actual, nueva, repetir;
+    private EditText nombre, usuario, correo, actual, nueva, repetir;
 
     @Override
     boolean soloConInternet() {
@@ -59,9 +59,12 @@ class PPerfil extends Pantalla {
         nombre = Ui.campo(app, "Tu nombre", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         nombre.setText(Ui.s(u, "name"));
         c.addView(Ui.etiquetado(app, "Nombre *", nombre));
+        usuario = Ui.campo(app, "Ej. juan.centro", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        usuario.setText(Ui.s(u, "usuario"));
+        c.addView(Ui.etiquetado(app, "Usuario para entrar", usuario));
         correo = Ui.campo(app, "correo@ejemplo.com", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         correo.setText(Ui.s(u, "email"));
-        c.addView(Ui.etiquetado(app, "Correo *", correo));
+        c.addView(Ui.etiquetado(app, "Correo (opcional si tienes usuario)", correo));
 
         c.addView(Ui.titulo(app, "Cambiar contraseña (opcional)"));
         int clave = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
@@ -89,12 +92,21 @@ class PPerfil extends Pantalla {
             nombre.setError("Escribe tu nombre");
             return;
         }
-        if (t(correo).isEmpty()) {
-            correo.setError("Escribe tu correo");
+        if (t(usuario).isEmpty() && t(correo).isEmpty()) {
+            usuario.setError("Escribe un usuario o un correo");
+            usuario.requestFocus();
             return;
         }
         String n = nueva.getText().toString();
         JSONObject j = PReparacion.json("name", t(nombre), "email", t(correo));
+        // si la sesión guardada es de antes de que hubiera usuario, no se manda vacío: lo borraría en el servidor
+        if (!t(usuario).isEmpty() || Sesion.usuario(app).has("usuario")) {
+            try {
+                j.put("usuario", t(usuario));
+            } catch (Exception ignorado) {
+                // no pasa
+            }
+        }
         if (!n.isEmpty()) {
             if (n.length() < 8) {
                 nueva.setError("Mínimo 8 caracteres");

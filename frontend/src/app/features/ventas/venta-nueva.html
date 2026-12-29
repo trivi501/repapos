@@ -20,6 +20,26 @@
   </div>
 }
 
+<ng-template #abierta let-a>
+  <span class="abierta">
+    <button type="button" [disabled]="guardando()" (click)="retomar(a)" [title]="'Pasar a la venta de ' + a.nombre">
+      <span>{{ a.nombre }}</span> <b>{{ totalDe(a) | dinero }}</b>
+    </button>
+    <button type="button" class="borrar" [disabled]="guardando()" (click)="descartar(a)" [attr.aria-label]="'Cerrar la venta de ' + a.nombre + ' sin cobrarla'"><app-icono n="x" /></button>
+  </span>
+</ng-template>
+<div class="abiertas" role="group" aria-label="Ventas abiertas">
+  @for (a of apartadas().slice(0, lugar()); track a.id) {
+    <ng-container *ngTemplateOutlet="abierta; context: { $implicit: a }" />
+  }
+  <span class="abierta activa" aria-current="true"><span class="nombre"><span>{{ nombreVenta() }}</span> <b>{{ total() | dinero }}</b></span></span>
+  @for (a of apartadas().slice(lugar()); track a.id) {
+    <ng-container *ngTemplateOutlet="abierta; context: { $implicit: a }" />
+  }
+  <button class="btn btn-secondary btn-sm" type="button" [disabled]="guardando()" (click)="apartar()" title="Atender a otro cliente sin perder esta venta (F6)">+ Nueva venta</button>
+  @if (apartadas().length) { <small class="tenue">Cambiar <kbd>F7</kbd></small> }
+</div>
+
 <div class="pos">
   <section class="catalogo" aria-label="Productos">
     <div class="busqueda">
@@ -71,26 +91,9 @@
     <div class="titulo-tarjeta">
       <h2>Venta <small class="tenue">· {{ piezas() }} {{ piezas() === 1 ? 'pieza' : 'piezas' }}</small></h2>
       @if (carrito().length) {
-        <span class="acciones-venta">
-          <button class="enlace" type="button" (click)="apartar()" title="Apartar esta venta y atender a otro cliente (F6)">Apartar</button>
-          <button class="enlace" type="button" (click)="vaciar()">Vaciar</button>
-        </span>
+        <button class="enlace" type="button" (click)="vaciar()">Vaciar</button>
       }
     </div>
-
-    @if (apartadas().length) {
-      <div class="apartadas" role="group" aria-label="Ventas apartadas">
-        <small class="tenue">Apartadas <kbd>F7</kbd></small>
-        @for (a of apartadas(); track a.id) {
-          <span class="apartada">
-            <button type="button" (click)="retomar(a)" [title]="'Retomar la venta de ' + a.nombre">
-              <app-icono n="clock" /> {{ a.nombre }} · <b>{{ totalDe(a) | dinero }}</b>
-            </button>
-            <button type="button" class="borrar" (click)="descartar(a)" [attr.aria-label]="'Borrar la venta apartada de ' + a.nombre"><app-icono n="x" /></button>
-          </span>
-        }
-      </div>
-    }
 
     <div class="bloque-ticket">
       <div class="segmentado a-lo-ancho" role="radiogroup" aria-label="A quién se le vende">

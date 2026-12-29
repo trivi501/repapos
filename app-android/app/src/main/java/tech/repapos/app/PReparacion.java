@@ -361,7 +361,9 @@ class PReparacion extends Pantalla {
             // si el servidor arma la dirección con localhost (pruebas), se cambia por el servidor real
             android.net.Uri u = android.net.Uri.parse(url);
             String host = u.getHost() == null ? "" : u.getHost();
-            if (host.equals("localhost") || host.equals("127.0.0.1")) return Api.SERVIDOR + u.getEncodedPath();
+            String ruta = u.getEncodedPath() == null ? "" : u.getEncodedPath();
+            // las del propio servidor, siempre por la dirección segura de la app (Android no abre http://)
+            if (host.equals("localhost") || host.equals("127.0.0.1") || ruta.startsWith("/storage/")) return Api.SERVIDOR + ruta;
             return url;
         }
         return Api.SERVIDOR + (url.startsWith("/") ? "" : "/") + url;

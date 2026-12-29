@@ -1,5 +1,5 @@
 {
-    "codigo":  10,
-    "nombre":  "2.8",
-    "novedades":  "Agrega una imagen a tus productos: se ve en el inventario y al vender.\nAparta una venta para cobrarle a otro cliente mientras tanto.\nLa app te avisa cuando hay una versión nueva."
+    "codigo":  11,
+    "nombre":  "2.9",
+    "novedades":  "Varias ventas a la vez: ábrelas con ＋ Nueva venta y cambia entre ellas con las pestañas de arriba.\nLas imágenes también se ven en los productos de la venta.\nEntra con tu usuario o con tu correo, y pon el usuario de tu gente en Usuarios."
 }
