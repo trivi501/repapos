@@ -1,0 +1,63 @@
+<div class="encabezado"><h1>Ganancia por sucursal</h1></div>
+
+<div class="periodo">
+  <div class="segmentado" role="group" aria-label="Periodo">
+    @for (p of periodos; track p.valor) {
+      <button type="button" [class.activo]="periodo() === p.valor" [attr.aria-pressed]="periodo() === p.valor" (click)="elegir(p.valor)">{{ p.texto }}</button>
+    }
+  </div>
+  @if (periodo() === 'fechas') {
+    <form class="fechas" (ngSubmit)="cargar()">
+      <input type="date" name="desde" aria-label="Desde" [(ngModel)]="desde" />
+      <span class="tenue">a</span>
+      <input type="date" name="hasta" aria-label="Hasta" [(ngModel)]="hasta" />
+      <button class="btn btn-secondary" type="submit">Ver</button>
+    </form>
+  }
+</div>
+
+@if (datos(); as d) {
+  <div class="card lista" [style.opacity]="cargando() ? 0.6 : 1">
+    @for (s of d.sucursales; track s.id) {
+      <section class="local">
+        <div class="linea">
+          <h2>{{ s.nombre }}</h2>
+          <strong class="monto" [class.a-favor]="s.ganancia > 0" [class.debe]="s.ganancia < 0">{{ s.ganancia | dinero }}</strong>
+        </div>
+        @if (s.partes.length) {
+          <p class="tenue">Vendió {{ s.vendido | dinero }} y le costó {{ s.costo | dinero }}</p>
+          <details>
+            <summary>Ver de dónde sale</summary>
+            <table>
+              <thead><tr><th></th><th class="der">Vendido</th><th class="der">Costó</th><th class="der">Ganancia</th></tr></thead>
+              <tbody>
+                @for (p of s.partes; track p.tipo) {
+                  <tr>
+                    <td>{{ nombres[p.tipo] }} ({{ p.cantidad }})</td>
+                    <td class="der">{{ p.vendido | dinero }}</td>
+                    <td class="der">{{ p.costo | dinero }}</td>
+                    <td class="der" [class.debe]="p.ganancia < 0"><b>{{ p.ganancia | dinero }}</b></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+          @if (s.sin_costo) {
+            <p class="aviso-naranja">{{ avisoSinCosto(s) }}</p>
+          }
+        } @else {
+          <p class="tenue">Sin movimientos en estas fechas</p>
+        }
+      </section>
+    }
+    @if (d.sucursales.length > 1) {
+      <div class="local linea total">
+        <span>Todas juntas</span>
+        <strong class="monto" [class.debe]="d.total.ganancia < 0">{{ d.total.ganancia | dinero }}</strong>
+      </div>
+    }
+  </div>
+  <p class="ayuda">Es lo vendido menos lo que costaron las piezas y los trabajos, aunque te lo deban a crédito. No descuenta renta, sueldos ni otras salidas de dinero.</p>
+} @else if (cargando()) {
+  <div class="card"><div class="empty-state">Cargando…</div></div>
+}

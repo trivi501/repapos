@@ -116,6 +116,9 @@ export class AuthService {
   /** Versión dueño o gerente: ve costos y ganancias. La de empleado no (la API tampoco se los manda). */
   readonly veCostos = computed(() => this.permisos().has('ordenes.ver_costos'));
 
+  /** El administrador del taller (o el dueño del sistema). */
+  readonly esAdmin = computed(() => this.roles().has('Administrador') || !!this.usuario()?.es_superadmin);
+
   tieneAlgunPermiso(permisos: string[]): boolean {
     if (permisos.length === 0) return true;
     return permisos.some((permiso) => this.permisos().has(permiso));

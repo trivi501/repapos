@@ -233,6 +233,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('salidas/{salida}', [SalidaController::class, 'update'])->middleware('permission:salidas.editar');
         Route::delete('salidas/{salida}', [SalidaController::class, 'destroy'])->middleware('permission:salidas.eliminar');
 
+        // solo el rol Administrador (lo revisa el controlador): no se puede dar a otros roles
+        Route::get('ganancias/sucursales', [\App\Http\Controllers\GananciaSucursalController::class, 'index']);
+
         Route::get('cortes', [CorteController::class, 'index'])->middleware('permission:cortes.ver');
         Route::get('cortes/historial', [CorteController::class, 'historial'])->middleware('permission:cortes.ver');
         Route::get('cortes/resumen', [CorteController::class, 'resumen'])->middleware('permission:cortes.ver');

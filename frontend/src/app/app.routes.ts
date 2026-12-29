@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
-import { permissionGuard } from './core/guards/permission.guard';
+import { adminGuard, permissionGuard } from './core/guards/permission.guard';
 import { AuthService } from './core/services/auth.service';
 
 /** La página de venta es para visitantes: quien ya inició sesión va a su pantalla de trabajo. */
@@ -134,6 +134,7 @@ export const routes: Routes = [
       { path: 'inventario/:id/kardex', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/kardex').then((m) => m.Kardex) },
 
       // caja
+      { path: 'ganancias', canActivate: [adminGuard], loadComponent: () => import('./features/ganancias/ganancias').then((m) => m.Ganancias) },
       { path: 'corte', ...conPermiso('cortes.ver'), loadComponent: () => import('./features/corte/corte').then((m) => m.Corte) },
       { path: 'caja', ...conPermiso('cortes.guardar'), loadComponent: () => import('./features/corte/caja').then((m) => m.Caja) },
       { path: 'corte/historial', ...conPermiso('cortes.ver'), loadComponent: () => import('./features/corte/corte-historial').then((m) => m.CorteHistorial) },

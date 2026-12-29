@@ -20,6 +20,8 @@ interface ItemMenu {
   permisos: string[];
   /** Solo si el taller tiene encendido este módulo. */
   modulo?: string;
+  /** Solo el administrador del taller. */
+  soloAdmin?: boolean;
   /** Se marca activa solo con la ruta exacta (para que /corte no se encienda en /corte/historial). */
   exacta?: boolean;
 }
@@ -63,6 +65,7 @@ const MENU: GrupoMenu[] = [
       { ruta: '/corte', etiqueta: 'Ver caja', icono: 'cash', color: 'verde', permisos: ['cortes.ver'], exacta: true },
       { ruta: '/caja', etiqueta: 'Abrir / cerrar caja', icono: 'cash-register', color: 'ambar', permisos: ['cortes.guardar'] },
       { ruta: '/corte/historial', etiqueta: 'Cortes anteriores', icono: 'history', color: 'indigo', permisos: ['cortes.ver'] },
+      { ruta: '/ganancias', etiqueta: 'Ganancia por sucursal', icono: 'trending-up', color: 'turquesa', permisos: [], soloAdmin: true },
       { ruta: '/salidas', etiqueta: 'Salidas de dinero', icono: 'cash-banknote-move', color: 'rojo', permisos: ['salidas.ver'] },
     ],
   },
@@ -123,7 +126,7 @@ export class Shell implements OnInit {
 
   readonly usuario = this.auth.usuarioActual;
   readonly menu = computed(() =>
-    MENU.map((g) => ({ titulo: g.titulo, items: g.items.filter((i) => this.auth.tieneAlgunPermiso(i.permisos) && (!i.modulo || (this.usuario()?.modulos ?? []).includes(i.modulo))) })).filter((g) => g.items.length),
+    MENU.map((g) => ({ titulo: g.titulo, items: g.items.filter((i) => this.auth.tieneAlgunPermiso(i.permisos) && (!i.soloAdmin || this.auth.esAdmin()) && (!i.modulo || (this.usuario()?.modulos ?? []).includes(i.modulo))) })).filter((g) => g.items.length),
   );
   readonly rapidos = computed(() => {
     this.usuario();
