@@ -92,7 +92,7 @@ class PInicio extends Pantalla {
 
     /** El aviso de versión nueva, solo con Inicio a la vista. */
     void pintarVersion() {
-        if (app.arriba() != this) return;
+        if (app.arriba() != this || version == null) return;
         NuevaVersion.pintar(app, version);
         NuevaVersion.revisar(app);
     }

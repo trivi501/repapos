@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 final class NuevaVersion {
 
     private static final String DATOS = Api.SERVIDOR + "/descargas/version.json";
-    private static final long HORA = 3600000L;
+    private static final long MINUTO = 60000L;
     private static boolean revisando;
 
     private NuevaVersion() {
@@ -56,16 +56,25 @@ final class NuevaVersion {
         }
     }
 
-    /** Pregunta cada 6 horas como mucho. Sin internet no dice nada: lo intenta la próxima vez. */
+    /** Al ver Inicio pregunta cada 5 minutos como mucho. Sin internet no dice nada: lo intenta la próxima vez. */
     static void revisar(App a) {
-        if (revisando || Sincro.fuera() || !paso(a, "revisada", 6 * HORA)) return;
+        if (!revisando && !Sincro.fuera() && paso(a, "revisada", 5 * MINUTO)) preguntarServidor(a, false);
+    }
+
+    /** Desde el menú: pregunta en ese momento y siempre contesta algo. */
+    static void buscar(App a) {
+        a.aviso("Buscando actualización…");
+        preguntarServidor(a, true);
+    }
+
+    private static void preguntarServidor(App a, boolean aMano) {
         revisando = true;
         Context c = a.getApplicationContext();
         new Thread(() -> {
             String s = null;
             HttpURLConnection h = null;
             try {
-                h = (HttpURLConnection) new URL(DATOS + "?t=" + System.currentTimeMillis() / HORA).openConnection();
+                h = (HttpURLConnection) new URL(DATOS + "?t=" + System.currentTimeMillis()).openConnection();
                 h.setConnectTimeout(10000);
                 h.setReadTimeout(10000);
                 if (h.getResponseCode() == 200) {
@@ -85,15 +94,30 @@ final class NuevaVersion {
             String lista = s;
             new Handler(Looper.getMainLooper()).post(() -> {
                 revisando = false;
-                if (lista == null) return;
-                p(c).edit().putString("ultima", lista).putLong("revisada", System.currentTimeMillis()).apply();
                 App viva = App.viva;
-                if (viva != null && viva.arriba() instanceof PInicio) ((PInicio) viva.arriba()).pintarVersion();
+                boolean seVe = viva != null && !viva.isFinishing();
+                if (lista == null) {
+                    if (aMano && seVe) viva.aviso("No se pudo buscar. Revisa el internet e inténtalo otra vez.");
+                    return;
+                }
+                p(c).edit().putString("ultima", lista).putLong("revisada", System.currentTimeMillis()).apply();
+                if (!seVe) return;
+                JSONObject v = hay(viva);
+                if (aMano && v == null) viva.aviso("Ya tienes la versión más nueva: " + viva.version() + ".");
+                if (aMano && v != null) {
+                    recordada(viva, v);
+                    preguntar(viva, Ui.s(v, "nombre"), Ui.s(v, "novedades"));
+                }
+                if (viva.arriba() instanceof PInicio) ((PInicio) viva.arriba()).pintarVersion();
             });
         }).start();
     }
 
-    /** El aviso fijo en Inicio y, una vez al día, la ventana que lo recuerda. */
+    private static void recordada(Context c, JSONObject v) {
+        p(c).edit().putLong("recordada", System.currentTimeMillis()).putInt("recordada_codigo", v.optInt("codigo")).apply();
+    }
+
+    /** El aviso fijo en Inicio y, una vez al día por versión, la ventana que lo recuerda. */
     static void pintar(App a, LinearLayout dentro) {
         dentro.removeAllViews();
         JSONObject v = hay(a);
@@ -105,8 +129,10 @@ final class NuevaVersion {
         t.addView(Ui.texto(a, "Tienes la " + a.version() + ". Toca aquí para actualizar.", 14, Ui.SUAVE, false));
         t.setOnClickListener(x -> preguntar(a, nombre, novedades));
         dentro.addView(t);
-        if (a.isFinishing() || !paso(a, "recordada", 24 * HORA)) return;
-        p(a).edit().putLong("recordada", System.currentTimeMillis()).apply();
+        // si el mismo día sale otra versión, esa también se avisa
+        boolean yaEsta = p(a).getInt("recordada_codigo", 0) == v.optInt("codigo");
+        if (a.isFinishing() || yaEsta && !paso(a, "recordada", 24 * 60 * MINUTO)) return;
+        recordada(a, v);
         preguntar(a, nombre, novedades);
     }
 

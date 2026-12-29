@@ -1,3 +1,3 @@
-Varias ventas a la vez: ábrelas con ＋ Nueva venta y cambia entre ellas con las pestañas de arriba.
-Las imágenes también se ven en los productos de la venta.
-Entra con tu usuario o con tu correo, y pon el usuario de tu gente en Usuarios.
+La app avisa casi al momento cuando hay una versión nueva, y puedes buscarla en ☰ ▸ Buscar actualización.
+Varias ventas a la vez, en pestañas (desde la 2.9).
+Las imágenes también se ven en los productos de la venta (desde la 2.9).

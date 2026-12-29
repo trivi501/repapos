@@ -133,6 +133,7 @@ public class App extends Activity {
     protected void onStart() {
         super.onStart();
         Sincro.abrir(this, this::cambioConexion);
+        if (arriba() instanceof PInicio) ((PInicio) arriba()).pintarVersion();   // al regresar a la app también pregunta
         if (red == null) {
             red = new android.net.ConnectivityManager.NetworkCallback() {
                 @Override
@@ -420,6 +421,10 @@ public class App extends Activity {
             cerrarMenu();
             inicio();
             abrir(new PPorSubir());
+        }));
+        lista.addView(itemMenu("⬇  Buscar actualización", v -> {
+            cerrarMenu();
+            NuevaVersion.buscar(this);
         }));
 
         JSONArray sucursales = u.optJSONArray("sucursales");

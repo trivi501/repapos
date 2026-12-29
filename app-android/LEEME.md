@@ -151,8 +151,9 @@ Huella SHA-256 del certificado nuevo: `72964ff35d8cbb0bc496bdb03f5b876119836c174
 ## Aviso de versión nueva (desde la 2.8)
 
 `compilar.ps1` escribe `descargas/version.json` junto a la APK, con el código, el nombre y lo que diga `novedades.txt`: **cámbialo en cada
-versión**. La app lo lee cada 6 horas como mucho; si hay una más nueva deja el aviso en Inicio y lo recuerda una vez al día. Las que tienen
-la 2.7 o anterior no avisan: esa actualización se hace a mano.
+versión**. La app lo lee al ver Inicio o regresar a ella (cada 5 minutos como mucho; la 2.8 y la 2.9, cada 6 horas) y desde ☰ ▸
+"Buscar actualización". Si hay una más nueva deja el aviso en Inicio y lo recuerda una vez al día. La 2.7 y anteriores no avisan:
+esa actualización se hace a mano.
 
 ## Varias ventas abiertas (desde la 2.7)
 
@@ -176,7 +177,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.9 (código 11)**.
+   **2.10 (código 12)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -270,5 +271,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu usuario o correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.8 a la 2.9; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.9 a la 2.10; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.
