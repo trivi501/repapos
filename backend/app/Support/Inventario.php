@@ -88,9 +88,10 @@ class Inventario
      *
      * Cada renglón es de un producto del catálogo ("producto"; con "bodega" entra lo que falte para completar las piezas),
      * un alta exprés ("express": nombre, codigo, categoria, costo, piezas que hay) o algo conseguido en otro local
-     * ("externo": nombre, local, costo, pagado = null, "caja" u "otro").
+     * ("externo": nombre, local, costo, pagado = null, "caja" u "otro") o un producto común que no toca el inventario
+     * ("comun": nombre, costo).
      *
-     * @param  array<int, array{producto?: Producto, bodega?: bool, express?: array, externo?: array, cantidad: int, precio: float}>  $lineas
+     * @param  array<int, array{producto?: Producto, bodega?: bool, express?: array, externo?: array, comun?: array, cantidad: int, precio: float}>  $lineas
      */
     public static function vender(array $lineas, float $descuento, string $metodo, ?float $recibido, string $clienteNombre = '', string $clienteTelefono = '', ?Locatario $locatario = null, array $partes = []): Venta
     {
@@ -195,6 +196,13 @@ class Inventario
             }
             foreach ($lineas as $l) {
                 $importe = round($l['cantidad'] * $l['precio'], 2);
+                if (isset($l['comun'])) {
+                    $venta->detalles()->create([
+                        'nombre' => trim($l['comun']['nombre']), 'cantidad' => $l['cantidad'], 'precio' => round($l['precio'], 2),
+                        'costo' => round((float) ($l['comun']['costo'] ?? 0), 2), 'importe' => $importe,
+                    ]);
+                    continue;
+                }
                 if (isset($l['externo'])) {
                     $x = $l['externo'];
                     $d = $venta->detalles()->create([

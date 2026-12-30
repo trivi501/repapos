@@ -7,6 +7,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,6 +25,8 @@ class PProductoForm extends Pantalla {
     private final JSONObject producto;   // null = nuevo
     private EditText nombre, categoria, marca, calidad, modelos, codigo, costo, precio, locatario, minimo, inicial;
 
+    private TextView avisoCodigo;
+    private final Runnable revisarCodigo = this::revisarCodigo;
     private LinearLayout seccionImagen;
     /** La que se acaba de elegir; se sube al guardar. */
     private byte[] imagenNueva;
@@ -76,16 +79,25 @@ class PProductoForm extends Pantalla {
         modelos = Ui.campo(app, "Ej. G54, G64 (para encontrarla al buscar)", texto | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         c.addView(Ui.etiquetado(app, "Modelos compatibles", modelos));
         codigo = Ui.campo(app, "Código de barras o interno", InputType.TYPE_CLASS_TEXT);
-        c.addView(Ui.etiquetado(app, "Código", codigo));
+        codigo.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(60)});
+        c.addView(Ui.etiquetado(app, "Código de barras", codigo));
+        avisoCodigo = Ui.texto(app, "", 14, Ui.ROJO, true);
+        avisoCodigo.setPadding(Ui.dp(app, 2), Ui.dp(app, 4), 0, 0);
+        avisoCodigo.setVisibility(View.GONE);
+        c.addView(avisoCodigo);
 
-        costo = Ui.campo(app, "0.00", dinero);
+        boolean conCosto = producto == null || Sesion.puede(app, "ordenes.ver_costos");
+        costo = Ui.campo(app, "Opcional", dinero);
         precio = Ui.campo(app, "0.00", dinero);
         LinearLayout f = Ui.horizontal(app);
-        f.addView(Ui.etiquetado(app, "Costo *", costo), Ui.lp(app, 0, Ui.WC, 1, 0));
-        View sep = new View(app);
-        f.addView(sep, Ui.lp(Ui.dp(app, 10), 1));
+        if (conCosto) {
+            f.addView(Ui.etiquetado(app, "Costo", costo), Ui.lp(app, 0, Ui.WC, 1, 0));
+            View sep = new View(app);
+            f.addView(sep, Ui.lp(Ui.dp(app, 10), 1));
+        }
         f.addView(Ui.etiquetado(app, "Precio público *", precio), Ui.lp(app, 0, Ui.WC, 1, 0));
         c.addView(f);
+        if (conCosto) c.addView(Ui.texto(app, Sesion.puede(app, "ordenes.ver_costos") ? "Sin costo queda «por completar»." : "Si no sabes el costo, déjalo vacío: el dueño lo pone después.", 13, Ui.SUAVE, false));
         locatario = Ui.campo(app, "Vacío = igual al público", dinero);
         c.addView(Ui.etiquetado(app, "Precio a locatarios", locatario));
         minimo = Ui.campo(app, "0", InputType.TYPE_CLASS_NUMBER);
@@ -102,17 +114,50 @@ class PProductoForm extends Pantalla {
             marca.setText(Ui.s(producto, "marca"));
             modelos.setText(Ui.s(producto, "modelos"));
             codigo.setText(Ui.s(producto, "codigo"));
-            costo.setText(Dialogos.sinCeros(Ui.n(producto, "costo")));
+            if (!producto.optBoolean("por_completar") || Ui.n(producto, "costo") > 0) costo.setText(Dialogos.sinCeros(Ui.n(producto, "costo")));
             precio.setText(Dialogos.sinCeros(Ui.n(producto, "precio")));
             if (!producto.isNull("precio_locatario")) locatario.setText(Dialogos.sinCeros(Ui.n(producto, "precio_locatario")));
             minimo.setText(String.valueOf(producto.optInt("minimo")));
         }
+
+        codigo.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable s) {
+                esperarCodigo(400);
+            }
+        });
+        esperarCodigo(0);
 
         View esp = new View(app);
         c.addView(esp, Ui.lp(Ui.MW, Ui.dp(app, 16)));
         c.addView(Ui.boton(app, "Guardar", Ui.PRINCIPAL, v -> guardar()));
         sv.addView(c);
         return sv;
+    }
+
+    /** Avisa si otro producto ya tiene el código que se está capturando (al guardar el servidor lo vuelve a revisar). */
+    private void esperarCodigo(long ms) {
+        codigo.removeCallbacks(revisarCodigo);
+        avisoCodigo.setVisibility(View.GONE);
+        if (!codigo.getText().toString().trim().isEmpty()) codigo.postDelayed(revisarCodigo, ms);
+    }
+
+    private void revisarCodigo() {
+        String c = codigo.getText().toString().trim();
+        if (c.isEmpty() || !codigo.isAttachedToWindow()) return;
+        String ruta = producto == null ? Api.ruta("inventario-codigo", "codigo", c) : Api.ruta("inventario-codigo", "codigo", c, "menos", producto.optLong("id"));
+        Api.get(app, ruta, r -> {
+            JSONObject otro = ((JSONObject) r).optJSONObject("producto");
+            if (otro == null || !c.equals(codigo.getText().toString().trim())) return;
+            avisoCodigo.setText("⚠ Ese código ya lo tiene «" + Ui.s(otro, "nombre") + "».");
+            avisoCodigo.setVisibility(View.VISIBLE);
+        }, (m, k) -> {
+        });
     }
 
     // ------------------------------------------------------------------ imagen
@@ -194,8 +239,8 @@ class PProductoForm extends Pantalla {
             return;
         }
         double vCosto = Dialogos.numero(costo), vPrecio = Dialogos.numero(precio);
-        if (Double.isNaN(vCosto) || vCosto < 0) {
-            costo.setError("Escribe el costo");
+        if (!Double.isNaN(vCosto) && vCosto < 0) {
+            costo.setError("El costo no puede ser negativo");
             costo.requestFocus();
             return;
         }
@@ -212,7 +257,7 @@ class PProductoForm extends Pantalla {
                 "marca", marca.getText().toString().trim(),
                 "modelos", modelos.getText().toString().trim(),
                 "codigo", codigo.getText().toString().trim(),
-                "costo", vCosto, "precio", vPrecio,
+                "costo", Double.isNaN(vCosto) ? JSONObject.NULL : vCosto, "precio", vPrecio,
                 "precio_locatario", Double.isNaN(vLoc) ? JSONObject.NULL : vLoc,
                 "minimo", Double.isNaN(vMin) ? 0 : (int) vMin);
         if (inicial != null) {

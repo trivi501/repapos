@@ -12,6 +12,7 @@ import { DineroPipe, FechaPipe, fechaISO } from '../../shared/ui';
 
 export interface DetalleVenta {
   id: number;
+  producto_id: number | null;
   nombre: string;
   cantidad: number;
   devuelto: number;

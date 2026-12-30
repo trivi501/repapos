@@ -106,6 +106,9 @@ class PNuevaVenta extends Pantalla {
         c.addView(buscar, lpb);
         resultados = Ui.vertical(app);
         c.addView(resultados);
+        LinearLayout.LayoutParams lpc = Ui.lp(Ui.MW, Ui.WC);
+        lpc.topMargin = Ui.dp(app, 8);
+        c.addView(Ui.boton(app, "＋ Producto común (recargas y otros)", Ui.SECUNDARIO, v -> productoComun()), lpc);
 
         LinearLayout encabezado = Ui.horizontal(app);
         encabezado.setPadding(0, Ui.dp(app, 8), 0, Ui.dp(app, 6));
@@ -208,7 +211,8 @@ class PNuevaVenta extends Pantalla {
             JSONObject p = l.producto;
             ls.put(PReparacion.json("cantidad", l.cantidad, "precio", l.precio, "producto", PReparacion.json(
                     "id", p.optLong("id"), "nombre", Ui.s(p, "nombre"), "codigo", Ui.s(p, "codigo"), "categoria", Ui.s(p, "categoria"),
-                    "precio", Ui.n(p, "precio"), "precio_locatario", Ui.n(p, "precio_locatario"), "existencia", p.optInt("existencia"), "imagen_url", Ui.s(p, "imagen_url"))));
+                    "precio", Ui.n(p, "precio"), "precio_locatario", Ui.n(p, "precio_locatario"), "existencia", p.optInt("existencia"), "imagen_url", Ui.s(p, "imagen_url"),
+                    "comun", p.optBoolean("comun"), "costo_comun", p.opt("costo_comun"))));
         }
         double d = Dialogos.numero(descuento);
         return PReparacion.json("id", java.util.UUID.randomUUID().toString(), "nombre", nombreApartada(otras), "guardada", System.currentTimeMillis(),
@@ -297,6 +301,7 @@ class PNuevaVenta extends Pantalla {
 
     /** El mismo producto con la existencia de ahora; si ya no está en el catálogo, como se guardó. */
     private JSONObject delCatalogo(JSONObject p) {
+        if (p.optBoolean("comun")) return p;
         for (int i = 0; i < catalogo.length(); i++) {
             JSONObject x = catalogo.optJSONObject(i);
             if (x.optLong("id") == p.optLong("id")) return x;
@@ -415,7 +420,7 @@ class PNuevaVenta extends Pantalla {
         Dialogos.marcar(app, tipos, tipos.getChildAt(loc ? 1 : 0));
         if (!loc && metodo.startsWith("CR")) metodo = "EFECTIVO";
         // cada renglón toma el precio del nuevo tipo de venta
-        for (Linea l : carrito) l.precio = precioDe(l.producto);
+        for (Linea l : carrito) if (!l.producto.optBoolean("comun")) l.precio = precioDe(l.producto);
         pintarMetodos();
         pintarCliente();
         pintarCarrito();
@@ -551,16 +556,65 @@ class PNuevaVenta extends Pantalla {
     private void agregarPrimero() {
         String q = normal(buscar.getText().toString());
         if (q.isEmpty()) return;
+        JSONObject exacto = null;
+        int mismos = 0;
         for (int i = 0; i < catalogo.length(); i++) {
             JSONObject p = catalogo.optJSONObject(i);
             if (!Ui.s(p, "codigo").isEmpty() && normal(Ui.s(p, "codigo")).equals(q)) {
-                agregar(p);
-                return;
+                if (mismos++ == 0) exacto = p;
             }
+        }
+        if (mismos > 1) {
+            // no se adivina cuál: quedan en la lista para tocar el correcto
+            app.aviso(mismos + " productos con ese código. Toca el correcto.");
+            return;
+        }
+        if (exacto != null) {
+            agregar(exacto);
+            return;
         }
         List<JSONObject> r = buscarEnCatalogo(q);
         if (!r.isEmpty()) agregar(r.get(0));
         else app.aviso("No hay un producto con “" + buscar.getText().toString().trim() + "”.");
+    }
+
+    /** Algo que no está en el inventario: solo para esta venta. El dinero entra a la caja y las existencias no cambian. */
+    private void productoComun() {
+        LinearLayout caja = Dialogos.caja(app);
+        int dinero = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        caja.addView(Ui.texto(app, "Solo para esta venta. El dinero entra a la caja y el inventario no cambia.", 14, Ui.SUAVE, false));
+        EditText nombre = Ui.campo(app, "Ej. Recarga Telcel", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        nombre.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(255)});
+        EditText precio = Ui.campo(app, "0.00", dinero), costo = Ui.campo(app, "Opcional", dinero);
+        nombre.setText(buscar.getText().toString().trim());   // lo que se buscó y no salió ya es el nombre
+        caja.addView(Ui.etiquetado(app, "Nombre *", nombre));
+        caja.addView(Ui.etiquetado(app, "Precio de venta *", precio));
+        caja.addView(Ui.etiquetado(app, "Costo (lo que te costó a ti)", costo));
+        ScrollView sv = new ScrollView(app);
+        sv.addView(caja);
+        AlertDialog d = new AlertDialog.Builder(app).setTitle("Producto común").setView(sv)
+                .setPositiveButton("Agregar", null).setNegativeButton("Cancelar", null).create();
+        d.setOnShowListener(o -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String n = nombre.getText().toString().trim();
+            double vp = Dialogos.numero(precio), vc = Dialogos.numero(costo);
+            if (n.isEmpty()) {
+                nombre.setError("Escribe el nombre");
+                return;
+            }
+            if (Double.isNaN(vp) || vp < 0) {
+                precio.setError("Escribe el precio");
+                return;
+            }
+            Linea l = new Linea();
+            l.producto = PReparacion.json("id", 0, "nombre", n, "comun", true, "existencia", 1000000,
+                    "costo_comun", Double.isNaN(vc) || vc < 0 ? JSONObject.NULL : vc);
+            l.precio = vp;
+            carrito.add(l);
+            d.dismiss();
+            buscar.setText("");
+            pintarCarrito();
+        }));
+        d.show();
     }
 
     private void agregar(JSONObject p) {
@@ -640,6 +694,7 @@ class PNuevaVenta extends Pantalla {
         g.addView(Ui.texto(app, Ui.dinero(l.cantidad * l.precio), 16, Ui.TEXTO, true));
         c.addView(g);
 
+        if (l.producto.optBoolean("comun")) c.addView(Ui.texto(app, "Producto común", 13, Ui.SUAVE, false));
         int hay = l.producto.optInt("existencia");
         if (l.cantidad > hay) {
             TextView a = Ui.texto(app, "⚠ Solo hay " + hay + " en existencia", 13, Ui.ROJO, true);
@@ -739,7 +794,18 @@ class PNuevaVenta extends Pantalla {
             return;
         }
         JSONArray ls = new JSONArray();
-        for (Linea l : carrito) ls.put(PReparacion.json("producto_id", l.producto.optLong("id"), "cantidad", l.cantidad, "precio", l.precio));
+        for (Linea l : carrito) {
+            JSONObject x = PReparacion.json("cantidad", l.cantidad, "precio", l.precio);
+            boolean comun = l.producto.optBoolean("comun");
+            Object costo = l.producto.isNull("costo_comun") ? JSONObject.NULL : l.producto.opt("costo_comun");
+            try {
+                if (comun) x.put("comun", PReparacion.json("nombre", Ui.s(l.producto, "nombre"), "costo", costo));
+                else x.put("producto_id", l.producto.optLong("id"));
+            } catch (Exception ignorado) {
+                // claves de texto
+            }
+            ls.put(x);
+        }
         double d = Dialogos.numero(descuento), r = Dialogos.numero(recibido);
         JSONObject cuerpo = PReparacion.json(
                 "lineas", ls,

@@ -94,11 +94,14 @@ class PProducto extends Pantalla {
         cuerpo.addView(t);
 
         LinearLayout precios = Ui.tarjeta(app);
-        Ui.dato(app, precios, "Costo", Ui.dinero(Ui.n(producto, "costo")));
+        // quien no ve costos no los recibe: sin eso saldría $0.00 y una ganancia que no es
+        boolean costos = producto.has("costo"), falta = producto.optBoolean("por_completar") && Ui.n(producto, "costo") <= 0;
+        if (falta) Ui.dato(app, precios, "Costo", costos ? "Falta ponerlo (Editar)" : "Falta que el dueño lo ponga");
+        else if (costos) Ui.dato(app, precios, "Costo", Ui.dinero(Ui.n(producto, "costo")));
         Ui.dato(app, precios, "Precio", Ui.dinero(Ui.n(producto, "precio")));
         if (!producto.isNull("precio_locatario")) Ui.dato(app, precios, "Locatario", Ui.dinero(Ui.n(producto, "precio_locatario")));
         double ganancia = Ui.n(producto, "precio") - Ui.n(producto, "costo");
-        Ui.dato(app, precios, "Ganancia", Ui.dinero(ganancia) + " por pieza");
+        if (costos && !falta) Ui.dato(app, precios, "Ganancia", Ui.dinero(ganancia) + " por pieza");
         Ui.dato(app, precios, "Mínimo", minimo > 0 ? minimo + " piezas" : "Sin mínimo");
         Ui.dato(app, precios, "Código", Ui.s(producto, "codigo"));
         cuerpo.addView(precios);

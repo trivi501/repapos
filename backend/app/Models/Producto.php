@@ -32,6 +32,21 @@ class Producto extends Model
         return ['costo' => 'decimal:2', 'precio' => 'decimal:2', 'precio_locatario' => 'decimal:2', 'minimo' => 'integer', 'maximo' => 'integer', 'por_completar' => 'boolean'];
     }
 
+    /** El código como se compara: sin espacios a los lados ni diferencia de mayúsculas. */
+    public static function claveCodigo(?string $codigo): string
+    {
+        return mb_strtolower(trim((string) $codigo));
+    }
+
+    /** El producto del taller que ya tiene ese código, sin contar a {$menos}. */
+    public static function conCodigo(?string $codigo, ?int $menos = null): ?self
+    {
+        $clave = static::claveCodigo($codigo);
+
+        return $clave === '' ? null : static::whereRaw('LOWER(TRIM(codigo)) = ?', [$clave])
+            ->when($menos, fn ($q) => $q->where('id', '!=', $menos))->first();
+    }
+
     /** Precio según a quién se le vende; si no tiene precio de locatario, el de cliente final. */
     public function precioPara(string $tipoVenta): float
     {

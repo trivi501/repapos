@@ -28,7 +28,8 @@ class PInventario extends Pantalla {
     private static final int BLOQUE = 60;
 
     private String buscar = "", categoria = "";
-    private boolean bajos;
+    private boolean bajos, porCompletar;
+    private int sinCompletar;
     private int peticion, mostrados;
     private JSONArray productos = new JSONArray();
     static JSONArray sucursales = new JSONArray();   // las otras sucursales del taller, para traspasar
@@ -113,20 +114,21 @@ class PInventario extends Pantalla {
 
     private void cargar() {
         int esta = ++peticion;
-        Api.get(app, Api.ruta("inventario", "q", buscar, "categoria", categoria, "bajos", bajos ? 1 : null), r -> {
+        Api.get(app, Api.ruta("inventario", "q", buscar, "categoria", categoria, "bajos", bajos ? 1 : null, "por_completar", porCompletar ? 1 : null), r -> {
             if (esta != peticion) return;
             JSONObject o = (JSONObject) r;
             productos = o.optJSONArray("productos");
             if (productos == null) productos = new JSONArray();
             if (o.optJSONArray("sucursales") != null) sucursales = o.getJSONArray("sucursales");
             if (o.optJSONArray("categorias") != null) categorias = o.getJSONArray("categorias");
+            sinCompletar = o.optInt("por_completar");
             pintarChips();
             pintarResumen(o);
             filas.removeAllViews();
             mostrados = 0;
             if (productos.length() == 0) {
                 filas.addView(Dialogos.vacio(app, !TextUtils.isEmpty(buscar) ? "Nada coincide con “" + buscar + "”."
-                        : bajos ? "Ninguna pieza está en su mínimo. 👍" : "Aún no hay productos en el inventario."));
+                        : porCompletar ? "No falta completar ningún producto. 👍" : bajos ? "Ninguna pieza está en su mínimo. 👍" : "Aún no hay productos en el inventario."));
             }
             pintarMas();
         });
@@ -137,11 +139,13 @@ class PInventario extends Pantalla {
         TextView todas = Dialogos.chipFiltro(app, "Todas", v -> {
             categoria = "";
             bajos = false;
+            porCompletar = false;
             cargar();
         });
         chips.addView(todas);
         TextView enMinimo = Dialogos.chipFiltro(app, "⚠ En su mínimo", v -> {
             bajos = !bajos;
+            porCompletar = false;
             cargar();
         });
         chips.addView(enMinimo);
@@ -151,10 +155,21 @@ class PInventario extends Pantalla {
             if (c.isEmpty()) continue;
             TextView t = Dialogos.chipFiltro(app, c, v -> {
                 categoria = c.equals(categoria) ? "" : c;
+                porCompletar = false;
                 cargar();
             });
             chips.addView(t);
             if (c.equals(categoria) && !bajos) elegido = t;
+        }
+        if (porCompletar || sinCompletar > 0 && !Sincro.fuera()) {
+            TextView t = Dialogos.chipFiltro(app, "🏷 Por completar (" + sinCompletar + ")", v -> {
+                porCompletar = !porCompletar;
+                bajos = false;
+                categoria = "";
+                cargar();
+            });
+            chips.addView(t, 1);
+            if (porCompletar) elegido = t;
         }
         for (int i = 0; i < chips.getChildCount(); i++) ((LinearLayout.LayoutParams) chips.getChildAt(i).getLayoutParams()).rightMargin = Ui.dp(app, 8);
         Dialogos.marcar(app, chips, elegido);
@@ -176,7 +191,7 @@ class PInventario extends Pantalla {
         LinearLayout f = Ui.horizontal(app);
         f.addView(Dialogos.cifra(app, String.valueOf(productos.length()), "Productos", Ui.AZUL), Ui.lp(app, 0, Ui.WC, 1, 4));
         f.addView(Dialogos.cifra(app, String.valueOf(nBajos), "En su mínimo", nBajos > 0 ? Ui.ROJO : Ui.VERDE), Ui.lp(app, 0, Ui.WC, 1, 4));
-        f.addView(Dialogos.cifra(app, Ui.dinero(o.optDouble("valor", 0)), "Valor (costo)", Ui.TEXTO), Ui.lp(app, 0, Ui.WC, 1.4f, 4));
+        if (o.has("valor")) f.addView(Dialogos.cifra(app, Ui.dinero(o.optDouble("valor", 0)), "Valor (costo)", Ui.TEXTO), Ui.lp(app, 0, Ui.WC, 1.4f, 4));
         resumen.addView(f);
         if (nBajos > 0) {
             resumen.addView(Ui.boton(app, "💬 Lista para resurtir por WhatsApp", Ui.WHATSAPP, v -> resurtir()));
@@ -207,6 +222,7 @@ class PInventario extends Pantalla {
         izq.addView(Ui.texto(app, Ui.s(pr, "nombre"), 16, Ui.TEXTO, true));
         String det = detalle(pr);
         if (!det.isEmpty()) izq.addView(Ui.texto(app, det, 13, Ui.SUAVE, false));
+        if (pr.optBoolean("por_completar")) izq.addView(Ui.texto(app, "🏷 Por completar: falta su costo", 13, Ui.NARANJA, true));
         f.addView(izq, new LinearLayout.LayoutParams(0, Ui.WC, 1));
         LinearLayout der = Ui.vertical(app);
         der.setGravity(android.view.Gravity.END);

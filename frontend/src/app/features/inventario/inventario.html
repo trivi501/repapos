@@ -60,7 +60,7 @@
         }
       </select>
       <div class="segmentado" role="group" aria-label="Existencia">
-        @for (e of estados; track e.valor) {
+        @for (e of estados(); track e.valor) {
           <button type="button" [class.activo]="estado() === e.valor" [attr.aria-pressed]="estado() === e.valor" (click)="verEstado(e.valor)">{{ e.texto }} {{ cuentas()[e.valor] }}</button>
         }
       </div>
@@ -86,6 +86,7 @@
                   <strong>{{ p.nombre }}</strong>
                   @if (p.calidad) { <span class="etiqueta-calidad">{{ p.calidad }}</span> }
                   @if (p.por_completar) { <span class="badge badge-warning">Por completar</span> }
+                  @if (codigoRepetido(p)) { <span class="badge badge-danger">Código repetido</span> }
                   @if (detalle(p)) {
                     <small class="tenue">{{ detalle(p) }}</small>
                   }

@@ -483,7 +483,7 @@ final class Captura {
             double importe = n * Ui.n(l, "precio");
             sub += importe;
             JSONObject cat = k.registro("catalogo", pid), inv = k.registro("inventario", pid);
-            det.put(new JSONObject().put("id", -i - 1).put("nombre", cat == null ? "Producto" : Ui.s(cat, "nombre")).put("cantidad", n).put("precio", Ui.n(l, "precio"))
+            det.put(new JSONObject().put("id", -i - 1).put("nombre", l.optJSONObject("comun") != null ? Ui.s(l.optJSONObject("comun"), "nombre") : cat == null ? "Producto" : Ui.s(cat, "nombre")).put("cantidad", n).put("precio", Ui.n(l, "precio"))
                     .put("importe", importe).put("devuelto", 0));
             if (cat != null) k.ponerLocal("catalogo", cat.put("existencia", cat.optInt("existencia") - n));
             if (inv != null) k.ponerLocal("inventario", inv.put("hay", inv.optInt("hay") - n));

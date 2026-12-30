@@ -48,6 +48,7 @@
              [ngModel]="buscar()" (ngModelChange)="buscar.set($event)" (keydown.enter)="$event.preventDefault(); agregarPrimero()" />
     </div>
     <div class="extras">
+      <button class="btn btn-secondary btn-sm" type="button" (click)="abrirAlta('comun')" title="Recargas o algo que no está en el inventario">+ Producto común</button>
       @if (auth.tienePermiso('inventario.movimiento')) {
         <button class="btn btn-secondary btn-sm" type="button" (click)="abrirAlta('express')"><app-icono n="package" /> Está en bodega (alta exprés)</button>
       }
@@ -83,7 +84,7 @@
     @if (catalogoVacio()) {
       <div class="card empty-state">Todavía no hay productos. @if (auth.tienePermiso('inventario.crear')) { Agrégalos en <a routerLink="/inventario/nuevo">Inventario</a> o véndelos con un alta exprés. }</div>
     } @else if (buscar().trim() && !resultados().length) {
-      <div class="card empty-state">«{{ buscar().trim() }}» no está en tu inventario. Si lo tienes en bodega o lo consigues en otro local, usa los botones de arriba.</div>
+      <div class="card empty-state">«{{ buscar().trim() }}» no está en tu inventario. Si lo tienes en bodega o lo consigues en otro local, usa los botones de arriba. Para venderlo solo esta vez, usa Producto común.</div>
     }
   </section>
 
@@ -128,6 +129,9 @@
           </div>
           @if (l.externo; as x) {
             <small class="tenue">De {{ x.local }} · costó {{ x.costo | dinero }} · {{ x.pagado ? 'ya pagado' : 'se le debe' }}</small>
+          }
+          @if (l.comun) {
+            <small class="tenue">Producto común</small>
           }
           @if (l.express) {
             <small class="tenue">Alta exprés</small>
@@ -232,15 +236,17 @@
   <div class="modal-backdrop" (click)="$event.target === $event.currentTarget ? alta.set(null) : null">
     <form class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-alta" (keydown.escape)="alta.set(null)" (ngSubmit)="agregarAlta()">
       <div class="modal-header">
-        <h2 id="titulo-alta">{{ cual === 'externo' ? 'Producto traído de otro local' : 'Alta exprés de producto en bodega' }}</h2>
+        <h2 id="titulo-alta">{{ cual === 'comun' ? 'Producto común' : cual === 'externo' ? 'Producto traído de otro local' : 'Alta exprés de producto en bodega' }}</h2>
         <button class="icono-btn" type="button" (click)="alta.set(null)" aria-label="Cerrar"><app-icono n="x" /></button>
       </div>
-        <p class="ayuda">{{ cual === 'externo'
+        <p class="ayuda">{{ cual === 'comun'
+          ? 'Solo para esta venta: recargas o algo que no tienes en el inventario. El dinero entra a la caja y el inventario no cambia.'
+          : cual === 'externo'
           ? 'No entra a tu inventario. Queda anotado cuánto se le debe al otro local.'
           : 'Se da de alta en tu inventario al cobrar y queda marcado «por completar».' }}</p>
         <div class="form-field">
           <label for="a_nombre">Producto *</label>
-          <input id="a_nombre" name="nombre" autocomplete="off" maxlength="255" [(ngModel)]="a.nombre" />
+          <input id="a_nombre" name="nombre" autocomplete="off" maxlength="255" [placeholder]="cual === 'comun' ? 'Ej. Recarga Telcel' : ''" [(ngModel)]="a.nombre" />
         </div>
         @if (cual === 'externo') {
           <div class="form-field">
@@ -257,7 +263,7 @@
           <div class="form-field"><label for="a_cant">Cantidad *</label><input id="a_cant" name="cantidad" type="number" min="1" [(ngModel)]="a.cantidad" /></div>
           <div class="form-field">
             <label for="a_costo">{{ cual === 'externo' ? 'Costo c/u $ *' : 'Costo c/u $' }}</label>
-            <input id="a_costo" name="costo" type="number" min="0" step="0.01" [placeholder]="cual === 'externo' ? '' : 'Si lo sabes'" [(ngModel)]="a.costo" />
+            <input id="a_costo" name="costo" type="number" min="0" step="0.01" [placeholder]="cual === 'externo' ? '' : cual === 'comun' ? 'Opcional' : 'Si lo sabes'" [(ngModel)]="a.costo" />
           </div>
           <div class="form-field"><label for="a_precio">Precio c/u $ *</label><input id="a_precio" name="precio" type="number" min="0" step="0.01" [(ngModel)]="a.precio" /></div>
         </div>
@@ -275,7 +281,7 @@
           @if (a.precio !== null && a.costo !== null) {
             <div class="linea-monto"><span>Queda de ganancia</span><b [class.a-favor]="quedaria() >= 0" [class.debe]="quedaria() < 0">{{ quedaria() | dinero }}</b></div>
           }
-        } @else {
+        } @else if (cual === 'express') {
           <div class="rejilla-2">
             <div class="form-field">
               <label for="a_piezas">Piezas que hay en total</label>

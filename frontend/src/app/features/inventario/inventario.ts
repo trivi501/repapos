@@ -52,7 +52,7 @@ interface Datos {
   por_completar: number;
 }
 
-type Estado = 'todos' | 'bajos' | 'agotados' | 'completar';
+type Estado = 'todos' | 'bajos' | 'agotados' | 'completar' | 'repetidos';
 type Orden = 'nombre' | 'precio' | 'margen' | 'hay';
 type Movimiento = 'entrada' | 'ajuste' | 'venta' | 'traspaso';
 
@@ -104,18 +104,34 @@ export class Inventario implements OnInit {
 
   private readonly todos = computed(() => this.datos()?.productos ?? []);
   readonly piezas = computed(() => this.todos().reduce((t, p) => t + Math.max(0, p.hay), 0));
+  private readonly codigos = computed(() => {
+    const n = new Map<string, number>();
+    for (const p of this.todos()) {
+      const c = (p.codigo ?? '').trim().toLowerCase();
+      if (c) n.set(c, (n.get(c) ?? 0) + 1);
+    }
+    return n;
+  });
+
+  codigoRepetido(p: Producto): boolean {
+    return (this.codigos().get((p.codigo ?? '').trim().toLowerCase()) ?? 0) > 1;
+  }
+
   readonly cuentas = computed<Record<Estado, number>>(() => ({
     todos: this.todos().length,
     bajos: this.todos().filter((p) => this.nivel(p) === 'bajo').length,
     agotados: this.todos().filter((p) => this.nivel(p) === 'agotado').length,
     completar: this.todos().filter((p) => p.por_completar).length,
+    repetidos: this.todos().filter((p) => this.codigoRepetido(p)).length,
   }));
-  readonly estados: { valor: Estado; texto: string }[] = [
+  readonly estados = computed<{ valor: Estado; texto: string }[]>(() => [
     { valor: 'todos', texto: 'Todos' },
     { valor: 'bajos', texto: 'Por agotarse' },
     { valor: 'agotados', texto: 'Agotados' },
     { valor: 'completar', texto: 'Por completar' },
-  ];
+    // solo aparece mientras haya que corregir
+    ...(this.cuentas().repetidos || this.estado() === 'repetidos' ? [{ valor: 'repetidos' as const, texto: 'Código repetido' }] : []),
+  ]);
   /** Lo que se vendería todo lo que hay a precio de cliente final. */
   readonly valorVenta = computed(() => this.todos().reduce((t, p) => t + Math.max(0, p.hay) * Number(p.precio), 0));
 
@@ -125,7 +141,7 @@ export class Inventario implements OnInit {
     const lista = this.todos().filter((p) =>
       (!lugar || lugar.has(p.id))
       && (!categoria || p.categoria === categoria)
-      && (estado === 'todos' || (estado === 'completar' ? p.por_completar : this.nivel(p) === (estado === 'bajos' ? 'bajo' : 'agotado'))),
+      && (estado === 'todos' || (estado === 'completar' ? p.por_completar : estado === 'repetidos' ? this.codigoRepetido(p) : this.nivel(p) === (estado === 'bajos' ? 'bajo' : 'agotado'))),
     );
     if (orden) {
       const valor = (p: Producto) => (orden.campo === 'margen' ? (this.margen(p) ?? -Infinity) : orden.campo === 'nombre' ? p.nombre : Number(p[orden.campo] ?? 0));

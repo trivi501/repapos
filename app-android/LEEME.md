@@ -60,6 +60,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - En efectivo calcula el cambio. Avisa si no alcanza la existencia.
   - **Varias ventas a la vez** (en pestañas desde la 2.9; en la 2.7 y 2.8 era "Apartar"): "＋ Nueva venta" deja abierta la que se ve y
     empieza otra. Las pestañas de arriba traen nombre y total: se tocan para cambiar de venta y con ✕ se cierran sin cobrar.
+  - **Producto común** (desde la 2.11): recargas o algo que no está en el inventario, con nombre, precio y costo opcional. Entra a la caja
+    y no toca existencias. También sin internet.
   - Al cobrar abre la ficha de la venta.
 - **Ventas**: Hoy, Ayer, 7 días, Este mes, rango de fechas, y las de crédito que deben. Resumen: vendido,
   ganancia, por cobrar y por forma de pago. "Hoy" usa el día del servidor.
@@ -72,6 +74,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Búsqueda aproximada del servidor ("moto g54"), filtro por categoría y "En su mínimo".
   - Resumen: productos, en su mínimo y valor al costo.
   - Lista para resurtir, editable y para mandar por WhatsApp.
+- **Sin costo y código único** (desde la 2.11): el costo es opcional; sin él queda "Por completar" (marca y filtro en Inventario). Avisa si
+  otro producto ya tiene el código de barras y el servidor no deja repetirlo.
 - **Imagen del producto** (desde la 2.8): en alta y edición, con la cámara o de la galería. Se ve en la lista, la ficha y al vender.
   Pide internet, igual que editar, y **necesita el servidor actualizado con su migración** (`2026_12_29_000002_imagen_de_productos`).
 - **Ficha del producto**:
@@ -177,7 +181,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.10 (código 12)**.
+   **2.11 (código 13)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -271,5 +275,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu usuario o correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.9 a la 2.10; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.10 a la 2.11; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

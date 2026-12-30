@@ -89,7 +89,7 @@ class VentaController extends Controller
     {
         $d = $r->validate([
             'lineas' => ['required', 'array', 'min:1'],
-            // cada renglón: un producto del catálogo, un alta exprés o algo conseguido en otro local
+            // cada renglón: un producto del catálogo, un alta exprés, algo conseguido en otro local o un producto común
             'lineas.*.producto_id' => ['nullable', 'integer'],
             'lineas.*.bodega' => ['nullable', 'boolean'],
             'lineas.*.express' => ['nullable', 'array'],
@@ -103,6 +103,10 @@ class VentaController extends Controller
             'lineas.*.externo.local' => ['required_with:lineas.*.externo', 'string', 'max:120'],
             'lineas.*.externo.costo' => ['required_with:lineas.*.externo', 'numeric', 'min:0', 'max:9999999'],
             'lineas.*.externo.pagado' => ['nullable', Rule::in(OtrosLocales::FORMAS)],
+            // producto común: solo para esta venta, no está ni entra al inventario (recargas, algo suelto)
+            'lineas.*.comun' => ['nullable', 'array'],
+            'lineas.*.comun.nombre' => ['required_with:lineas.*.comun', 'string', 'max:255'],
+            'lineas.*.comun.costo' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:10000'],
             'lineas.*.precio' => ['required', 'numeric', 'min:0'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
@@ -119,6 +123,7 @@ class VentaController extends Controller
         ], [
             'lineas.required' => 'Agrega al menos un producto.',
             'lineas.*.express.nombre.required_with' => 'Escribe el nombre del producto.',
+            'lineas.*.comun.nombre.required_with' => 'Escribe el nombre del producto.',
             'lineas.*.externo.nombre.required_with' => 'Escribe el nombre del producto.',
             'lineas.*.externo.local.required_with' => 'Escribe de qué local se trajo.',
             'lineas.*.externo.costo.required_with' => 'Escribe en cuánto se consiguió.',
@@ -131,7 +136,11 @@ class VentaController extends Controller
         $lineas = [];
         foreach ($d['lineas'] as $l) {
             $base = ['cantidad' => (int) $l['cantidad'], 'precio' => (float) $l['precio']];
-            abort_if(count(array_filter([$l['producto_id'] ?? null, $l['express'] ?? null, $l['externo'] ?? null])) !== 1, 422, 'Hay un producto mal capturado en la venta.');
+            abort_if(count(array_filter([$l['producto_id'] ?? null, $l['express'] ?? null, $l['externo'] ?? null, $l['comun'] ?? null])) !== 1, 422, 'Hay un producto mal capturado en la venta.');
+            if (! empty($l['comun'])) {
+                $lineas[] = $base + ['comun' => $l['comun']];
+                continue;
+            }
             if (! empty($l['externo'])) {
                 abort_if(($l['externo']['pagado'] ?? null) && ! $r->user()->can('salidas.crear'), 403, 'No tienes permiso para registrar pagos a otros locales.');
                 $lineas[] = $base + ['externo' => $l['externo']];
@@ -266,10 +275,12 @@ class VentaController extends Controller
     private function destinoPiezas(Venta $venta): string
     {
         $externos = $venta->detalles()->whereNotNull('local_origen')->count();
+        $propias = $venta->detalles()->whereNotNull('producto_id')->count();
 
         return match (true) {
+            $externos === 0 && $propias === 0 => 'el inventario no cambia',
             $externos === 0 => 'las piezas regresaron al inventario',
-            $externos === $venta->detalles()->count() => 'regresa las piezas al local de donde se trajeron',
+            $propias === 0 => 'regresa las piezas al local de donde se trajeron',
             default => 'las piezas propias regresaron al inventario; lo de otros locales regrésalo a su local',
         };
     }

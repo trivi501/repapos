@@ -38,6 +38,11 @@ interface Express {
   piezas: number;
 }
 
+/** Producto común: solo para esta venta, no toca el inventario (recargas, algo suelto). */
+interface Comun {
+  costo: number | null;
+}
+
 interface Linea {
   clave: string;
   producto_id: number | null;
@@ -48,6 +53,7 @@ interface Linea {
   bodega?: boolean;
   express?: Express;
   externo?: Externo;
+  comun?: Comun;
 }
 
 /** Venta abierta que no es la que se está viendo; se guarda en el navegador. */
@@ -112,8 +118,8 @@ export class VentaNueva implements OnInit, OnDestroy {
   readonly guardando = signal(false);
   /** Locales a los que ya se les ha comprado, para elegirlos de la lista. */
   readonly locales = signal<string[]>([]);
-  /** Captura abierta: algo de otro local o un alta exprés. */
-  readonly alta = signal<'externo' | 'express' | null>(null);
+  /** Captura abierta: algo de otro local, un alta exprés o un producto común. */
+  readonly alta = signal<'externo' | 'express' | 'comun' | null>(null);
   private consecutivo = 0;
   a = altaVacia();
   /** Por qué no se puede vender (caja cerrada o abierta desde otro día); null = sí se puede. */
@@ -348,13 +354,20 @@ export class VentaNueva implements OnInit, OnDestroy {
     const piezas = varias ? Number(varias[1]) : 1;
     const q = (varias ? varias[2] : texto).toLowerCase();
     if (!q || piezas < 1) return;
-    const exacto = this.productos().find((p) => p.codigo && p.codigo.toLowerCase() === q);
+    const mismos = this.productos().filter((p) => p.codigo && p.codigo.trim().toLowerCase() === q);
+    if (mismos.length > 1) {
+      // no se adivina cuál: quedan a la vista para tocar el correcto
+      if (varias) this.buscar.set(varias[2]);
+      this.avisos.fallo(`${mismos.length} productos tienen el código ${varias ? varias[2] : texto}. Toca el correcto y corrige el código en Inventario.`);
+      return;
+    }
+    const exacto = mismos[0];
     const p = exacto ?? this.productos().find((x) => x.nombre.toLowerCase().includes(q) || x.codigo.toLowerCase().includes(q));
     if (p) this.agregar(p, piezas);
     else if (varias) this.avisos.fallo(`No encontré «${varias[2]}» en tu inventario.`);
   }
 
-  abrirAlta(cual: 'externo' | 'express'): void {
+  abrirAlta(cual: 'externo' | 'express' | 'comun'): void {
     // lo que se buscó y no salió ya es el nombre
     this.a = { ...altaVacia(), nombre: this.buscar().trim() };
     this.alta.set(this.alta() === cual ? null : cual);
@@ -364,6 +377,7 @@ export class VentaNueva implements OnInit, OnDestroy {
   altaCompleta(): boolean {
     const a = this.a;
     if (!a.nombre.trim() || !(Number(a.cantidad) >= 1) || a.precio === null || a.precio < 0) return false;
+    if (this.alta() === 'comun') return a.costo === null || a.costo >= 0;
     return this.alta() === 'externo' ? !!a.local.trim() && a.costo !== null && a.costo >= 0 : a.piezas === null || a.piezas >= a.cantidad;
   }
 
@@ -376,7 +390,8 @@ export class VentaNueva implements OnInit, OnDestroy {
     if (!this.altaCompleta()) return;
     const a = this.a;
     const linea: Linea = { clave: `n${++this.consecutivo}`, producto_id: null, nombre: a.nombre.trim(), cantidad: a.cantidad, precio: a.precio! };
-    if (this.alta() === 'externo') linea.externo = { local: a.local.trim(), costo: a.costo!, pagado: a.pagado };
+    if (this.alta() === 'comun') linea.comun = { costo: a.costo };
+    else if (this.alta() === 'externo') linea.externo = { local: a.local.trim(), costo: a.costo!, pagado: a.pagado };
     else linea.express = { codigo: a.codigo.trim(), costo: a.costo, piezas: a.piezas ?? a.cantidad };
     this.carrito.update((c) => [...c, linea]);
     this.elegida.set(linea.clave);
@@ -665,6 +680,8 @@ export class VentaNueva implements OnInit, OnDestroy {
           precio: l.precio,
           ...(l.externo
             ? { externo: { ...l.externo, nombre: l.nombre, pagado: l.externo.pagado || null } }
+            : l.comun
+              ? { comun: { ...l.comun, nombre: l.nombre } }
             : l.express
               ? { express: { ...l.express, nombre: l.nombre } }
               : { producto_id: l.producto_id, bodega: !!l.bodega }),

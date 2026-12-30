@@ -29,7 +29,7 @@ export class VentaDetalle implements OnInit {
   readonly puedeDevolver = computed(() => (this.venta()?.detalles ?? []).some((d) => d.cantidad - d.devuelto > 0));
   /** Productos propios vendidos sin costo capturado (altas exprés): inflan la ganancia. */
   readonly sinCosto = computed(() =>
-    (this.venta()?.detalles ?? []).filter((d) => d.costo !== undefined && Number(d.costo) === 0 && !d.local_origen).map((d) => d.nombre).join(', '),
+    (this.venta()?.detalles ?? []).filter((d) => d.costo !== undefined && Number(d.costo) === 0 && !!d.producto_id).map((d) => d.nombre).join(', '),
   );
   readonly metodoTexto = metodoTexto;
 

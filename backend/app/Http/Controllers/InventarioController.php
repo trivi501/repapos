@@ -14,6 +14,7 @@ use App\Support\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class InventarioController extends Controller
@@ -75,7 +76,7 @@ class InventarioController extends Controller
         return response()->json($this->formato($inventario));
     }
 
-    protected function validar(Request $r, bool $pedirCosto = true): array
+    protected function validar(Request $r, bool $conCosto = true): array
     {
         return $r->validate([
             'codigo' => ['nullable', 'string', 'max:60'],
@@ -85,7 +86,7 @@ class InventarioController extends Controller
             'marca' => ['nullable', 'string', 'max:60'],
             'calidad' => ['nullable', 'string', 'max:40'],
             'modelos' => ['nullable', 'string', 'max:500'],
-            'costo' => [$pedirCosto ? 'required' : 'exclude', 'numeric', 'min:0'],
+            'costo' => [$conCosto ? 'nullable' : 'exclude', 'numeric', 'min:0'],
             'precio' => ['required', 'numeric', 'min:0'],
             'precio_locatario' => ['nullable', 'numeric', 'min:0'],
             'minimo' => ['required', 'integer', 'min:0'],
@@ -105,10 +106,28 @@ class InventarioController extends Controller
         ];
     }
 
+    private function revisarCodigo(?string $codigo, ?int $menos = null): void
+    {
+        if ($otro = Producto::conCodigo($codigo, $menos)) {
+            throw ValidationException::withMessages(['codigo' => "Ese código ya lo tiene «{$otro->nombre}». Cada producto lleva el suyo."]);
+        }
+    }
+
+    /** Qué producto tiene ya ese código (para avisar mientras se captura). */
+    public function codigo(Request $r)
+    {
+        $d = $r->validate(['codigo' => ['nullable', 'string', 'max:60'], 'menos' => ['nullable', 'integer']]);
+
+        return response()->json(['producto' => Producto::conCodigo($d['codigo'] ?? '', $d['menos'] ?? null)?->only(['id', 'nombre'])]);
+    }
+
     public function store(Request $r)
     {
         $d = $this->validar($r);
-        $p = Producto::create($this->campos($d));
+        $this->revisarCodigo($d['codigo'] ?? '');
+        // sin costo: se guarda y queda "por completar" para que el dueño se lo ponga después
+        $sinCosto = ! isset($d['costo']) || (! $this->verCostos() && (float) $d['costo'] == 0);
+        $p = Producto::create(['costo' => 0, ...$this->campos($d), 'por_completar' => $sinCosto]);
         if (($d['existencia_inicial'] ?? 0) > 0) {
             Inventario::ajuste($p, (int) $d['existencia_inicial'], 'Existencia inicial');
         }
@@ -120,7 +139,11 @@ class InventarioController extends Controller
     {
         // quien no ve el costo edita lo demás, y el costo se queda como estaba
         $campos = $this->campos($this->validar($r, $this->verCostos()));
-        if ($inventario->por_completar && $this->verCostos()) {
+        // los que ya estaban repetidos se pueden seguir editando; lo que no se puede es poner uno que ya tiene otro
+        if (Producto::claveCodigo($campos['codigo']) !== Producto::claveCodigo($inventario->codigo)) {
+            $this->revisarCodigo($campos['codigo'], $inventario->id);
+        }
+        if ($inventario->por_completar && isset($campos['costo'])) {
             $campos['por_completar'] = false;
             // lo que se vendió antes de saber el costo ya puede calcular su ganancia
             VentaDetalle::where('producto_id', $inventario->id)->where('costo', 0)->update(['costo' => $campos['costo']]);

@@ -1,5 +1,5 @@
 {
-    "codigo":  12,
-    "nombre":  "2.10",
-    "novedades":  "La app avisa casi al momento cuando hay una versión nueva, y puedes buscarla en ☰ ▸ Buscar actualización.\nVarias ventas a la vez, en pestañas (desde la 2.9).\nLas imágenes también se ven en los productos de la venta (desde la 2.9)."
+    "codigo":  13,
+    "nombre":  "2.11",
+    "novedades":  "Producto común: vende recargas o algo que no está en el inventario; el dinero entra a la caja.\nGuarda productos sin costo; quedan «Por completar» para que el dueño lo ponga después.\nAvisa si un código de barras ya lo tiene otro producto y no deja repetirlo."
 }

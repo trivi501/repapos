@@ -43,8 +43,8 @@ export class ProductoForm implements OnInit, OnDestroy {
   readonly calidades = ['Original', 'Original con marco', 'OLED', 'Incell', 'TFT', 'AAA', 'Genérica', 'Service Pack'];
   readonly categorias = ['Pantallas', 'Baterías', 'Centros de carga', 'Tapas', 'Cámaras', 'Flex', 'Accesorios', 'Micas', 'Fundas', 'Cargadores', 'Otro'];
 
-  m: { codigo: string; nombre: string; categoria: string; departamento: string; marca: string; modelos: string; calidad: string; costo: number; precio: number; precio_locatario: number | null; minimo: number; maximo: number; existencia_inicial: number } = {
-    codigo: '', nombre: '', categoria: '', departamento: '', marca: '', modelos: '', calidad: '', costo: 0, precio: 0, precio_locatario: null, minimo: 0, maximo: 0, existencia_inicial: 0,
+  m: { codigo: string; nombre: string; categoria: string; departamento: string; marca: string; modelos: string; calidad: string; costo: number | null; precio: number; precio_locatario: number | null; minimo: number; maximo: number; existencia_inicial: number } = {
+    codigo: '', nombre: '', categoria: '', departamento: '', marca: '', modelos: '', calidad: '', costo: null, precio: 0, precio_locatario: null, minimo: 0, maximo: 0, existencia_inicial: 0,
   };
 
   ngOnInit(): void {
@@ -54,10 +54,11 @@ export class ProductoForm implements OnInit, OnDestroy {
     this.api.get<Producto>(`inventario/${id}`).subscribe({
       next: (p) => {
         this.m = {
-          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, departamento: p.departamento ?? '', marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: Number(p.costo ?? 0), precio: Number(p.precio),
+          codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, departamento: p.departamento ?? '', marca: p.marca ?? '', modelos: p.modelos ?? '', calidad: p.calidad ?? '', costo: p.por_completar && !Number(p.costo) ? null : Number(p.costo ?? 0), precio: Number(p.precio),
           precio_locatario: p.precio_locatario !== null ? Number(p.precio_locatario) : null, minimo: p.minimo, maximo: p.maximo ?? 0, existencia_inicial: 0,
         };
         this.porCompletar.set(!!p.por_completar);
+        this.revisarCodigo();
         this.imagenGuardada = p.imagen_url ?? null;
         this.imagen.set(this.imagenGuardada);
         this.id.set(id);
@@ -67,7 +68,25 @@ export class ProductoForm implements OnInit, OnDestroy {
     });
   }
 
+  /** Producto que ya tiene el código que se está capturando. */
+  readonly repetido = signal<{ id: number; nombre: string } | null>(null);
+  private esperaCodigo?: ReturnType<typeof setTimeout>;
+
+  revisarCodigo(): void {
+    clearTimeout(this.esperaCodigo);
+    this.repetido.set(null);
+    const codigo = this.m.codigo?.trim();
+    if (!codigo) return;
+    this.esperaCodigo = setTimeout(() => {
+      this.api.get<{ producto: { id: number; nombre: string } | null }>('inventario-codigo', { codigo, ...(this.id() ? { menos: this.id()! } : {}) }).subscribe({
+        next: (r) => codigo === this.m.codigo?.trim() && this.repetido.set(r.producto),
+        error: () => undefined, // al guardar el servidor lo vuelve a revisar
+      });
+    }, 300);
+  }
+
   ngOnDestroy(): void {
+    clearTimeout(this.esperaCodigo);
     this.soltarVista();
   }
 

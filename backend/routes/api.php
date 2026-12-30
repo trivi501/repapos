@@ -176,6 +176,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('inventario-resurtir/exportar', [InventarioController::class, 'exportarResurtir'])->middleware('permission:inventario.ver');
         Route::get('inventario-mas-vendidos', [InventarioController::class, 'masVendidos'])->middleware('permission:inventario.ver');
         Route::get('inventario-buscar', [InventarioController::class, 'buscar'])->middleware('permission:inventario.ver');
+        Route::get('inventario-codigo', [InventarioController::class, 'codigo'])->middleware('permission:inventario.crear|inventario.editar');
         // importar desde Excel: da de alta, edita y ajusta existencias, así que pide los tres permisos
         Route::middleware(['permission:inventario.crear', 'permission:inventario.editar', 'permission:inventario.movimiento'])->group(function () {
             Route::post('inventario-importar/vista-previa', [ImportarInventarioController::class, 'vistaPrevia']);
