@@ -148,9 +148,16 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+/*
+ * Nada se sale a lo ancho, pero el alto crece con la página. Con "height: 100%" y el recorte en html y body,
+ * Safari y Chrome del iPhone dejaban de dibujar lo que pasaba de una pantalla de alto (todo salía en blanco al bajar).
+ */
+html {
   height: 100%;
+}
+
+body {
+  min-height: 100%;
   overflow-x: clip;
 }
 
@@ -2095,11 +2102,6 @@ app-grafica-barras {
    */
   .tabla-scroll:has(> table.tabla-tarjetas) {
     overflow: visible;
-  }
-
-  .tabla-tarjetas tr {
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
   }
 
   /* tablas marcadas con tablaTarjetas: cada renglón es una tarjeta "etiqueta: valor" */
