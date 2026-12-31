@@ -198,6 +198,18 @@ final class Ui {
         return e;
     }
 
+    /** Una casilla con el botón de la cámara a la derecha, para llenarla escaneando. */
+    static LinearLayout conEscaner(Context c, View campo, String paraQue, Runnable escanear) {
+        LinearLayout f = horizontal(c);
+        f.addView(campo, new LinearLayout.LayoutParams(0, WC, 1));
+        TextView b = boton(c, "📷", SECUNDARIO, v -> escanear.run());
+        b.setContentDescription(paraQue);
+        LinearLayout.LayoutParams l = lp(dp(c, 56), MW);
+        l.leftMargin = dp(c, 8);
+        f.addView(b, l);
+        return f;
+    }
+
     /** Un campo con su etiqueta arriba. */
     static LinearLayout etiquetado(Context c, String etiqueta, View campo) {
         LinearLayout l = vertical(c);

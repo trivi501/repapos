@@ -1009,6 +1009,18 @@ class RepaposTest extends TestCase
         $this->assertSame('5512345678', Cliente::first()->telefono);
     }
 
+    public function test_el_qr_del_ticket_encuentra_su_orden_sin_contar_como_visita(): void
+    {
+        $o = $this->ordenNueva();
+        $this->ordenNueva();
+        $this->getJson('/api/ordenes?q='.$o['token'])->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $o['id']);
+        $this->getJson('/api/ordenes?q='.substr($o['token'], 0, 20))->assertJsonPath('total', 0);
+        $this->assertSame(0, (int) OrdenReparacion::withoutGlobalScopes()->find($o['id'])->consultas_cliente);
+        // el de otro taller no se abre
+        $this->comoTaller($this->adminB);
+        $this->getJson('/api/ordenes?q='.$o['token'])->assertJsonPath('total', 0);
+    }
+
     public function test_cliente_firma_de_enterado_su_orden(): void
     {
         \Illuminate\Support\Facades\Storage::fake('local');

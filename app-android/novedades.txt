@@ -1,3 +1,3 @@
-Producto común: vende recargas o algo que no está en el inventario; el dinero entra a la caja.
-Guarda productos sin costo; quedan «Por completar» para que el dueño lo ponga después.
-Avisa si un código de barras ya lo tiene otro producto y no deja repetirlo.
+Escáner con la cámara: lee códigos de barras y QR, también sin internet.
+En la venta agrega productos uno tras otro; en Inventario abre el producto o lo da de alta.
+El QR del ticket abre su reparación, y el IMEI se puede escanear al recibir un equipo.

@@ -49,6 +49,12 @@ class PReparaciones extends Pantalla {
         this.clienteId = clienteId;
     }
 
+    /** Abre la lista ya buscando algo (lo que leyó el escáner). */
+    PReparaciones conBusqueda(String texto) {
+        buscar = texto;
+        return this;
+    }
+
     @Override
     String titulo() {
         return clienteId > 0 ? "Reparaciones del cliente" : "Reparaciones";
@@ -98,7 +104,8 @@ class PReparaciones extends Pantalla {
                 }, 450);
             }
         });
-        arriba.addView(campoBuscar);
+        if (!buscar.isEmpty()) campoBuscar.setText(buscar);
+        arriba.addView(Ui.conEscaner(app, campoBuscar, "Escanear con la cámara", () -> Escaner.buscar(app)));
 
         HorizontalScrollView hs = new HorizontalScrollView(app);
         hs.setHorizontalScrollBarEnabled(false);

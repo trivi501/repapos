@@ -147,6 +147,7 @@ class OrdenReparacionController extends Controller
                 $q->where(fn ($w) => $w->where('numero_orden', 'like', $texto)
                     ->orWhere('folio', ltrim($request->query('q'), '#'))
                     ->orWhere('folio_provisional', 'like', $texto)
+                    ->orWhere('token', $request->query('q'))   // el QR del ticket
                     ->orWhereHas('equipo', fn ($e) => $e->where('modelo', 'like', $texto)->orWhere('marca', 'like', $texto)->orWhere('imei', 'like', $texto))
                     ->orWhereHas('cliente', fn ($c) => $c->where('nombre', 'like', $texto)->orWhere('apellido', 'like', $texto)->orWhere('telefono', 'like', $texto)));
             })

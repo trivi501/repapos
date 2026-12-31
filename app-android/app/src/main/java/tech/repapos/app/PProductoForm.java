@@ -26,6 +26,7 @@ class PProductoForm extends Pantalla {
     private EditText nombre, categoria, marca, calidad, modelos, codigo, costo, precio, locatario, minimo, inicial;
 
     private TextView avisoCodigo;
+    private String codigoInicial = "";
     private final Runnable revisarCodigo = this::revisarCodigo;
     private LinearLayout seccionImagen;
     /** La que se acaba de elegir; se sube al guardar. */
@@ -34,6 +35,12 @@ class PProductoForm extends Pantalla {
 
     PProductoForm(JSONObject producto) {
         this.producto = producto;
+    }
+
+    /** Producto nuevo con el código que se acaba de escanear. */
+    PProductoForm conCodigo(String c) {
+        codigoInicial = c;
+        return this;
     }
 
     @Override
@@ -80,7 +87,8 @@ class PProductoForm extends Pantalla {
         c.addView(Ui.etiquetado(app, "Modelos compatibles", modelos));
         codigo = Ui.campo(app, "Código de barras o interno", InputType.TYPE_CLASS_TEXT);
         codigo.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(60)});
-        c.addView(Ui.etiquetado(app, "Código de barras", codigo));
+        c.addView(Ui.etiquetado(app, "Código de barras", Ui.conEscaner(app, codigo, "Escanear el código",
+                () -> Escaner.paraCampo(app, "Escanea el código del producto", codigo, 60))));
         avisoCodigo = Ui.texto(app, "", 14, Ui.ROJO, true);
         avisoCodigo.setPadding(Ui.dp(app, 2), Ui.dp(app, 4), 0, 0);
         avisoCodigo.setVisibility(View.GONE);
@@ -107,6 +115,7 @@ class PProductoForm extends Pantalla {
             c.addView(Ui.etiquetado(app, "Piezas que tienes ahora", inicial));
         }
 
+        codigo.setText(codigoInicial);
         if (producto != null) {
             nombre.setText(Ui.s(producto, "nombre"));
             categoria.setText(Ui.s(producto, "categoria"));

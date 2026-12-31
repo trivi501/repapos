@@ -35,6 +35,19 @@ final class Sistema {
         Toast.makeText(a, texto, Toast.LENGTH_LONG).show();
     }
 
+    /** No dio permiso para la cámara. Si ya no lo vuelve a preguntar, hay que darlo en los ajustes de Android. */
+    static void sinCamara(Activity a) {
+        if (a.shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA)) {
+            aviso(a, "Sin permiso de la cámara no se puede usar.");
+            return;
+        }
+        new AlertDialog.Builder(a).setTitle("Falta el permiso de la cámara")
+                .setMessage("Para escanear y tomar fotos, entra a los ajustes de la app → Permisos → Cámara y elige Permitir.")
+                .setPositiveButton("Abrir ajustes", (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", a.getPackageName(), null))))
+                .setNegativeButton("Ahora no", null).show();
+    }
+
     static void abrirFuera(Activity a, String url) {
         if (!TextUtils.isEmpty(url)) abrirFuera(a, Uri.parse(url));
     }

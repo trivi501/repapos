@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
 
     private static final int RC_ARCHIVOS = 10;
     private static final int RC_CAMARA = 11;
+    private static final int RC_PERMISO = 12;
 
     /** Se inyecta en cada página: conecta imprimir, descargas de blobs, ventanas nuevas y compartir con la app. */
     private static final String JS = """
@@ -425,11 +426,29 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(varios ? "Agregar fotos" : "Agregar foto")
                 .setItems(new String[]{"📷  Tomar foto con la cámara", "🖼  Elegir de la galería"}, (d, i) -> {
-                    if (i == 0) tomarFoto();
+                    if (i == 0) conPermiso();
                     else lanzar(elegir, RC_ARCHIVOS);
                 })
                 .setOnCancelListener(d -> entregarArchivos(null))
                 .show();
+    }
+
+    /** La app declara CAMERA (lector de códigos): sin el permiso dado, Android no abre la app de cámara. */
+    private void conPermiso() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) tomarFoto();
+        else requestPermissions(new String[]{android.Manifest.permission.CAMERA}, RC_PERMISO);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] dados) {
+        super.onRequestPermissionsResult(codigo, permisos, dados);
+        if (codigo != RC_PERMISO) return;
+        if (dados.length > 0 && dados[0] == PackageManager.PERMISSION_GRANTED) {
+            tomarFoto();
+            return;
+        }
+        entregarArchivos(null);
+        if (dados.length > 0) Sistema.sinCamara(this);
     }
 
     private void tomarFoto() {

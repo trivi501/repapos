@@ -63,6 +63,9 @@ class PInicio extends Pantalla {
                 Sesion.puede(app, "ventas.crear") ? Ui.boton(app, "🛒 Nueva venta", Ui.PRINCIPAL, v -> app.abrir(new PNuevaVenta())) : null,
                 Sesion.puede(app, "ventas.ver") ? Ui.boton(app, "🧾 Ventas", Ui.SECUNDARIO, v -> app.abrir(new PVentas())) : null);
         if (f3.getChildCount() > 0) lista.addView(f3);
+        if (Sesion.puede(app, "inventario.ver") || Sesion.puede(app, "ordenes.ver")) {
+            lista.addView(Ui.filaBotones(app, Ui.boton(app, "📷 Escanear código o QR", Ui.SECUNDARIO, v -> Escaner.buscar(app))));
+        }
         LinearLayout f2 = Ui.filaBotones(app,
                 Sesion.puede(app, "clientes.ver") ? Ui.boton(app, "👥 Clientes", Ui.SECUNDARIO, v -> app.abrir(new PClientes())) : null,
                 Sesion.puede(app, "inventario.ver") ? Ui.boton(app, "📦 Inventario", Ui.SECUNDARIO, v -> app.abrir(new PInventario())) : null);

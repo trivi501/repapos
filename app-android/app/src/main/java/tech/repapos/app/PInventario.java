@@ -82,7 +82,7 @@ class PInventario extends Pantalla {
                 }, 450);
             }
         });
-        arriba.addView(q);
+        arriba.addView(Ui.conEscaner(app, q, "Escanear con la cámara", () -> Escaner.buscar(app)));
         HorizontalScrollView hs = new HorizontalScrollView(app);
         hs.setHorizontalScrollBarEnabled(false);
         chips = Ui.horizontal(app);

@@ -46,6 +46,7 @@ public class App extends Activity {
 
     private static final int RC_CAMARA = 21;
     private static final int RC_GALERIA = 22;
+    private static final int RC_PERMISO = 23;
 
     private final List<Pantalla> pila = new ArrayList<>();
 
@@ -62,6 +63,7 @@ public class App extends Activity {
     /** La actividad abierta (para mandarla a la entrada si el servidor cierra la sesión). */
     static App viva;
 
+    private Runnable alTenerCamara;
     private Consumer<List<byte[]>> alTenerFotos;
     private File fotoArchivo;
 
@@ -158,6 +160,7 @@ public class App extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        Escaner.cerrar();
         Sincro.ocultar();
         if (red != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(red);
         red = null;
@@ -559,7 +562,7 @@ public class App extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("Agregar foto")
                 .setItems(new String[]{"📷  Tomar foto con la cámara", "🖼  Elegir de la galería"}, (d, i) -> {
-                    if (i == 0) tomarFoto();
+                    if (i == 0) conCamara(this::tomarFoto);
                     else {
                         Intent g = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
                         g.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -567,6 +570,32 @@ public class App extends Activity {
                     }
                 })
                 .show();
+    }
+
+    /**
+     * Con el permiso de la cámara, hace lo que se pidió; si falta, primero lo pide. Las fotos también lo necesitan:
+     * desde que la app declara CAMERA (por el lector de códigos), Android no abre la app de cámara sin él.
+     */
+    void conCamara(Runnable hacer) {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            hacer.run();
+            return;
+        }
+        alTenerCamara = hacer;
+        requestPermissions(new String[]{android.Manifest.permission.CAMERA}, RC_PERMISO);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] dados) {
+        super.onRequestPermissionsResult(codigo, permisos, dados);
+        if (codigo != RC_PERMISO || dados.length == 0) return;
+        Runnable hacer = alTenerCamara;
+        alTenerCamara = null;
+        if (dados[0] == PackageManager.PERMISSION_GRANTED) {
+            if (hacer != null) hacer.run();
+        } else {
+            Sistema.sinCamara(this);
+        }
     }
 
     private void tomarFoto() {

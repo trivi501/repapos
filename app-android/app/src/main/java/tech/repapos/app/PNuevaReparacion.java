@@ -654,7 +654,7 @@ class PNuevaReparacion extends Pantalla {
         seccionEquipo.addView(Ui.etiquetado(app, "Tipo", bTipo));
         seccionEquipo.addView(Ui.etiquetado(app, "Marca *", eMarca));
         seccionEquipo.addView(Ui.etiquetado(app, "Modelo *", eModelo));
-        if (ve("equipo_imei")) seccionEquipo.addView(Ui.etiquetado(app, etiqueta("equipo_imei", "IMEI / serie"), eImei));
+        if (ve("equipo_imei")) seccionEquipo.addView(Ui.etiquetado(app, etiqueta("equipo_imei", "IMEI / serie"), Ui.conEscaner(app, eImei, "Escanear el IMEI", () -> Escaner.paraImei(app, eImei, false))));
         if (ve("equipo_color")) seccionEquipo.addView(Ui.etiquetado(app, etiqueta("equipo_color", "Color"), eColor));
         if (ve("equipo_accesorios")) seccionEquipo.addView(Ui.etiquetado(app, etiqueta("equipo_accesorios", "Accesorios"), eAccesorios));
     }
@@ -927,7 +927,7 @@ class PNuevaReparacion extends Pantalla {
         Modelos.sugerir(o.marca, o.modelo);
         o.vista.addView(Ui.filaBotones(app, Ui.etiquetado(app, "Marca *", o.marca), Ui.etiquetado(app, "Modelo *", o.modelo)));
         o.imei = Ui.campo(app, "Opcional", InputType.TYPE_CLASS_TEXT);
-        o.vista.addView(Ui.etiquetado(app, "IMEI / serie", o.imei));
+        o.vista.addView(Ui.etiquetado(app, "IMEI / serie", Ui.conEscaner(app, o.imei, "Escanear el IMEI", () -> Escaner.paraImei(app, o.imei, false))));
         o.falla = Ui.campo(app, "¿Qué le pasa?", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         o.vista.addView(Ui.etiquetado(app, "Falla *", o.falla));
         o.costo = Ui.campo(app, "0.00", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);

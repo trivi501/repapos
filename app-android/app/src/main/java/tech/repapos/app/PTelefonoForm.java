@@ -105,11 +105,8 @@ class PTelefonoForm extends Pantalla {
         c.addView(Ui.etiquetado(app, "Trabajo", trabajo));
         serie = Ui.campo(app, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         imei = Ui.campo(app, "", InputType.TYPE_CLASS_NUMBER);
-        LinearLayout f = Ui.horizontal(app);
-        f.addView(Ui.etiquetado(app, "Serie", serie), Ui.lp(app, 0, Ui.WC, 1, 0));
-        f.addView(new View(app), Ui.lp(Ui.dp(app, 10), 1));
-        f.addView(Ui.etiquetado(app, "IMEI", imei), Ui.lp(app, 0, Ui.WC, 1, 0));
-        c.addView(f);
+        c.addView(Ui.etiquetado(app, "IMEI", Ui.conEscaner(app, imei, "Escanear el IMEI", () -> Escaner.paraImei(app, imei, true))));
+        c.addView(Ui.etiquetado(app, "Serie", Ui.conEscaner(app, serie, "Escanear la serie", () -> Escaner.paraCampo(app, "Escanea la serie", serie, 50))));
         pin = Ui.campo(app, "", InputType.TYPE_CLASS_TEXT);
         c.addView(Ui.etiquetado(app, "PIN / patrón", pin));
         notas = Ui.campo(app, "", texto);

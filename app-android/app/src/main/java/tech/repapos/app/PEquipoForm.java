@@ -89,7 +89,7 @@ class PEquipoForm extends Pantalla {
         f.addView(Ui.etiquetado(app, "Modelo *", modelo), Ui.lp(app, 0, Ui.WC, 1, 0));
         c.addView(f);
         imei = Ui.campo(app, "Opcional", InputType.TYPE_CLASS_TEXT);
-        c.addView(Ui.etiquetado(app, "IMEI / serie", imei));
+        c.addView(Ui.etiquetado(app, "IMEI / serie", Ui.conEscaner(app, imei, "Escanear el IMEI", () -> Escaner.paraImei(app, imei, false))));
         color = Ui.campo(app, "Opcional", texto);
         c.addView(Ui.etiquetado(app, "Color", color));
         accesorios = Ui.campo(app, "Funda, cargador, chip…", texto);

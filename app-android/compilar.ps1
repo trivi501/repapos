@@ -61,11 +61,15 @@ Invoke-Paso 'Empaquetar' {
         --java "$obra\gen" --auto-add-overlay "$obra\res.zip"
 }
 
+# Librerías (.jar) que van dentro de la APK: ZXing, para leer códigos de barras y QR
+$libs = @(Get-ChildItem (Join-Path $aqui 'app\libs') -Filter *.jar | ForEach-Object FullName)
+$cp = (@($androidJar) + $libs) -join ';'
+
 # 3. Código Java -> .class -> classes.dex
 $fuentes = @(Get-ChildItem "$main\java", "$obra\gen" -Recurse -Filter *.java | ForEach-Object FullName)
-Invoke-Paso 'Compilar Java' { & $javac -nowarn -encoding UTF-8 -source 17 -target 17 -classpath $androidJar -d "$obra\clases" @fuentes }
+Invoke-Paso 'Compilar Java' { & $javac -nowarn -encoding UTF-8 -source 17 -target 17 -classpath $cp -d "$obra\clases" @fuentes }
 $clases = @(Get-ChildItem "$obra\clases" -Recurse -Filter *.class | ForEach-Object FullName)
-Invoke-Paso 'Convertir a DEX' { & $java -cp $d8 com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --output "$obra\dex" @clases }
+Invoke-Paso 'Convertir a DEX' { & $java -cp $d8 com.android.tools.r8.D8 --release --min-api 24 --lib $androidJar --output "$obra\dex" @clases @libs }
 
 # 4. Meter classes.dex en la APK, alinear y firmar
 Push-Location "$obra\dex"

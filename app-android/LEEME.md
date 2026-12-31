@@ -1,6 +1,6 @@
 # RepaPOS para Android
 
-App de Android para teléfonos y tablets, **hecha módulo por módulo en Android nativo** (Java, sin librerías extra).
+App de Android para teléfonos y tablets, **hecha módulo por módulo en Android nativo** (Java; la única librería es ZXing, en `app/libs`, para leer códigos).
 Las pantallas nativas usan la **misma API** que la web (`https://repapos.tech/api`, con token), así que los datos
 son los mismos. Los módulos que todavía no son nativos se abren en una **vista web dentro de la app**, con la
 misma sesión: nunca falta una función.
@@ -76,6 +76,10 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Lista para resurtir, editable y para mandar por WhatsApp.
 - **Sin costo y código único** (desde la 2.11): el costo es opcional; sin él queda "Por completar" (marca y filtro en Inventario). Avisa si
   otro producto ya tiene el código de barras y el servidor no deja repetirlo.
+- **Escáner** (desde la 2.12, `Escaner.java`): botón 📷 en Inicio, Nueva venta, Inventario, Reparaciones, el código del producto y el IMEI/serie.
+  - Lee QR, EAN, UPC, Code 128/39/93, ITF y Data Matrix en el aparato: no necesita internet ni servicios de Google.
+  - En la venta sigue abierto y agrega uno tras otro. Desde Inicio, Inventario o Reparaciones abre el producto, la reparación del ticket (QR) o la del IMEI.
+  - Pide el permiso de la cámara. Como la app ya lo declara, tomar fotos también lo necesita.
 - **Imagen del producto** (desde la 2.8): en alta y edición, con la cámara o de la galería. Se ve en la lista, la ficha y al vender.
   Pide internet, igual que editar, y **necesita el servidor actualizado con su migración** (`2026_12_29_000002_imagen_de_productos`).
 - **Ficha del producto**:
@@ -181,7 +185,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.11 (código 13)**.
+   **2.12 (código 14)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -275,5 +279,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu usuario o correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.10 a la 2.11; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.11 a la 2.12; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

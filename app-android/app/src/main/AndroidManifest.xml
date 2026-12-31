@@ -4,7 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- La cámara se usa con la app de cámara del teléfono: no hace falta pedir el permiso CAMERA. -->
+    <!-- Para el lector de códigos (Escaner). Al declararlo, también las fotos con la app de cámara necesitan que se dé. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>

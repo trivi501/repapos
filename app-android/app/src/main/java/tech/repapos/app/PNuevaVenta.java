@@ -103,7 +103,7 @@ class PNuevaVenta extends Pantalla {
         buscar.addTextChangedListener(cambio(this::pintarResultados));
         LinearLayout.LayoutParams lpb = Ui.lp(Ui.MW, Ui.WC);
         lpb.topMargin = Ui.dp(app, 10);
-        c.addView(buscar, lpb);
+        c.addView(Ui.conEscaner(app, buscar, "Escanear con la cámara", this::escanear), lpb);
         resultados = Ui.vertical(app);
         c.addView(resultados);
         LinearLayout.LayoutParams lpc = Ui.lp(Ui.MW, Ui.WC);
@@ -552,25 +552,53 @@ class PNuevaVenta extends Pantalla {
         resultados.addView(t);
     }
 
+    private List<JSONObject> conCodigo(String codigo) {
+        List<JSONObject> r = new ArrayList<>();
+        String q = Escaner.clave(normal(codigo));
+        for (int i = 0; i < catalogo.length(); i++) {
+            JSONObject p = catalogo.optJSONObject(i);
+            if (!Ui.s(p, "codigo").isEmpty() && Escaner.clave(normal(Ui.s(p, "codigo"))).equals(q)) r.add(p);
+        }
+        return r;
+    }
+
+    /** Con la cámara: cada código que se lee se agrega y el lector sigue abierto para el siguiente. */
+    private void escanear() {
+        if (catalogo.length() == 0) {
+            app.aviso("Todavía no llegan los productos. Espera un momento.");
+            return;
+        }
+        Escaner.abrir(app, "Escanea los productos, uno tras otro", c -> {
+            if (guardando) return null;
+            List<JSONObject> l = conCodigo(c);
+            if (l.isEmpty()) return "No hay un producto con el código " + (c.length() > 40 ? c.substring(0, 40) + "…" : c) + ".";
+            if (l.size() > 1) {
+                buscar.setText(Ui.s(l.get(0), "codigo"));
+                app.aviso(l.size() + " productos con ese código. Toca el correcto.");
+                return null;
+            }
+            JSONObject p = l.get(0);
+            agregar(p);
+            int van = 0;
+            for (Linea x : carrito) if (x.producto.optLong("id") == p.optLong("id")) van = x.cantidad;
+            int hay = p.optInt("existencia");
+            return (van > hay ? "⚠ " : "✓ ") + Ui.s(p, "nombre") + " · " + van + (van > hay ? " y solo hay " + hay : van == 1 ? " pieza" : " piezas")
+                    + "\nTotal " + Ui.dinero(total());
+        });
+    }
+
     /** Enter (o el lector de códigos): el producto con ese código exacto, o el primer resultado. */
     private void agregarPrimero() {
         String q = normal(buscar.getText().toString());
         if (q.isEmpty()) return;
-        JSONObject exacto = null;
-        int mismos = 0;
-        for (int i = 0; i < catalogo.length(); i++) {
-            JSONObject p = catalogo.optJSONObject(i);
-            if (!Ui.s(p, "codigo").isEmpty() && normal(Ui.s(p, "codigo")).equals(q)) {
-                if (mismos++ == 0) exacto = p;
-            }
-        }
-        if (mismos > 1) {
+        List<JSONObject> exactos = conCodigo(q);
+        if (exactos.size() > 1) {
             // no se adivina cuál: quedan en la lista para tocar el correcto
-            app.aviso(mismos + " productos con ese código. Toca el correcto.");
+            app.aviso(exactos.size() + " productos con ese código. Toca el correcto.");
             return;
         }
-        if (exacto != null) {
-            agregar(exacto);
+        if (!exactos.isEmpty()) {
+            agregar(exactos.get(0));
             return;
         }
         List<JSONObject> r = buscarEnCatalogo(q);
