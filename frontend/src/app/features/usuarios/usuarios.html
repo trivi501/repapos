@@ -135,6 +135,28 @@
             }
           </div>
         </div>
+        <!-- solo quien ve costos puede darlos; si su rol ya los incluye, no se quitan desde aquí -->
+        @if (authService.veCostos()) {
+          <div class="form-field">
+            <label>Costos y ganancia</label>
+            <div class="checkbox-list">
+              <label class="checkbox-item">
+                <input type="checkbox"
+                       [checked]="graficaPorRol('ordenes.ver_costos') || formulario.controls.ver_costos.value"
+                       [disabled]="graficaPorRol('ordenes.ver_costos')"
+                       (change)="formulario.controls.ver_costos.setValue($any($event.target).checked)" />
+                <span>
+                  Ver costos
+                  @if (graficaPorRol('ordenes.ver_costos')) {
+                    <small class="nota-grafica">(incluido en su rol)</small>
+                  }
+                  <small class="ayuda">Costo de refacciones, mano de obra y ganancia en reparaciones, teléfonos, inventario y caja.</small>
+                </span>
+              </label>
+            </div>
+          </div>
+        }
+
         <div class="form-field">
           <label>Gráficas que ve en el Panel</label>
           <div class="checkbox-list">

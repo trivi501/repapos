@@ -29,6 +29,8 @@ class UserController extends Controller
             ->paginate($request->integer('por_pagina', 15))
             ->through(function (User $u) {
                 $u->setAttribute('panel', $u->permissions->pluck('name')->intersect(PanelController::GRAFICAS)->values());
+                // "Ver costos" dado a esta persona (aparte de su rol)
+                $u->setAttribute('ver_costos', $u->permissions->contains('name', self::VER_COSTOS));
 
                 return $u->unsetRelation('permissions');
             });
@@ -48,6 +50,7 @@ class UserController extends Controller
             'sucursal_id' => ['nullable', Rule::exists('sucursales', 'id')->where('taller_id', $request->user()->taller_id)],
             'panel' => ['array'],
             'panel.*' => ['string', Rule::in(PanelController::GRAFICAS)],
+            'ver_costos' => ['nullable', 'boolean'],
         ];
     }
 
@@ -65,6 +68,18 @@ class UserController extends Controller
         }
     }
 
+    /** Costos y ganancia (reparaciones, teléfonos, inventario, caja): se puede dar a una persona sin cambiarle el rol. */
+    private const VER_COSTOS = 'ordenes.ver_costos';
+
+    /** Solo quien ve costos puede darlos o quitarlos. Si su rol ya lo incluye, quitarlo aquí no se lo quita. */
+    private function asignarVerCostos(Request $request, User $usuario, mixed $ver): void
+    {
+        if ($ver === null || ! $request->user()->can(self::VER_COSTOS)) {
+            return;
+        }
+        filter_var($ver, FILTER_VALIDATE_BOOLEAN) ? $usuario->givePermissionTo(self::VER_COSTOS) : $usuario->revokePermissionTo(self::VER_COSTOS);
+    }
+
     public function store(Request $request)
     {
         $datos = Acceso::validar($request, $this->reglas($request) + ['password' => ['required', Password::min(8)]]);
@@ -80,6 +95,7 @@ class UserController extends Controller
 
         $usuario->syncRoles($datos['roles'] ?? []);
         $this->asignarGraficas($request, $usuario, $datos['panel'] ?? null);
+        $this->asignarVerCostos($request, $usuario, $datos['ver_costos'] ?? null);
         Bitacora::registrar('usuarios', "Creó el usuario {$usuario->name} ({$usuario->acceso()}) con rol "
             .($usuario->getRoleNames()->implode(', ') ?: 'ninguno').'.', ['usuario_id' => $usuario->id]);
 
@@ -118,6 +134,7 @@ class UserController extends Controller
         }
         $user->syncRoles($roles);
         $this->asignarGraficas($request, $user, $datos['panel'] ?? null);
+        $this->asignarVerCostos($request, $user, $datos['ver_costos'] ?? null);
 
         $rolesAhora = $user->load('roles')->getRoleNames()->sort()->values()->all();
         $que = array_values(array_filter([

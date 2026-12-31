@@ -183,6 +183,8 @@ export interface UsuarioAdmin {
   sucursal?: { id: number; nombre: string } | null;
   /** Gráficas del panel asignadas a esta persona (las de su rol van aparte). */
   panel?: string[];
+  /** "Ver costos" dado a esta persona, aparte de su rol. */
+  ver_costos?: boolean;
 }
 
 /** Contraseña al azar recién puesta: el servidor la regresa una sola vez. */

@@ -14,11 +14,11 @@ export class UsuarioService {
     return this.http.get<Paginado<UsuarioAdmin>>(this.baseUrl, { params });
   }
 
-  crear(datos: { name: string; usuario: string | null; email: string | null; password: string; sucursal_id: number | null; roles: string[]; panel: string[] }) {
+  crear(datos: { name: string; usuario: string | null; email: string | null; password: string; sucursal_id: number | null; roles: string[]; panel: string[]; ver_costos?: boolean }) {
     return this.http.post<UsuarioAdmin>(this.baseUrl, datos);
   }
 
-  actualizar(id: number, datos: { name: string; usuario: string | null; email: string | null; password?: string; sucursal_id: number | null; roles: string[]; panel: string[] }) {
+  actualizar(id: number, datos: { name: string; usuario: string | null; email: string | null; password?: string; sucursal_id: number | null; roles: string[]; panel: string[]; ver_costos?: boolean }) {
     return this.http.put<UsuarioAdmin>(`${this.baseUrl}/${id}`, datos);
   }
 

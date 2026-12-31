@@ -1614,6 +1614,31 @@ class RepaposTest extends TestCase
         $this->putJson("/api/usuarios/{$id}", $datos + ['panel' => ['panel.ventas']])->assertNotFound();
     }
 
+    public function test_ver_costos_se_da_a_una_persona_sin_cambiarle_el_rol(): void
+    {
+        $this->comoTaller($this->adminA);
+        $datos = ['name' => 'Lupe', 'email' => 'lupe@taller.mx', 'password' => 'password123', 'roles' => ['Tecnico']];
+        $id = $this->postJson('/api/usuarios', $datos + ['ver_costos' => true])->assertCreated()->json('id');
+        $this->assertTrue(User::findOrFail($id)->can('ordenes.ver_costos'));
+        $fila = collect($this->getJson('/api/usuarios')->json('data'))->firstWhere('id', $id);
+        $this->assertTrue($fila['ver_costos']);
+
+        // quitárselo; no mandarlo no cambia nada
+        unset($datos['password']);
+        $this->putJson("/api/usuarios/{$id}", $datos + ['ver_costos' => false])->assertOk();
+        $this->assertFalse(User::findOrFail($id)->can('ordenes.ver_costos'));
+        $this->putJson("/api/usuarios/{$id}", $datos + ['ver_costos' => true])->assertOk();
+        $this->putJson("/api/usuarios/{$id}", $datos)->assertOk();
+        $this->assertTrue(User::findOrFail($id)->can('ordenes.ver_costos'));
+
+        // quien no ve costos no los puede dar
+        $encargado = $this->usuario($this->tallerA, 'Recepcionista');
+        $encargado->givePermissionTo('usuarios.editar');
+        $this->comoTaller($encargado);
+        $this->putJson("/api/usuarios/{$encargado->id}", ['name' => $encargado->name, 'email' => $encargado->email, 'roles' => ['Recepcionista'], 'ver_costos' => true])->assertOk();
+        $this->assertFalse(User::findOrFail($encargado->id)->can('ordenes.ver_costos'));
+    }
+
     public function test_preparar_produccion_bloquea_cuentas_de_prueba_y_cierra_sesiones(): void
     {
         $prueba = User::factory()->create(['taller_id' => $this->tallerA->id, 'email' => 'admin@tallercelulares.test', 'password' => 'password']);

@@ -48,6 +48,7 @@ export class Usuarios implements OnInit {
     sucursal_id: [null as number | null],
     roles: this.fb.control<string[]>([]),
     panel: this.fb.control<string[]>([]),
+    ver_costos: [false],
   });
 
   ngOnInit(): void {
@@ -83,7 +84,7 @@ export class Usuarios implements OnInit {
 
   abrirCrear(): void {
     this.usuarioEditando.set(null);
-    this.formulario.reset({ roles: [], panel: [...GRAFICAS_BASICAS] });
+    this.formulario.reset({ roles: [], panel: [...GRAFICAS_BASICAS], ver_costos: false });
     this.formulario.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
     this.formulario.controls.password.updateValueAndValidity();
     this.error.set(null);
@@ -100,6 +101,7 @@ export class Usuarios implements OnInit {
       sucursal_id: usuario.sucursal_id ?? null,
       roles: usuario.roles.map((r) => r.name),
       panel: usuario.panel ?? [],
+      ver_costos: !!usuario.ver_costos,
     });
     this.formulario.controls.password.setValidators([Validators.minLength(8)]);
     this.formulario.controls.password.updateValueAndValidity();
@@ -161,6 +163,7 @@ export class Usuarios implements OnInit {
           sucursal_id: datos.sucursal_id,
           roles: datos.roles ?? [],
           panel: datos.panel ?? [],
+          ver_costos: this.authService.veCostos() ? !!datos.ver_costos : undefined,
         })
       : this.usuarioService.crear({
           name: datos.name!,
@@ -170,6 +173,7 @@ export class Usuarios implements OnInit {
           sucursal_id: datos.sucursal_id,
           roles: datos.roles ?? [],
           panel: datos.panel ?? [],
+          ver_costos: this.authService.veCostos() ? !!datos.ver_costos : undefined,
         });
 
     peticion.subscribe({
