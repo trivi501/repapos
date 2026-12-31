@@ -45,6 +45,112 @@ const COMBINACIONES: { nombre: string; colores: Colores }[] = [
       tabla_cabeza: '#14507a', tabla_alterna: '#eaf2f8', tabla_linea: '#c9d9e6',
     },
   },
+  // la banda, el color principal y la cabeza de tabla van oscuros: llevan letra blanca encima
+  {
+    nombre: 'Vino',
+    colores: {
+      banda: '#5c1a2e', primario: '#7a2340', fondo: '#f4eef0', tarjetas: '#fcfafb', menu: '#ede2e6', borde: '#e0d0d6',
+      tabla_cabeza: '#5c1a2e', tabla_alterna: '#f6eef1', tabla_linea: '#dccbd2',
+    },
+  },
+  {
+    nombre: 'Terracota',
+    colores: {
+      banda: '#7a3419', primario: '#a2461f', fondo: '#f6efea', tarjetas: '#fdfaf8', menu: '#efe3db', borde: '#e3d2c6',
+      tabla_cabeza: '#7a3419', tabla_alterna: '#f8efe9', tabla_linea: '#dfcabd',
+    },
+  },
+  {
+    nombre: 'Morado',
+    colores: {
+      banda: '#3f2370', primario: '#5b34a0', fondo: '#f1eef7', tarjetas: '#fbfafd', menu: '#e7e1f2', borde: '#d9d0ea',
+      tabla_cabeza: '#3f2370', tabla_alterna: '#f2eef9', tabla_linea: '#d4cae6',
+    },
+  },
+  {
+    nombre: 'Café',
+    colores: {
+      banda: '#4a3324', primario: '#6b4a33', fondo: '#f3efeb', tarjetas: '#fcfaf8', menu: '#eae2da', borde: '#ddd1c6',
+      tabla_cabeza: '#4a3324', tabla_alterna: '#f5efe9', tabla_linea: '#d8cabd',
+    },
+  },
+  {
+    nombre: 'Turquesa',
+    colores: {
+      banda: '#0f5c5c', primario: '#117373', fondo: '#ebf4f4', tarjetas: '#fafdfd', menu: '#ddeded', borde: '#cbe0e0',
+      tabla_cabeza: '#0f5c5c', tabla_alterna: '#e9f4f4', tabla_linea: '#c3dcdc',
+    },
+  },
+  {
+    nombre: 'Rosa',
+    colores: {
+      banda: '#7d1f52', primario: '#a3296b', fondo: '#f8eef3', tarjetas: '#fdfafc', menu: '#f1e0e9', borde: '#e7cfdc',
+      tabla_cabeza: '#7d1f52', tabla_alterna: '#faeef4', tabla_linea: '#e3c8d6',
+    },
+  },
+  {
+    nombre: 'Rojo',
+    colores: {
+      banda: '#7f1d1d', primario: '#a52222', fondo: '#f7eeee', tarjetas: '#fdfafa', menu: '#f0e0e0', borde: '#e6cfcf',
+      tabla_cabeza: '#7f1d1d', tabla_alterna: '#f9eeee', tabla_linea: '#e0c6c6',
+    },
+  },
+  {
+    nombre: 'Oliva',
+    colores: {
+      banda: '#4a4d1c', primario: '#5f6324', fondo: '#f2f2ea', tarjetas: '#fbfbf7', menu: '#e7e8da', borde: '#d9dbc6',
+      tabla_cabeza: '#4a4d1c', tabla_alterna: '#f3f4ea', tabla_linea: '#d3d5bd',
+    },
+  },
+  {
+    nombre: 'Azul noche',
+    colores: {
+      banda: '#0f1a33', primario: '#1e3a6e', fondo: '#eceff5', tarjetas: '#fafbfd', menu: '#e0e5ef', borde: '#cfd6e4',
+      tabla_cabeza: '#0f1a33', tabla_alterna: '#edf0f6', tabla_linea: '#c8d0e0',
+    },
+  },
+  {
+    nombre: 'Petróleo',
+    colores: {
+      banda: '#16404d', primario: '#1d5566', fondo: '#ecf1f3', tarjetas: '#fafcfc', menu: '#dfe8eb', borde: '#cddbe0',
+      tabla_cabeza: '#16404d', tabla_alterna: '#ebf2f4', tabla_linea: '#c5d5da',
+    },
+  },
+  {
+    nombre: 'Bosque',
+    colores: {
+      banda: '#1b3d22', primario: '#25542f', fondo: '#edf2ee', tarjetas: '#fafcfa', menu: '#e0eae2', borde: '#cfdcd2',
+      tabla_cabeza: '#1b3d22', tabla_alterna: '#ecf3ed', tabla_linea: '#c6d6c9',
+    },
+  },
+  {
+    nombre: 'Lavanda',
+    colores: {
+      banda: '#4b3f7a', primario: '#5f4fa0', fondo: '#f3f1fa', tarjetas: '#fcfbfe', menu: '#e9e5f6', borde: '#dcd6ef',
+      tabla_cabeza: '#4b3f7a', tabla_alterna: '#f4f1fb', tabla_linea: '#d6cfeb',
+    },
+  },
+  {
+    nombre: 'Arena',
+    colores: {
+      banda: '#5a4a2a', primario: '#7a6235', fondo: '#f6f2e9', tarjetas: '#fdfbf6', menu: '#eee6d6', borde: '#e2d7c1',
+      tabla_cabeza: '#5a4a2a', tabla_alterna: '#f7f2e8', tabla_linea: '#dcd0b6',
+    },
+  },
+  {
+    nombre: 'Naranja',
+    colores: {
+      banda: '#8a3b06', primario: '#b34d07', fondo: '#f8f0e9', tarjetas: '#fefbf8', menu: '#f2e3d6', borde: '#e8d3c0',
+      tabla_cabeza: '#8a3b06', tabla_alterna: '#faf0e7', tabla_linea: '#e3cbb5',
+    },
+  },
+  {
+    nombre: 'Negro elegante',
+    colores: {
+      banda: '#111111', primario: '#2b2b2b', fondo: '#f2f2f2', tarjetas: '#ffffff', menu: '#e8e8e8', texto: '#141414',
+      borde: '#d4d4d4', tabla_cabeza: '#111111', tabla_alterna: '#f4f4f4', tabla_linea: '#cfcfcf',
+    },
+  },
 ];
 
 /** Ajustes → Colores: cada color de la aplicación se puede cambiar; se ve al momento y se guarda para todo el taller. */

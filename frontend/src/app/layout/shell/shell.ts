@@ -46,7 +46,8 @@ const MENU: GrupoMenu[] = [
     items: [
       { ruta: '/reparaciones', etiqueta: 'Reparaciones', icono: 'tool', color: 'naranja', permisos: ['ordenes.ver'] },
       { ruta: '/consolas', etiqueta: 'Recepción de consolas', icono: 'device-gamepad-2', color: 'morado', permisos: ['consolas.ver'] },
-      { ruta: '/clientes', etiqueta: 'Clientes', icono: 'user', color: 'turquesa', permisos: ['clientes.ver'] },
+      { ruta: '/clientes', etiqueta: 'Clientes', icono: 'user', color: 'turquesa', permisos: ['clientes.ver'], exacta: true },
+      { ruta: '/clientes/referidos', etiqueta: 'Referidos', icono: 'users', color: 'verde', permisos: ['clientes.ver'] },
       { ruta: '/equipos', etiqueta: 'Equipos', icono: 'device-laptop', color: 'azul', permisos: ['equipos.ver'] },
     ],
   },

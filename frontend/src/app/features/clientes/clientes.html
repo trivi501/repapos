@@ -1,4 +1,7 @@
-<h1>Clientes</h1>
+<div class="encabezado-clientes">
+  <h1>Clientes</h1>
+  <a class="btn btn-secondary" routerLink="/clientes/referidos">Referidos</a>
+</div>
 
 <div class="toolbar">
   <input
@@ -21,6 +24,7 @@
         <th>Teléfono</th>
         <th>Correo</th>
         <th>Dirección</th>
+        <th>Lo recomendó</th>
         <th></th>
       </tr>
     </thead>
@@ -31,6 +35,7 @@
           <td>{{ cliente.telefono }}</td>
           <td>{{ cliente.email || '—' }}</td>
           <td>{{ cliente.direccion || '—' }}</td>
+          <td>{{ cliente.referido_por ? cliente.referido_por.nombre + ' ' + (cliente.referido_por.apellido ?? '') : (cliente.referido_por_nombre || '—') }}@if (cliente.referidos_count) { &nbsp;<span class="badge" title="Clientes que ha recomendado">recomendó {{ cliente.referidos_count }}</span> }</td>
           <td class="acciones">
             @if (authService.tienePermiso('clientes.editar')) {
               <button class="btn btn-secondary" (click)="abrirEditar(cliente)">Editar</button>
@@ -43,7 +48,7 @@
       }
       @empty {
         <tr>
-          <td colspan="5">
+          <td colspan="6">
             <div class="empty-state">
               @if (cargando()) {
                 Cargando clientes…
@@ -113,6 +118,9 @@
         <div class="form-field">
           <label for="notas">Notas</label>
           <textarea id="notas" rows="3" formControlName="notas"></textarea>
+        </div>
+        <div>
+          <app-quien-recomendo [(valor)]="recomendo" [excluir]="clienteEditando()?.id ?? null" />
         </div>
 
         <div class="modal-actions">

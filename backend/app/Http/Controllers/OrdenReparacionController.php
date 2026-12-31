@@ -179,6 +179,9 @@ class OrdenReparacionController extends Controller
             'cliente_nuevo.telefono' => ['required_with:cliente_nuevo', 'regex:/^[\d\s\-\+\(\)]{10,20}$/'],
             'cliente_nuevo.telefono2' => ['nullable', 'regex:/^[\d\s\-\+\(\)]{10,20}$/'],
             'cliente_nuevo.email' => ['nullable', 'email', 'max:255'],
+            // quién lo recomendó: otro cliente del taller o solo un nombre
+            'cliente_nuevo.referido_por_id' => ['nullable', 'integer', Rule::exists('clientes', 'id')->where('taller_id', $tallerId)],
+            'cliente_nuevo.referido_por_nombre' => ['nullable', 'string', 'max:120'],
             'equipo_id' => ['required_without:equipo_nuevo', 'nullable', Rule::exists('equipos', 'id')->where('taller_id', $tallerId)],
             'equipo_nuevo' => ['required_without:equipo_id', 'nullable', 'array'],
             'equipo_nuevo.tipo' => ['required_with:equipo_nuevo', 'string', 'max:50'],
@@ -259,10 +262,20 @@ class OrdenReparacionController extends Controller
     {
         $nuevo['telefono'] = preg_replace('/\D/', '', $nuevo['telefono']);
         $nuevo['telefono2'] = preg_replace('/\D/', '', (string) ($nuevo['telefono2'] ?? ''));
+        // quién lo recomendó: si es un cliente del taller, no se guarda además el nombre suelto
+        $nuevo['referido_por_nombre'] = trim((string) ($nuevo['referido_por_nombre'] ?? '')) ?: null;
+        if (! empty($nuevo['referido_por_id'])) {
+            $nuevo['referido_por_nombre'] = null;
+        }
         $cliente = Cliente::where('telefono', $nuevo['telefono'])->first();
         if ($cliente) {
-            $cliente->update(['nombre' => trim($nuevo['nombre']), 'apellido' => $nuevo['apellido'] ?? $cliente->apellido,
-                'telefono2' => $nuevo['telefono2'] !== '' ? $nuevo['telefono2'] : $cliente->telefono2]);
+            $cambios = ['nombre' => trim($nuevo['nombre']), 'apellido' => $nuevo['apellido'] ?? $cliente->apellido,
+                'telefono2' => $nuevo['telefono2'] !== '' ? $nuevo['telefono2'] : $cliente->telefono2];
+            // ya era cliente: se anota quién lo recomendó solo si no lo tenía (y nunca él mismo)
+            if (! $cliente->referido_por_id && ! $cliente->referido_por_nombre && (int) ($nuevo['referido_por_id'] ?? 0) !== $cliente->id) {
+                $cambios += array_filter(['referido_por_id' => $nuevo['referido_por_id'] ?? null, 'referido_por_nombre' => $nuevo['referido_por_nombre']]);
+            }
+            $cliente->update($cambios);
 
             return $cliente;
         }

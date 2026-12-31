@@ -114,6 +114,7 @@ export const routes: Routes = [
 
       // clientes finales
       { path: 'clientes', ...conPermiso('clientes.ver'), loadComponent: () => import('./features/clientes/clientes').then((m) => m.Clientes) },
+      { path: 'clientes/referidos', ...conPermiso('clientes.ver'), loadComponent: () => import('./features/clientes/referidos').then((m) => m.Referidos) },
       { path: 'equipos', ...conPermiso('equipos.ver'), loadComponent: () => import('./features/equipos/equipos').then((m) => m.Equipos) },
       { path: 'reparaciones', ...conPermiso('ordenes.ver'), loadComponent: () => import('./features/ordenes/ordenes').then((m) => m.Ordenes) },
       { path: 'reparaciones/crear', ...conPermiso('ordenes.crear'), loadComponent: () => import('./features/reparaciones/reparacion-form').then((m) => m.ReparacionForm) },
@@ -128,6 +129,7 @@ export const routes: Routes = [
       { path: 'ventas/:id', ...conPermiso('ventas.ver'), loadComponent: () => import('./features/ventas/venta-detalle').then((m) => m.VentaDetalle) },
       { path: 'inventario', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/inventario').then((m) => m.Inventario) },
       { path: 'autocontestador', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/autocontestador').then((m) => m.Autocontestador) },
+      { path: 'inventario/etiquetas', ...conPermiso('inventario.ver'), loadComponent: () => import('./features/inventario/etiquetas').then((m) => m.Etiquetas) },
       { path: 'inventario/importar', ...conPermiso('inventario.crear'), loadComponent: () => import('./features/inventario/importar-inventario').then((m) => m.ImportarInventario) },
       { path: 'inventario/nuevo', ...conPermiso('inventario.crear'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },
       { path: 'inventario/:id/editar', ...conPermiso('inventario.editar'), loadComponent: () => import('./features/inventario/producto-form').then((m) => m.ProductoForm) },

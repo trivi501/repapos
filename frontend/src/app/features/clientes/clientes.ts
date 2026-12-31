@@ -1,17 +1,19 @@
 import { TablaTarjetas } from '../../shared/tabla-tarjetas';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ClienteService } from '../../core/services/cliente.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Cliente } from '../../core/models/taller.model';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { QuienRecomendo, Recomendacion, SIN_RECOMENDACION } from '../../shared/quien-recomendo';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-clientes',
   standalone: true,
-  imports: [TablaTarjetas, ReactiveFormsModule],
+  imports: [TablaTarjetas, ReactiveFormsModule, QuienRecomendo, RouterLink],
   templateUrl: './clientes.html',
   styleUrl: './clientes.scss',
 })
@@ -29,6 +31,8 @@ export class Clientes implements OnInit {
   readonly pagina = signal(1);
   readonly totalPaginas = signal(1);
   readonly termino = signal('');
+  /** Quién recomendó al cliente que se da de alta o se edita. */
+  readonly recomendo = signal<Recomendacion>({ ...SIN_RECOMENDACION });
 
   readonly formulario = this.fb.group({
     nombre: ['', Validators.required],
@@ -76,6 +80,7 @@ export class Clientes implements OnInit {
   abrirCrear(): void {
     this.clienteEditando.set(null);
     this.formulario.reset();
+    this.recomendo.set({ ...SIN_RECOMENDACION });
     this.error.set(null);
     this.modalAbierto.set(true);
   }
@@ -91,6 +96,11 @@ export class Clientes implements OnInit {
       direccion: cliente.direccion ?? '',
       notas: cliente.notas ?? '',
     });
+    this.recomendo.set({
+      referido_por_id: cliente.referido_por_id ?? null,
+      referido_por_nombre: cliente.referido_por_nombre ?? null,
+      nombre: cliente.referido_por ? [cliente.referido_por.nombre, cliente.referido_por.apellido].filter(Boolean).join(' ') : undefined,
+    });
     this.error.set(null);
     this.modalAbierto.set(true);
   }
@@ -105,7 +115,8 @@ export class Clientes implements OnInit {
       return;
     }
 
-    const datos = this.formulario.getRawValue() as Partial<Cliente>;
+    const r = this.recomendo();
+    const datos = { ...this.formulario.getRawValue(), referido_por_id: r.referido_por_id, referido_por_nombre: r.referido_por_nombre } as Partial<Cliente>;
     const editando = this.clienteEditando();
     const peticion = editando
       ? this.clienteService.actualizar(editando.id, datos)
@@ -116,7 +127,7 @@ export class Clientes implements OnInit {
         this.modalAbierto.set(false);
         this.cargar();
       },
-      error: () => this.error.set('No se pudo guardar el cliente.'),
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'No se pudo guardar el cliente.'),
     });
   }
 

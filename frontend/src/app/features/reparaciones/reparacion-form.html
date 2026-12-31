@@ -86,6 +86,7 @@
                 <label for="cn_email">Correo @if (pers.pide('orden', 'cliente_email')) {<span class="req">*</span>}</label>
                 <input id="cn_email" type="email" formControlName="email" />
               </div>
+              <app-quien-recomendo idCampo="cn_referido" [(valor)]="recomendo" />
             </div>
           }
         }

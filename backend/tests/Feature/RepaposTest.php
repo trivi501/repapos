@@ -1696,4 +1696,41 @@ class RepaposTest extends TestCase
         $this->post('/api/fotos', ['archivo' => \Illuminate\Http\UploadedFile::fake()->image('y.jpg'), 'categoria' => 'antes'], ['Accept' => 'application/json'])
             ->assertStatus(422);
     }
+
+    public function test_referidos_se_anota_quien_recomendo_al_cliente_y_se_ve_el_ranking(): void
+    {
+        $this->comoTaller($this->adminA);
+        $ana = $this->postJson('/api/clientes', ['nombre' => 'Ana', 'apellido' => 'López', 'telefono' => '5511111111'])->assertCreated()->json('id');
+
+        // lo recomendó un cliente del taller
+        $this->postJson('/api/clientes', ['nombre' => 'Beto', 'telefono' => '5522222222', 'referido_por_id' => $ana, 'referido_por_nombre' => 'se ignora'])
+            ->assertCreated()->assertJsonPath('referido_por.nombre', 'Ana')->assertJsonPath('referido_por_nombre', null);
+        // lo recomendó alguien que no es cliente
+        $this->postJson('/api/clientes', ['nombre' => 'Caro', 'telefono' => '5533333333', 'referido_por_nombre' => '  Don Pepe  '])
+            ->assertCreated()->assertJsonPath('referido_por_nombre', 'Don Pepe');
+        // desde una reparación con cliente nuevo
+        $this->postJson('/api/ordenes', [
+            'cliente_nuevo' => ['nombre' => 'Dani', 'telefono' => '5544444444', 'referido_por_id' => $ana],
+            'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13'],
+            'falla_reportada' => 'Pantalla', 'costo_estimado' => 500,
+        ])->assertCreated();
+        $this->assertSame($ana, Cliente::where('telefono', '5544444444')->value('referido_por_id'));
+
+        // nadie se recomienda a sí mismo, ni con un cliente de otro taller
+        $this->putJson("/api/clientes/{$ana}", ['nombre' => 'Ana', 'telefono' => '5511111111', 'referido_por_id' => $ana])->assertStatus(422);
+        $this->comoTaller($this->adminB);
+        $ajeno = $this->postJson('/api/clientes', ['nombre' => 'Ajeno', 'telefono' => '5599999999'])->assertCreated()->json('id');
+        $this->comoTaller($this->adminA);
+        $this->postJson('/api/clientes', ['nombre' => 'Eva', 'telefono' => '5555555555', 'referido_por_id' => $ajeno])->assertStatus(422);
+
+        $r = $this->getJson('/api/clientes-referidos')->assertOk();
+        $this->assertCount(3, $r->json('referidos'));
+        $this->assertSame(['Ana López', 2], [$r->json('ranking.0.nombre'), $r->json('ranking.0.total')]);
+        $this->assertSame(['Don Pepe', 1, null], [$r->json('ranking.1.nombre'), $r->json('ranking.1.total'), $r->json('ranking.1.cliente_id')]);
+
+        // en la lista de clientes se ve cuántos ha recomendado; el otro taller no ve nada
+        $this->assertSame(2, collect($this->getJson('/api/clientes?por_pagina=50')->json('data'))->firstWhere('id', $ana)['referidos_count']);
+        $this->comoTaller($this->adminB);
+        $this->assertCount(0, $this->getJson('/api/clientes-referidos')->json('referidos'));
+    }
 }

@@ -4,6 +4,7 @@
     @if ((auth.usuarioActual()?.modulos ?? []).includes('autocontestador')) {
       <a class="btn btn-secondary" routerLink="/autocontestador"><app-icono n="robot" /> ¿Hay pieza?</a>
     }
+    <a class="btn btn-secondary" routerLink="/inventario/etiquetas"><app-icono n="barcode" /> Etiquetas</a>
     @if (auth.tienePermiso('inventario.crear') && auth.tienePermiso('inventario.editar') && auth.tienePermiso('inventario.movimiento')) {
       <a class="btn btn-secondary" routerLink="/inventario/importar"><app-icono n="table-import" /> Importar Excel</a>
     }

@@ -16,6 +16,10 @@ export interface Cliente {
   direccion?: string | null;
   notas?: string | null;
   created_at?: string;
+  referido_por_id?: number | null;
+  referido_por_nombre?: string | null;
+  referido_por?: { id: number; nombre: string; apellido?: string | null } | null;
+  referidos_count?: number;
 }
 
 export interface Equipo {
