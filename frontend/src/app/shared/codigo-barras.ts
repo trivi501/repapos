@@ -1,6 +1,7 @@
 /**
  * Código de barras Code 128 (el que leen todos los lectores de mostrador), sin librerías.
- * Solo números y en cantidad par → juego C (más angosto); lo demás → juego B (letras, números y signos).
+ * Solo números → juego C, de dos en dos (más angosto); si son nones, el último va en juego B.
+ * Lo demás → juego B (letras, números y signos).
  */
 
 // anchos barra/espacio de cada símbolo (0–105) y el de alto (106)
@@ -19,6 +20,7 @@ const PATRONES = [
 ];
 const INICIO_B = 104;
 const INICIO_C = 105;
+const PASA_A_B = 100;
 const ALTO = 106;
 
 /** Se puede codificar: letras, números y signos comunes (sin acentos ni ñ). */
@@ -28,10 +30,11 @@ export function codigoValido(texto: string): boolean {
 
 /** Valores de los símbolos, con el de inicio y la suma de verificación (sin el de alto). */
 function simbolos(texto: string): number[] {
-  const soloPares = /^\d+$/.test(texto) && texto.length % 2 === 0 && texto.length >= 4;
-  const valores = soloPares
-    ? [INICIO_C, ...(texto.match(/\d\d/g) ?? []).map(Number)]
-    : [INICIO_B, ...[...texto].map((c) => c.charCodeAt(0) - 32)];
+  const enB = (t: string) => [...t].map((c) => c.charCodeAt(0) - 32);
+  const soloNumeros = /^\d{4,}$/.test(texto);
+  const valores = soloNumeros
+    ? [INICIO_C, ...(texto.match(/\d\d/g) ?? []).map(Number), ...(texto.length % 2 ? [PASA_A_B, ...enB(texto.slice(-1))] : [])]
+    : [INICIO_B, ...enB(texto)];
   const suma = valores.reduce((s, v, i) => s + v * (i === 0 ? 1 : i), 0);
   return [...valores, suma % 103];
 }

@@ -16,13 +16,15 @@ interface Renglon {
   id: number;
   producto: Producto | null;
   codigo: string;
+  /** Clave interna del taller, si es distinta del código de barras. */
+  sku: string;
   nombre: string;
   variante: string;
   precio: number | null;
   piezas: number;
 }
 
-type Dato = 'codigo' | 'nombre' | 'variante' | 'precio';
+type Dato = 'codigo' | 'nombre' | 'variante' | 'precio' | 'sku';
 
 interface Tamano {
   clave: string;
@@ -42,10 +44,12 @@ const TAMANOS: Tamano[] = [
 ];
 
 const PREFERENCIAS = 'taller_etiquetas';
-/** Nombre corto y variante que se escribieron para cada producto, para no repetirlos la próxima vez. */
+/** Nombre corto, variante y SKU que se escribieron para cada producto, para no repetirlos la próxima vez. */
 const TEXTOS = 'taller_etiquetas_textos';
 /** Barra más delgada que una impresora de etiquetas normal deja legible, en mm. */
 const BARRA_MINIMA = 0.19;
+/** Parte del ancho que toman las barras cuando el precio va a su lado (la misma que en los estilos). */
+const PARTE_BARRAS = 0.6;
 
 /** Etiquetas con QR o código de barras, nombre corto, variante y precio para pegar en las piezas. */
 @Component({
@@ -99,10 +103,11 @@ const BARRA_MINIMA = 0.19;
                   </div>
                   <div class="renglon-textos">
                     @if (!r.producto) {
-                      <label class="form-field">Código o SKU <input maxlength="60" autocomplete="off" [ngModel]="r.codigo" (ngModelChange)="cambiar(r, { codigo: $event.trim() })" /></label>
+                      <label class="form-field">Código <input maxlength="60" autocomplete="off" [ngModel]="r.codigo" (ngModelChange)="cambiar(r, { codigo: $event.trim() })" /></label>
                     }
                     <label class="form-field">Nombre corto <input maxlength="80" autocomplete="off" [ngModel]="r.nombre" (ngModelChange)="cambiar(r, { nombre: $event })" /></label>
                     <label class="form-field">Variante <input maxlength="40" autocomplete="off" placeholder="Negro, 20W…" [ngModel]="r.variante" (ngModelChange)="cambiar(r, { variante: $event })" /></label>
+                    <label class="form-field">SKU (opcional) <input maxlength="40" autocomplete="off" placeholder="CRG-USBC-20W" [ngModel]="r.sku" (ngModelChange)="cambiar(r, { sku: $event })" /></label>
                     @if (!r.producto) {
                       <label class="form-field">Precio <input type="number" min="0" step="0.01" [ngModel]="r.precio" (ngModelChange)="cambiar(r, { precio: $event })" /></label>
                     }
@@ -154,7 +159,12 @@ const BARRA_MINIMA = 0.19;
     <div class="hoja-etiquetas" [class.en-hoja]="!!tamano().hoja" [style.--etq-ancho.mm]="tamano().ancho" [style.--etq-alto.mm]="tamano().alto"
          [style.--etq-columnas]="tamano().hoja?.columnas ?? 1">
       @for (e of etiquetas(); track $index) {
-        <div class="etiqueta" [class.chica]="tamano().alto <= 20" [class.con-qr]="!!e.qr">
+        <div class="etiqueta" [class.chica]="tamano().alto <= 20" [class.con-qr]="!!e.qr" [class.al-lado]="e.alLado">
+          <div class="etq-textos">
+            @if (conTaller() && taller()) { <div class="etq-taller">{{ taller() }}</div> }
+            @if (ver().nombre && e.r.nombre) { <div class="etq-nombre">{{ e.r.nombre }}</div> }
+            @if (ver().variante && e.r.variante) { <div class="etq-variante">{{ e.r.variante }}</div> }
+          </div>
           @if (e.barras || e.qr) {
             <div class="etq-simbolo">
               @if (e.barras; as b) {
@@ -165,16 +175,12 @@ const BARRA_MINIMA = 0.19;
               @if (ver().codigo) { <div class="etq-codigo">{{ e.r.codigo }}</div> }
             </div>
           }
-          <div class="etq-textos">
-            @if (conTaller() && taller()) { <div class="etq-taller">{{ taller() }}</div> }
-            @if (ver().nombre && e.r.nombre) { <div class="etq-nombre">{{ e.r.nombre }}</div> }
-            @if (ver().variante && e.r.variante) { <div class="etq-variante">{{ e.r.variante }}</div> }
+          <div class="etq-cobro">
             @if (ver().precio && e.r.precio !== null) {
-              <div class="etq-precio">
-                {{ e.r.precio | dinero }}
-                @if (conLocatario() && e.r.producto?.precio_locatario; as loc) { <small>Loc. {{ loc | dinero }}</small> }
-              </div>
+              <div class="etq-precio" [style.font-size.pt]="e.letra">{{ e.r.precio | dinero }}</div>
+              @if (conLocatario() && e.r.producto?.precio_locatario; as loc) { <div class="etq-sku">Loc. {{ loc | dinero }}</div> }
             }
+            @if (ver().sku && e.r.sku) { <div class="etq-sku">SKU: {{ e.r.sku }}</div> }
           </div>
         </div>
       }
@@ -205,32 +211,39 @@ const BARRA_MINIMA = 0.19;
     .hoja-etiquetas { display: flex; flex-wrap: wrap; gap: 4mm; }
     .hoja-etiquetas.en-hoja { display: grid; grid-template-columns: repeat(var(--etq-columnas), var(--etq-ancho)); gap: 0 3mm; }
     .etiqueta {
-      box-sizing: border-box; width: var(--etq-ancho); height: var(--etq-alto); padding: 1.2mm 1.8mm; overflow: hidden;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.4mm;
-      background: #fff; color: #000; outline: 1px dashed #b8b8b8; font-family: Arial, Helvetica, sans-serif; text-align: center;
+      box-sizing: border-box; width: var(--etq-ancho); height: var(--etq-alto); padding: 1.3mm 1.8mm; overflow: hidden;
+      display: grid; grid-template: "textos" auto "simbolo" minmax(0, 1fr) "cobro" auto / minmax(0, 1fr); gap: 0.5mm 1mm;
+      background: #fff; color: #000; outline: 1px dashed #b8b8b8; font-family: Arial, Helvetica, sans-serif; text-align: left;
     }
-    .etq-simbolo { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4mm; }
-    .etq-textos { width: 100%; flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.3mm; }
-    /* con QR: el código a la izquierda (su SKU abajito) y los textos a la derecha */
-    .etiqueta.con-qr { flex-direction: row; justify-content: flex-start; gap: 1.2mm; padding: 1mm 1.5mm; }
-    .con-qr .etq-simbolo { width: 46%; height: 100%; flex: none; }
-    .con-qr .etq-textos { flex: 1; align-items: flex-start; text-align: left; }
-    .etq-qr { display: block; width: 100%; flex: 0 1 auto; min-height: 0; fill: #000; }
-    .etq-taller { font-size: 5.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1; }
+    /* barras a la izquierda, precio y SKU a la derecha */
+    .etiqueta.al-lado { grid-template: "textos textos" auto "simbolo cobro" minmax(0, 1fr) / 60% minmax(0, 1fr); }
+    /* con QR: el código a la izquierda a todo lo alto, para que salga lo más grande posible */
+    .etiqueta.con-qr { grid-template: "simbolo textos" auto "simbolo cobro" auto / 46% minmax(0, 1fr); align-content: center; padding: 1mm 1.5mm; }
+    .etq-textos { grid-area: textos; min-width: 0; }
+    .etq-simbolo { grid-area: simbolo; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4mm; }
+    .con-qr .etq-simbolo { height: calc(var(--etq-alto) - 2mm); }
+    .etq-cobro { grid-area: cobro; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 1.5mm; }
+    .al-lado .etq-cobro, .con-qr .etq-cobro { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 0.3mm; }
+    .etq-taller { font-size: 5.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.1; }
     .etq-nombre {
-      width: 100%; font-size: 7pt; font-weight: 700; line-height: 1.1;
+      font-size: 8pt; font-weight: 700; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .etq-barras { display: block; width: 100%; flex: 1 1 auto; min-height: 5mm; max-height: 11mm; fill: #000; }
-    .etq-codigo { flex: none; max-width: 100%; font-size: 6pt; line-height: 1; letter-spacing: 0.04em; overflow-wrap: anywhere; }
-    .etq-variante { max-width: 100%; font-size: 6.5pt; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .etq-precio { font-size: 11pt; font-weight: 800; line-height: 1.05; }
-    .etq-precio small { display: block; font-size: 6pt; font-weight: 600; }
-    .etiqueta.chica .etq-nombre { font-size: 5.5pt; -webkit-line-clamp: 1; }
-    .etiqueta.chica .etq-precio { font-size: 8.5pt; }
-    .etiqueta.chica .etq-variante, .etiqueta.chica .etq-codigo { font-size: 5pt; }
-    .etiqueta.chica.con-qr .etq-nombre { -webkit-line-clamp: 2; }
-    .con-qr:not(.chica) .etq-nombre { -webkit-line-clamp: 3; }
+    .etq-variante { font-size: 7pt; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .etq-barras { display: block; width: 100%; flex: 1 1 auto; min-height: 4mm; max-height: 14mm; fill: #000; }
+    .etq-qr { display: block; width: 100%; flex: 0 1 auto; min-height: 0; fill: #000; }
+    .etq-codigo { flex: none; max-width: 100%; font-size: 6.5pt; line-height: 1; letter-spacing: 0.04em; overflow-wrap: anywhere; text-align: center; }
+    .etq-precio { font-weight: 800; line-height: 1.05; white-space: nowrap; }
+    .etq-sku { max-width: 100%; font-size: 5.5pt; line-height: 1.1; overflow-wrap: anywhere; }
+    .con-qr .etq-codigo { font-size: 5.5pt; letter-spacing: 0; }
+    .chica.con-qr .etq-codigo { font-size: 4.5pt; }
+    .con-qr .etq-nombre { font-size: 7pt; -webkit-line-clamp: 3; }
+    .con-qr .etq-variante { white-space: normal; font-size: 6.5pt; }
+    .etiqueta.chica { padding: 1mm 1.3mm; gap: 0.3mm 0.8mm; }
+    .chica .etq-nombre { font-size: 6pt; -webkit-line-clamp: 1; }
+    .chica.con-qr .etq-nombre { font-size: 5.5pt; -webkit-line-clamp: 2; }
+    .chica .etq-variante, .chica .etq-codigo, .chica.con-qr .etq-variante { font-size: 5pt; }
+    .chica .etq-sku { font-size: 4.5pt; }
 
     @media print {
       .etiqueta { outline: none; break-inside: avoid; }
@@ -249,13 +262,14 @@ export class Etiquetas implements OnInit, OnDestroy {
 
   readonly tamanos = TAMANOS;
   readonly datos: { clave: Dato; texto: string }[] = [
-    { clave: 'codigo', texto: 'Código o SKU escrito abajo' },
+    { clave: 'codigo', texto: 'Número escrito abajo del código' },
     { clave: 'nombre', texto: 'Nombre corto' },
     { clave: 'variante', texto: 'Variante (color, capacidad…)' },
     { clave: 'precio', texto: 'Precio de venta' },
+    { clave: 'sku', texto: 'SKU' },
   ];
   readonly tipo = signal<'barras' | 'qr'>('barras');
-  readonly ver = signal<Record<Dato, boolean>>({ codigo: true, nombre: true, variante: true, precio: true });
+  readonly ver = signal<Record<Dato, boolean>>({ codigo: true, nombre: true, variante: true, precio: true, sku: true });
   readonly productos = signal<Producto[]>([]);
   readonly texto = signal('');
   readonly renglones = signal<Renglon[]>([]);
@@ -287,12 +301,15 @@ export class Etiquetas implements OnInit, OnDestroy {
     this.renglones().flatMap((r) => {
       const qr = this.tipo() === 'qr' && r.codigo ? trazoQr(r.codigo) : null;
       const barras = this.tipo() === 'barras' && codigoValido(r.codigo) ? barrasCode128(r.codigo) : null;
-      return Array.from({ length: r.piezas }, () => ({ r, barras, qr }));
+      // un código largo no cabe junto al precio: toma todo el ancho y el precio baja
+      const alLado = !!barras && this.grueso(barras.ancho, PARTE_BARRAS) >= BARRA_MINIMA;
+      const letra = this.letraPrecio(r.precio, qr ? 0.5 : alLado ? 1 - PARTE_BARRAS : 1);
+      return Array.from({ length: r.piezas }, () => ({ r, barras, qr, alLado, letra }));
     }),
   );
 
   private aMano = 0;
-  private textos: Record<string, { nombre?: string; variante?: string }> = {};
+  private textos: Record<string, { nombre?: string; variante?: string; sku?: string }> = {};
   private estiloPagina?: HTMLStyleElement;
 
   ngOnInit(): void {
@@ -324,15 +341,28 @@ export class Etiquetas implements OnInit, OnDestroy {
 
   /** Por qué el código no saldría, o saldría difícil de leer. */
   problema(r: Renglon): string {
-    if (!r.codigo) return r.producto ? 'Sin código: sale sin QR ni barras (ponle uno en Editar).' : 'Escribe el código o SKU.';
+    if (!r.codigo) return r.producto ? 'Sin código: sale sin QR ni barras (ponle uno en Editar).' : 'Escribe el código.';
     if (this.tipo() === 'qr') return '';
     if (!codigoValido(r.codigo)) return 'El código lleva acentos o ñ: en barras no sale, usa QR.';
-    return (this.tamano().ancho - 3.6) / barrasCode128(r.codigo).ancho < BARRA_MINIMA ? 'Código largo para esta etiqueta: las barras salen muy delgadas. Usa QR o una más ancha.' : '';
+    return this.grueso(barrasCode128(r.codigo).ancho) < BARRA_MINIMA ? 'Código largo para esta etiqueta: las barras salen muy delgadas. Usa QR o una más ancha.' : '';
+  }
+
+  /** Cuánto mide la barra más delgada, en mm, si las barras toman esa parte del ancho útil. */
+  private grueso(modulos: number, parte = 1): number {
+    return ((this.tamano().ancho - 3.6) * parte) / modulos;
+  }
+
+  /** Tamaño del precio en puntos: el normal, o menos si es largo ($12,500.00) para que no se corte. */
+  private letraPrecio(precio: number | null, parte: number): number {
+    const letras = `$${Number(precio ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.length;
+    const cabe = (this.tamano().ancho - 3.6) * parte - 1;
+    // cada letra en negritas mide unos 0.22 mm por punto
+    return Math.min(this.tamano().alto <= 20 ? 8.5 : 12, Math.floor((cabe / (letras * 0.22)) * 10) / 10);
   }
 
   private renglon(p: Producto): Renglon {
     const t = this.textos[p.id] ?? {};
-    return { id: p.id, producto: p, codigo: (p.codigo ?? '').trim(), nombre: t.nombre || p.nombre, variante: t.variante ?? p.calidad ?? '', precio: Number(p.precio), piezas: 1 };
+    return { id: p.id, producto: p, codigo: (p.codigo ?? '').trim(), sku: t.sku ?? '', nombre: t.nombre || p.nombre, variante: t.variante ?? p.calidad ?? '', precio: Number(p.precio), piezas: 1 };
   }
 
   agregar(p: Producto): void {
@@ -340,13 +370,13 @@ export class Etiquetas implements OnInit, OnDestroy {
   }
 
   agregarAMano(): void {
-    this.renglones.update((rs) => [...rs, { id: --this.aMano, producto: null, codigo: '', nombre: '', variante: '', precio: null, piezas: 1 }]);
+    this.renglones.update((rs) => [...rs, { id: --this.aMano, producto: null, codigo: '', sku: '', nombre: '', variante: '', precio: null, piezas: 1 }]);
   }
 
   cambiar(r: Renglon, c: Partial<Renglon>): void {
     this.renglones.update((rs) => rs.map((x) => (x.id === r.id ? { ...x, ...c } : x)));
     if (!r.producto) return;
-    this.textos[r.id] = { nombre: c.nombre ?? r.nombre, variante: c.variante ?? r.variante };
+    this.textos[r.id] = { nombre: c.nombre ?? r.nombre, variante: c.variante ?? r.variante, sku: c.sku ?? r.sku };
     try {
       localStorage.setItem(TEXTOS, JSON.stringify(this.textos));
     } catch {
