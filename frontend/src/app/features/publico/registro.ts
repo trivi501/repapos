@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, textoError } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService } from '../../core/services/avisos.service';
@@ -9,6 +9,8 @@ import { ErrorCampo, ErroresCampo, irAlCampo } from '../../shared/errores-campo'
 import { FuerzaClave } from '../../shared/fuerza-clave';
 import { AppLogo } from '../../shared/ui';
 import { Producto } from './inicio';
+
+const REF_GUARDADO = 'repapos_ref';
 
 @Component({
   selector: 'app-registro',
@@ -21,6 +23,7 @@ import { Producto } from './inicio';
           <app-logo tamano="md" />
           <h1>Crea la cuenta de tu taller</h1>
           <p>{{ diasPrueba() }} días gratis, sin tarjeta.</p>
+          @if (ref()) { <p class="tenue"><small>Te invitó un taller (código {{ ref() }}).</small></p> }
         </div>
         @if (error()) {
           <div class="alert alert-error" id="aviso-registro" role="alert" tabindex="-1">{{ error() }}</div>
@@ -43,6 +46,9 @@ export class Registro implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  /** Código del taller que lo recomendó (enlace /registro?ref=CODIGO); se guarda por si sale y vuelve. */
+  readonly ref = signal('');
 
   readonly diasPrueba = signal(15);
   readonly error = signal<string | null>(null);
@@ -55,6 +61,13 @@ export class Registro implements OnInit {
 
   ngOnInit(): void {
     this.api.get<Producto>('producto').subscribe((p) => this.diasPrueba.set(p.dias_prueba));
+    const ref = (this.route.snapshot.queryParamMap.get('ref') ?? '').trim().toUpperCase();
+    try {
+      if (ref) localStorage.setItem(REF_GUARDADO, ref);
+      this.ref.set(ref || localStorage.getItem(REF_GUARDADO) || '');
+    } catch {
+      this.ref.set(ref);
+    }
   }
 
   corregido(id: string | undefined): void {
@@ -90,8 +103,15 @@ export class Registro implements OnInit {
     if (errores.length) return;
 
     this.enviando.set(true);
-    this.auth.registrar({ ...this.m, email: this.m.email.trim(), whatsapp: this.m.whatsapp.trim() || null }).subscribe({
-      next: (r) => this.router.navigateByUrl('/bienvenida').then(() => this.avisos.ok(r.message)),
+    this.auth.registrar({ ...this.m, email: this.m.email.trim(), whatsapp: this.m.whatsapp.trim() || null, ref: this.ref() || null }).subscribe({
+      next: (r) => {
+        try {
+          localStorage.removeItem(REF_GUARDADO);
+        } catch {
+          // sin almacenamiento: nada que limpiar
+        }
+        void this.router.navigateByUrl('/bienvenida').then(() => this.avisos.ok(r.message));
+      },
       error: (e: HttpErrorResponse) => {
         this.enviando.set(false);
         const delServidor = e.error?.errors as Record<string, string[]> | undefined;

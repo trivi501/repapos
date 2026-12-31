@@ -49,7 +49,24 @@ class SuscripcionController extends Controller
                 ? SuscripcionPago::where('taller_id', $taller->id)->latest('id')->limit(12)
                     ->get(['id', 'plan', 'importe', 'moneda', 'automatico', 'hasta', 'recibo_url', 'created_at'])
                 : [],
+            'referidos' => $r->user()->hasRole(User::ROL_ADMIN) ? $this->referidos($taller) : null,
         ]);
+    }
+
+    /** Su enlace para recomendar RepaPOS y lo que lleva ganado por los talleres que recomendó (por moneda). */
+    private function referidos(Taller $taller): array
+    {
+        $comisiones = SuscripcionPago::where('comision_taller_id', $taller->id)
+            ->selectRaw('moneda, SUM(comision_importe) AS ganado, SUM(CASE WHEN comision_pagada_at IS NULL THEN comision_importe ELSE 0 END) AS pendiente')
+            ->groupBy('moneda')->get();
+
+        return [
+            'enlace' => $taller->enlaceReferido(),
+            'codigo' => $taller->codigo_referido,
+            'porcentaje' => $taller->porcentajeComision(),
+            'talleres' => $taller->referidos()->count(),
+            'totales' => $comisiones->map(fn ($c) => ['moneda' => $c->moneda, 'ganado' => (float) $c->ganado, 'pendiente' => (float) $c->pendiente])->values(),
+        ];
     }
 
     /** null = no hay pago en línea para este usuario (sin configurar, no es administrador, o su cuenta no paga). */

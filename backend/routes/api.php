@@ -97,6 +97,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('talleres', [TallerController::class, 'index']);
         Route::post('talleres', [TallerController::class, 'store'])->middleware('throttle:20,1');
         Route::patch('talleres/{taller}', [TallerController::class, 'update']);
+        Route::get('referidos', [\App\Http\Controllers\Admin\ReferidoController::class, 'index']);
+        Route::patch('referidos/porcentaje', [\App\Http\Controllers\Admin\ReferidoController::class, 'porcentaje']);
+        Route::post('referidos/{taller}/pagar', [\App\Http\Controllers\Admin\ReferidoController::class, 'pagar']);
         Route::post('talleres/{taller}/usuarios/{user}/restablecer', [TallerController::class, 'restablecer'])->middleware('throttle:20,1');
     });
 
@@ -110,7 +113,6 @@ Route::middleware('auth:sanctum')->group(function () {
         // buscador general de la barra de arriba (cada grupo revisa su propio permiso)
         Route::get('buscar', \App\Http\Controllers\BuscarController::class)->middleware('throttle:120,1');
 
-        Route::get('clientes-referidos', [ClienteController::class, 'referidos'])->middleware('permission:clientes.ver');
         Route::get('clientes',[ClienteController::class, 'index'])->middleware('permission:clientes.ver');
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->middleware('permission:clientes.ver');
         Route::post('clientes', [ClienteController::class, 'store'])->middleware('permission:clientes.crear');

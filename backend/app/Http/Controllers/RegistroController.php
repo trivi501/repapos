@@ -43,6 +43,8 @@ class RegistroController extends Controller
             'taller' => ['required', 'string', 'max:120'],
             'whatsapp' => ['nullable', 'string', 'regex:/^\d{10,15}$/'],
             'name' => ['required', 'string', 'max:120'],
+            // código del taller que lo recomendó (enlace /registro?ref=CODIGO); uno que no existe se ignora
+            'ref' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -55,6 +57,7 @@ class RegistroController extends Controller
                 'whatsapp' => $d['whatsapp'] ?? null,
                 'estado' => Taller::PRUEBA,
                 'prueba_hasta' => today()->addDays(config('venta.dias_prueba')),
+                'referido_por_id' => $d['referido_por_id'] ?? (empty($d['ref']) ? null : Taller::where('codigo_referido', strtoupper(trim($d['ref'])))->value('id')),
             ]);
             $user = User::create([
                 'taller_id' => $taller->id, 'name' => trim($d['name']), 'usuario' => $d['usuario'] ?? null, 'email' => $d['email'] ?? null, 'password' => $d['password'],

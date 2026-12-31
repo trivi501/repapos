@@ -1697,40 +1697,65 @@ class RepaposTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_referidos_se_anota_quien_recomendo_al_cliente_y_se_ve_el_ranking(): void
+    public function test_referidos_el_taller_que_recomienda_gana_su_porcentaje_de_cada_pago(): void
     {
-        $this->comoTaller($this->adminA);
-        $ana = $this->postJson('/api/clientes', ['nombre' => 'Ana', 'apellido' => 'López', 'telefono' => '5511111111'])->assertCreated()->json('id');
-
-        // lo recomendó un cliente del taller
-        $this->postJson('/api/clientes', ['nombre' => 'Beto', 'telefono' => '5522222222', 'referido_por_id' => $ana, 'referido_por_nombre' => 'se ignora'])
-            ->assertCreated()->assertJsonPath('referido_por.nombre', 'Ana')->assertJsonPath('referido_por_nombre', null);
-        // lo recomendó alguien que no es cliente
-        $this->postJson('/api/clientes', ['nombre' => 'Caro', 'telefono' => '5533333333', 'referido_por_nombre' => '  Don Pepe  '])
-            ->assertCreated()->assertJsonPath('referido_por_nombre', 'Don Pepe');
-        // desde una reparación con cliente nuevo
-        $this->postJson('/api/ordenes', [
-            'cliente_nuevo' => ['nombre' => 'Dani', 'telefono' => '5544444444', 'referido_por_id' => $ana],
-            'equipo_nuevo' => ['tipo' => 'celular', 'marca' => 'Apple', 'modelo' => 'iPhone 13'],
-            'falla_reportada' => 'Pantalla', 'costo_estimado' => 500,
+        // A recomienda: el nuevo taller se registra con su enlace
+        $codigo = $this->tallerA->fresh()->codigo_referido;
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{6}$/', $codigo);
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/registro', [
+            'taller' => 'Recomendado', 'name' => 'Lalo', 'email' => 'lalo@test.mx', 'password' => 'password123', 'password_confirmation' => 'password123',
+            'ref' => strtolower($codigo),
         ])->assertCreated();
-        $this->assertSame($ana, Cliente::where('telefono', '5544444444')->value('referido_por_id'));
+        $nuevo = Taller::where('nombre', 'Recomendado')->first();
+        $this->assertSame($this->tallerA->id, $nuevo->referido_por_id);
+        // un código que no existe no estorba el registro
+        $this->postJson('/api/registro', [
+            'taller' => 'Sin padrino', 'name' => 'Memo', 'email' => 'memo@test.mx', 'password' => 'password123', 'password_confirmation' => 'password123', 'ref' => 'NOEXISTE',
+        ])->assertCreated();
+        $this->assertNull(Taller::where('nombre', 'Sin padrino')->value('referido_por_id'));
 
-        // nadie se recomienda a sí mismo, ni con un cliente de otro taller
-        $this->putJson("/api/clientes/{$ana}", ['nombre' => 'Ana', 'telefono' => '5511111111', 'referido_por_id' => $ana])->assertStatus(422);
-        $this->comoTaller($this->adminB);
-        $ajeno = $this->postJson('/api/clientes', ['nombre' => 'Ajeno', 'telefono' => '5599999999'])->assertCreated()->json('id');
+        // un pago en línea del recomendado: 20 % general
+        $t = $nuevo->fresh();
+        \App\Models\SuscripcionPago::abonar($t, 'mp-1', 'mensual', 99, 'MXN', false);
+        $this->assertSame(19.8, \App\Models\SuscripcionPago::where('referencia', 'mp-1')->value('comision_importe') + 0.0);
+
+        // el dueño del sistema activa a mano con importe; luego cambia el porcentaje general
+        $dueno = $this->usuario($this->tallerB, 'Superadmin');
+        $this->comoTaller($dueno);
+        $this->patchJson("/api/admin/talleres/{$nuevo->id}", ['accion' => 'activar', 'meses' => 3, 'importe' => 300])
+            ->assertOk()->assertJsonFragment(['message' => "Recomendado: plan activo hasta ".$nuevo->fresh()->pagado_hasta->format('d/m/Y').'. Comisión para Taller A: $60.00.']);
+        $this->patchJson('/api/admin/referidos/porcentaje', ['porcentaje' => 30])->assertOk();
+        $this->patchJson("/api/admin/talleres/{$nuevo->id}", ['accion' => 'activar', 'meses' => 1, 'importe' => 100])->assertOk();
+        // y a A le pone 50 % especial
+        $this->patchJson("/api/admin/talleres/{$this->tallerA->id}", ['accion' => 'referido', 'comision_porcentaje' => 50])->assertOk();
+        $this->patchJson("/api/admin/talleres/{$nuevo->id}", ['accion' => 'activar', 'meses' => 1, 'importe' => 100])->assertOk();
+        // un pago sin importe no genera comisión
+        $this->patchJson("/api/admin/talleres/{$nuevo->id}", ['accion' => 'activar', 'meses' => 1])->assertOk();
+
+        $r = $this->getJson('/api/admin/referidos')->assertOk();
+        $this->assertEquals(30, $r->json('porcentaje'));
+        $a = collect($r->json('recomendadores'))->firstWhere('id', $this->tallerA->id);
+        $this->assertSame(['Recomendado'], array_column($a['referidos'], 'nombre'));
+        $this->assertEquals([['moneda' => 'MXN', 'ganado' => 159.8, 'pagado' => 0, 'pendiente' => 159.8]], $a['totales']);
+        $this->assertSame([50.0, 30.0, 20.0, 20.0], array_map('floatval', array_column($r->json('comisiones'), 'porcentaje')));
+
+        // no pueden recomendarse en círculo ni a sí mismos
+        $this->patchJson("/api/admin/talleres/{$this->tallerA->id}", ['accion' => 'referido', 'referido_por_id' => $nuevo->id])->assertStatus(422);
+        $this->patchJson("/api/admin/talleres/{$this->tallerA->id}", ['accion' => 'referido', 'referido_por_id' => $this->tallerA->id])->assertStatus(422);
+
+        // se le paga: ya no queda pendiente
+        $this->postJson("/api/admin/referidos/{$this->tallerA->id}/pagar")->assertOk();
+        $this->postJson("/api/admin/referidos/{$this->tallerA->id}/pagar")->assertStatus(422);
+        $a = collect($this->getJson('/api/admin/referidos')->json('recomendadores'))->firstWhere('id', $this->tallerA->id);
+        $this->assertEquals(0, $a['totales'][0]['pendiente']);
+
+        // el administrador de A ve su enlace y lo ganado en Suscripción; un administrador no entra al panel
         $this->comoTaller($this->adminA);
-        $this->postJson('/api/clientes', ['nombre' => 'Eva', 'telefono' => '5555555555', 'referido_por_id' => $ajeno])->assertStatus(422);
-
-        $r = $this->getJson('/api/clientes-referidos')->assertOk();
-        $this->assertCount(3, $r->json('referidos'));
-        $this->assertSame(['Ana López', 2], [$r->json('ranking.0.nombre'), $r->json('ranking.0.total')]);
-        $this->assertSame(['Don Pepe', 1, null], [$r->json('ranking.1.nombre'), $r->json('ranking.1.total'), $r->json('ranking.1.cliente_id')]);
-
-        // en la lista de clientes se ve cuántos ha recomendado; el otro taller no ve nada
-        $this->assertSame(2, collect($this->getJson('/api/clientes?por_pagina=50')->json('data'))->firstWhere('id', $ana)['referidos_count']);
-        $this->comoTaller($this->adminB);
-        $this->assertCount(0, $this->getJson('/api/clientes-referidos')->json('referidos'));
+        $s = $this->getJson('/api/suscripcion')->assertOk();
+        $this->assertStringEndsWith('/registro?ref='.$codigo, $s->json('referidos.enlace'));
+        $this->assertSame([1, 50.0], [$s->json('referidos.talleres'), (float) $s->json('referidos.porcentaje')]);
+        $this->assertEquals(159.8, $s->json('referidos.totales.0.ganado'));
+        $this->getJson('/api/admin/referidos')->assertForbidden();
     }
 }

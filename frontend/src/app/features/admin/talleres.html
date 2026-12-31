@@ -1,6 +1,7 @@
 <div class="encabezado">
   <h1>Talleres (panel del dueño)</h1>
   <input class="search-input" type="search" placeholder="Buscar taller…" aria-label="Buscar taller" [(ngModel)]="q" (keyup.enter)="cargar()" />
+  <a class="btn btn-secondary" routerLink="/admin/referidos">Referidos y comisiones</a>
   <button class="btn btn-primary" type="button" (click)="abrirNuevo()">Nuevo taller</button>
 </div>
 
@@ -24,6 +25,11 @@
               @if (t.whatsapp) {
                 <div><a [href]="'https://wa.me/' + t.whatsapp" target="_blank" rel="noopener"><small>WhatsApp {{ t.whatsapp }}</small></a></div>
               }
+              <div class="tenue"><small>
+                @if (t.referido_por) { Lo recomendó <b>{{ t.referido_por.nombre }}</b> · }
+                Código {{ t.codigo_referido }}@if (t.referidos_count) { · trajo {{ t.referidos_count }} }
+                @if (t.comision_porcentaje !== null) { · {{ t.comision_porcentaje }} % especial }
+              </small> <button class="enlace" type="button" style="margin-left: 0.4rem" (click)="abrirReferido(t)">Cambiar referido</button></div>
               <div class="grupo-en-linea separado-poco">
                 <input class="chico" placeholder="Notas…" [attr.aria-label]="'Notas de ' + t.nombre" [(ngModel)]="t.notas" />
                 <button class="enlace" (click)="actuar(t, 'notas', { notas: t.notas })">Guardar</button>
@@ -53,7 +59,8 @@
                     <option [ngValue]="6">6 meses</option>
                     <option [ngValue]="12">1 año</option>
                   </select>
-                  <button class="btn btn-primary btn-sm" (click)="actuar(t, 'activar', { meses: meses[t.id] ?? 1 })">Activar / renovar</button>
+                  <input class="chico importe-activar" type="number" min="0" step="any" placeholder="$ pagó" [attr.aria-label]="'Cuánto pagó ' + t.nombre" [(ngModel)]="importe[t.id]" />
+                  <button class="btn btn-primary btn-sm" (click)="activar(t)">Activar / renovar</button>
                 </span>
                 <button class="btn btn-secondary btn-sm" (click)="actuar(t, 'extender_prueba', { dias: 7 })">+7 días prueba</button>
                 @if (t.estado !== 'suspendido') {
@@ -71,7 +78,7 @@
       </tbody>
     </table>
   </div>
-  <p class="ayuda">"Activar / renovar" suma los meses a lo que ya tenga pagado (o desde hoy si estaba vencido o en prueba).</p>
+  <p class="ayuda">"Activar / renovar" suma los meses a lo que ya tenga pagado (o desde hoy si estaba vencido o en prueba). Si anotas cuánto pagó, queda en sus pagos y le genera la comisión a quien lo recomendó.</p>
 }
 
 @if (nuevo(); as n) {
@@ -88,6 +95,34 @@
         <div class="modal-actions">
           <button class="btn btn-secondary" type="button" (click)="nuevo.set(null)">Cancelar</button>
           <button class="btn btn-primary" type="submit" [disabled]="guardando()">{{ guardando() ? 'Creando…' : 'Dar de alta' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (editandoRef(); as e) {
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ref-titulo" (keydown.escape)="editandoRef.set(null)">
+      <div class="modal-header"><h2 id="ref-titulo">Referido · {{ e.t.nombre }}</h2></div>
+      <form (ngSubmit)="guardarReferido()">
+        <div class="form-field">
+          <label for="ref-padrino">¿Quién lo recomendó?</label>
+          <select id="ref-padrino" name="padrino" [(ngModel)]="e.referido_por_id">
+            <option [ngValue]="null">Nadie</option>
+            @for (o of d()?.talleres ?? []; track o.id) {
+              @if (o.id !== e.t.id) { <option [ngValue]="o.id">{{ o.nombre }} (#{{ o.id }})</option> }
+            }
+          </select>
+          <small class="ayuda">Solo cuenta para los pagos que lleguen de aquí en adelante.</small>
+        </div>
+        <div class="form-field">
+          <label for="ref-pct">Porcentaje especial cuando {{ e.t.nombre }} recomienda</label>
+          <input id="ref-pct" name="pct" type="number" min="0" max="100" step="any" placeholder="Vacío = el general" [(ngModel)]="e.comision_porcentaje" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" (click)="editandoRef.set(null)">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Guardar</button>
         </div>
       </form>
     </div>

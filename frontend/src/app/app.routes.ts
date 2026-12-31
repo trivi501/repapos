@@ -114,7 +114,6 @@ export const routes: Routes = [
 
       // clientes finales
       { path: 'clientes', ...conPermiso('clientes.ver'), loadComponent: () => import('./features/clientes/clientes').then((m) => m.Clientes) },
-      { path: 'clientes/referidos', ...conPermiso('clientes.ver'), loadComponent: () => import('./features/clientes/referidos').then((m) => m.Referidos) },
       { path: 'equipos', ...conPermiso('equipos.ver'), loadComponent: () => import('./features/equipos/equipos').then((m) => m.Equipos) },
       { path: 'reparaciones', ...conPermiso('ordenes.ver'), loadComponent: () => import('./features/ordenes/ordenes').then((m) => m.Ordenes) },
       { path: 'reparaciones/crear', ...conPermiso('ordenes.crear'), loadComponent: () => import('./features/reparaciones/reparacion-form').then((m) => m.ReparacionForm) },
@@ -181,6 +180,7 @@ export const routes: Routes = [
       // dueño del sistema
       { path: 'admin/errores', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/errores').then((m) => m.Errores) },
       { path: 'admin/talleres', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/talleres').then((m) => m.Talleres) },
+      { path: 'admin/referidos', ...conPermiso('talleres.administrar'), loadComponent: () => import('./features/admin/referidos').then((m) => m.AdminReferidos) },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -14,7 +14,8 @@ type Plan = 'mensual' | 'anual';
 
 interface Pago {
   id: number;
-  plan: Plan;
+  /** mensual, anual o "3 meses" (anotado a mano). */
+  plan: string;
   importe: number;
   moneda: string;
   automatico: boolean;
@@ -49,6 +50,14 @@ interface Datos {
     cancela: boolean;
   } | null;
   pagos: Pago[];
+  /** Programa de referidos (solo el administrador): su enlace y lo que lleva ganado. */
+  referidos: {
+    enlace: string;
+    codigo: string;
+    porcentaje: number;
+    talleres: number;
+    totales: { moneda: string; ganado: number; pendiente: number }[];
+  } | null;
 }
 
 @Component({
@@ -155,7 +164,7 @@ interface Datos {
 
       @if (x.pagos.length) {
         <div class="card contenido ancho-5xl pagos">
-          <h2>Tus pagos en línea</h2>
+          <h2>Tus pagos</h2>
           <ul>
             @for (p of x.pagos; track p.id) {
               <li>
@@ -166,6 +175,28 @@ interface Datos {
               </li>
             }
           </ul>
+        </div>
+      }
+
+      @if (x.referidos; as r) {
+        <div class="card contenido ancho-5xl referidos">
+          <h2><app-icono n="users" /> Recomienda RepaPOS y gana el {{ r.porcentaje }} %</h2>
+          <p>Comparte tu enlace con otros talleres. Si se registran con él, te toca el <b>{{ r.porcentaje }} %</b> de todo lo que paguen de su suscripción, mientras sigan pagando.</p>
+          <div class="enlace-ref">
+            <input readonly [value]="r.enlace" aria-label="Tu enlace para recomendar" (focus)="$any($event.target).select()" />
+            <button class="btn btn-secondary" type="button" (click)="copiar(r.enlace)"><app-icono n="copy" /> Copiar</button>
+            <a class="btn btn-primary" target="_blank" rel="noopener" [href]="compartirWhatsapp(r.enlace)"><app-icono n="brand-whatsapp" /> Mandar por WhatsApp</a>
+          </div>
+          <p class="ayuda">Tu código: <b>{{ r.codigo }}</b></p>
+          <div class="cifras-ref">
+            <div><span class="tenue">Talleres que trajiste</span><b>{{ r.talleres }}</b></div>
+            @for (t of r.totales; track t.moneda) {
+              <div><span class="tenue">Ganado ({{ t.moneda }})</span><b>{{ t.ganado | dinero }}</b></div>
+              <div><span class="tenue">Por pagarte ({{ t.moneda }})</span><b class="a-favor">{{ t.pendiente | dinero }}</b></div>
+            } @empty {
+              <div><span class="tenue">Ganado</span><b>{{ 0 | dinero }}</b></div>
+            }
+          </div>
         </div>
       }
     }
@@ -180,6 +211,13 @@ interface Datos {
     .pagos li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--color-border); }
     .pagos small { display: block; color: var(--color-text-muted); }
     .importe { font-variant-numeric: tabular-nums; }
+    .referidos { margin-top: 1rem; }
+    .referidos h2 { display: flex; align-items: center; gap: 0.4rem; }
+    .enlace-ref { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .enlace-ref input { flex: 1 1 16rem; min-width: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; }
+    .cifras-ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .cifras-ref div { display: grid; gap: 0.15rem; padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+    .cifras-ref b { font-size: 1.2rem; }
     .importe a { display: inline-block; padding: 0.35rem 0 0.35rem 0.5rem; }
   `,
 })
@@ -198,6 +236,17 @@ export class Suscripcion implements OnInit, OnDestroy {
   /** Cómo volvió de la página de pago (?pago=enviado o cancelado). */
   private readonly vuelta = signal<string | null>(null);
   private reloj?: ReturnType<typeof setTimeout>;
+
+  copiar(texto: string): void {
+    navigator.clipboard?.writeText(texto).then(
+      () => this.avisos.ok('Enlace copiado.'),
+      () => this.avisos.fallo('No se pudo copiar: selecciónalo y cópialo a mano.'),
+    );
+  }
+
+  compartirWhatsapp(enlace: string): string {
+    return 'https://wa.me/?text=' + encodeURIComponent(`Te recomiendo RepaPOS para administrar tu taller (reparaciones, ventas, inventario y caja). Regístrate con mi enlace y pruébalo gratis: ${enlace}`);
+  }
   private intentos = 0;
 
   readonly regreso = computed(() => {

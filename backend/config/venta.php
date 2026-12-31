@@ -4,6 +4,8 @@
 return [
     'producto' => env('VENTA_PRODUCTO', 'RepaPOS'),
     'dias_prueba' => (int) env('VENTA_DIAS_PRUEBA', 15),
+    // porcentaje de cada pago del taller recomendado que gana quien lo recomendó (se cambia en el panel)
+    'comision_referidos' => (float) env('VENTA_COMISION_REFERIDOS', 20),
     'precio_mensual' => (float) env('VENTA_PRECIO_MENSUAL', 99),
     'precio_anual' => (float) env('VENTA_PRECIO_ANUAL', 999),
     // Para quien paga desde fuera de México; en 0 no se muestra

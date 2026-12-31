@@ -1,4 +1,3 @@
-import { QuienRecomendo, Recomendacion, SIN_RECOMENDACION } from '../../shared/quien-recomendo';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -134,7 +133,7 @@ function estimadoPorDefecto(): string {
 @Component({
   selector: 'app-reparacion-form',
   standalone: true,
-  imports: [AppIcono, ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb, ErroresCampo, QuienRecomendo],
+  imports: [AppIcono, ReactiveFormsModule, RouterLink, PatronDesbloqueo, ZonaFotos, DetectarUsb, ErroresCampo],
   templateUrl: './reparacion-form.html',
   styleUrl: './reparacion-form.scss',
 })
@@ -190,8 +189,6 @@ export class ReparacionForm implements OnInit {
   readonly resumenEdicion = signal<{ cliente: string; telefono: string; equipo: string; imei: string } | null>(null);
 
   readonly modoCliente = signal<'registrado' | 'nuevo'>('registrado');
-  /** Quién recomendó al cliente nuevo. */
-  readonly recomendo = signal<Recomendacion>({ ...SIN_RECOMENDACION });
   readonly modoEquipo = signal<'previo' | 'nuevo'>('previo');
   readonly bloqueoAbierto = signal(seccionesAbiertas().includes('bloqueo'));
   readonly fisicoAbierto = signal(seccionesAbiertas().includes('fisico'));
@@ -773,7 +770,7 @@ export class ReparacionForm implements OnInit {
 
     const payload: Record<string, unknown> = { ...base, numero_orden: v.numero_orden };
     if (this.modoCliente() === 'registrado') payload['cliente_id'] = v.cliente_id;
-    else payload['cliente_nuevo'] = { ...v.cliente_nuevo, referido_por_id: this.recomendo().referido_por_id, referido_por_nombre: this.recomendo().referido_por_nombre };
+    else payload['cliente_nuevo'] = v.cliente_nuevo;
     if (this.modoEquipo() === 'previo') payload['equipo_id'] = v.equipo_id;
     else payload['equipo_nuevo'] = v.equipo_nuevo;
     if (v.otros.length) {
@@ -843,7 +840,6 @@ export class ReparacionForm implements OnInit {
       visible_cliente: true,
       visibilidad: SECCIONES_VISIBLES.map((s) => s.clave),
     });
-    this.recomendo.set({ ...SIN_RECOMENDACION });
     this.otros.clear();
     this.estadoFisico.set({});
     this.revision.set({});
