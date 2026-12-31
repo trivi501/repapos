@@ -80,6 +80,8 @@ En producción se descarga en **https://repapos.tech/descargas/RepaPOS.apk**.
   - Lee QR, EAN, UPC, Code 128/39/93, ITF y Data Matrix en el aparato: no necesita internet ni servicios de Google.
   - En la venta sigue abierto y agrega uno tras otro. Desde Inicio, Inventario o Reparaciones abre el producto, la reparación del ticket (QR) o la del IMEI.
   - Pide el permiso de la cámara. Como la app ya lo declara, tomar fotos también lo necesita.
+- **Etiquetas** (desde la 2.13): botón en la ficha del producto. Abre la pantalla web de etiquetas (QR o código de barras, código escrito, nombre
+  corto, variante y precio) con ese producto ya elegido, y se imprime con las impresoras de Android. Necesita internet.
 - **Imagen del producto** (desde la 2.8): en alta y edición, con la cámara o de la galería. Se ve en la lista, la ficha y al vender.
   Pide internet, igual que editar, y **necesita el servidor actualizado con su migración** (`2026_12_29_000002_imagen_de_productos`).
 - **Ficha del producto**:
@@ -185,7 +187,7 @@ En otra máquina, define `JAVA_HOME` y `ANDROID_HOME`.
 
 1. Si cambias algo, sube la versión en `app/build.gradle`: `versionCode` +1 y un `versionName` nuevo, y escribe qué trae en `novedades.txt`. Android
    no instala una APK con el mismo `versionCode`, o uno menor, encima de la que ya tiene. La versión actual es
-   **2.12 (código 14)**.
+   **2.13 (código 15)**.
 2. Doble clic en `app-android\compilar.bat`, o en PowerShell:
 
    ```powershell
@@ -279,5 +281,5 @@ Para cambiar el servidor, edita `SERVIDOR` en `Api.java` (pantallas nativas) e `
    app no está en Play Store.
 4. Abre **RepaPOS** y entra con tu usuario o correo y contraseña de repapos.tech. La sesión se queda guardada.
 
-Para **actualizar** (por ejemplo, de la 2.11 a la 2.12; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
+Para **actualizar** (por ejemplo, de la 2.12 a la 2.13; de la 2.6 a la 2.7 hay que desinstalar antes, ver Firma), instala la APK nueva encima, sin desinstalar. Desde la 1.0, la 2.x pide
 entrar una vez, porque la sesión nativa es nueva.

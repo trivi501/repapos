@@ -105,6 +105,7 @@ class PProducto extends Pantalla {
         Ui.dato(app, precios, "Mínimo", minimo > 0 ? minimo + " piezas" : "Sin mínimo");
         Ui.dato(app, precios, "Código", Ui.s(producto, "codigo"));
         cuerpo.addView(precios);
+        cuerpo.addView(Ui.boton(app, "🏷 Etiqueta con QR o código de barras", Ui.SECUNDARIO, v -> app.abrirWeb("/inventario/etiquetas?ids=" + id)));
 
         if (Sesion.puede(app, "inventario.movimiento")) {
             cuerpo.addView(Ui.filaBotones(app,

@@ -1,5 +1,5 @@
 {
-    "codigo":  14,
-    "nombre":  "2.12",
-    "novedades":  "Escáner con la cámara: lee códigos de barras y QR, también sin internet.\nEn la venta agrega productos uno tras otro; en Inventario abre el producto o lo da de alta.\nEl QR del ticket abre su reparación, y el IMEI se puede escanear al recibir un equipo."
+    "codigo":  15,
+    "nombre":  "2.13",
+    "novedades":  "Etiquetas con QR o código de barras: abre un producto y toca \"Etiqueta\".\nCada etiqueta lleva el código escrito, nombre corto, variante (color, 20W…) y precio.\nSe leen con el escáner de la app."
 }

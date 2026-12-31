@@ -1,3 +1,3 @@
-Escáner con la cámara: lee códigos de barras y QR, también sin internet.
-En la venta agrega productos uno tras otro; en Inventario abre el producto o lo da de alta.
-El QR del ticket abre su reparación, y el IMEI se puede escanear al recibir un equipo.
+Etiquetas con QR o código de barras: abre un producto y toca "Etiqueta".
+Cada etiqueta lleva el código escrito, nombre corto, variante (color, 20W…) y precio.
+Se leen con el escáner de la app.
