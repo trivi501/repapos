@@ -22,6 +22,19 @@ export class FotoService {
     );
   }
 
+  /** Foto directo a una orden ya guardada (desde el detalle de la reparación). */
+  subirAOrden(archivo: File, categoria: CategoriaFoto, ordenId: number) {
+    return from(comprimirImagen(archivo)).pipe(
+      switchMap((comprimido) => {
+        const datos = new FormData();
+        datos.append('archivo', comprimido);
+        datos.append('categoria', categoria);
+        datos.append('orden_id', String(ordenId));
+        return this.http.post<FotoOrden>(this.baseUrl, datos);
+      }),
+    );
+  }
+
   listarLote(lote: string) {
     return this.http.get<FotoOrden[]>(this.baseUrl, { params: new HttpParams().set('lote', lote) });
   }

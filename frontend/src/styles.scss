@@ -2591,3 +2591,43 @@ a.cifra {
   }
 }
 
+
+/* ---- fotos de la reparación (detalle): elegir de qué son y subir */
+.subir-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.85rem;
+
+  label.btn {
+    cursor: pointer;
+  }
+}
+
+.foto-orden {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+
+  small {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .quitar-foto {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+}

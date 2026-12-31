@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { PersonalizacionService } from '../../core/services/personalizacion.service';
-import { OrdenReparacion, ProductoRefaccion, REVISION_ORDEN, RefaccionOrden, estadosPara } from '../../core/models/taller.model';
+import { CategoriaFoto, OrdenReparacion, ProductoRefaccion, REVISION_ORDEN, RefaccionOrden, estadosPara } from '../../core/models/taller.model';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AvisosService, AvisoWhatsapp } from '../../core/services/avisos.service';
@@ -13,6 +13,7 @@ import { DineroPipe, Estatus, FechaPipe, PatronVista, dinero, fecha } from '../.
 import { metodoTexto } from '../ventas/ventas';
 import { MOTIVOS_NO_QUEDO } from '../../shared/motivos-no-quedo';
 import { DialogoService } from '../../core/services/dialogo.service';
+import { FotoService } from '../../core/services/foto.service';
 import { AppIcono } from '../../shared/icono';
 import { DondeHay } from '../../shared/donde-hay/donde-hay';
 
@@ -102,6 +103,55 @@ export class ReparacionDetalle implements OnInit {
         this.avisos.ok(r.message);
         this.api.get<Ficha>(`ordenes/${x.id}`).subscribe({ next: (o) => this.mostrar(o) });
       },
+      error: (e: HttpErrorResponse) => this.avisos.fallo(e),
+    });
+  }
+
+  // ---- fotos de la reparación: se suben directo a la orden guardada
+  private readonly fotoService = inject(FotoService);
+  readonly categoriasFoto: { valor: CategoriaFoto; texto: string }[] = [
+    { valor: 'antes', texto: 'Antes' },
+    { valor: 'proceso', texto: 'Proceso' },
+    { valor: 'despues', texto: 'Después' },
+  ];
+  readonly categoriaFoto = signal<CategoriaFoto>('proceso');
+  readonly subiendoFotos = signal(0);
+
+  textoCategoria(c: CategoriaFoto): string {
+    return this.categoriasFoto.find((x) => x.valor === c)?.texto ?? c;
+  }
+
+  /** De qué son las fotos según cómo va la reparación (se puede cambiar). */
+  private categoriaSugerida(x: Ficha): CategoriaFoto {
+    if (x.entregado || ['reparado', 'no_quedo', 'rechazado', 'cancelado'].includes(x.estado)) return 'despues';
+    return x.estado === 'recibido' ? 'antes' : 'proceso';
+  }
+
+  subirFotos(x: Ficha, e: Event): void {
+    const campo = e.target as HTMLInputElement;
+    const archivos = [...(campo.files ?? [])].filter((a) => a.type.startsWith('image/') || /\.(heic|heif)$/i.test(a.name));
+    campo.value = '';
+    let pendientes = archivos.length;
+    for (const archivo of archivos) {
+      this.subiendoFotos.update((n) => n + 1);
+      this.fotoService.subirAOrden(archivo, this.categoriaFoto(), x.id).subscribe({
+        next: (f) => this.o.update((o) => (o && o.id === x.id ? { ...o, fotos: [...(o.fotos ?? []), f] } : o)),
+        error: (err: HttpErrorResponse) => {
+          this.subiendoFotos.update((n) => n - 1);
+          this.avisos.fallo(err.error?.errors?.archivo?.[0] ?? `No se pudo subir ${archivo.name}.`);
+        },
+        complete: () => {
+          this.subiendoFotos.update((n) => n - 1);
+          if (--pendientes === 0) this.avisos.ok(archivos.length === 1 ? 'Foto agregada.' : `${archivos.length} fotos agregadas.`);
+        },
+      });
+    }
+  }
+
+  async quitarFoto(x: Ficha, id: number): Promise<void> {
+    if (!(await this.dialogo.confirmar('¿Eliminar esta foto de la reparación? No se puede deshacer.'))) return;
+    this.fotoService.eliminar(id).subscribe({
+      next: () => this.o.update((o) => (o && o.id === x.id ? { ...o, fotos: (o.fotos ?? []).filter((f) => f.id !== id) } : o)),
       error: (e: HttpErrorResponse) => this.avisos.fallo(e),
     });
   }
@@ -207,6 +257,7 @@ export class ReparacionDetalle implements OnInit {
     this.montoGrupo = saldoGrupo > 0 ? Math.round(saldoGrupo * 100) / 100 : null;
     this.pidiendoMotivo.set(null);
     this.motivo = '';
+    this.categoriaFoto.set(this.categoriaSugerida(o));
     this.o.set(o);
   }
 

@@ -226,17 +226,6 @@
         </div>
       }
 
-      @if (x.fotos?.length) {
-        <div class="card contenido">
-          <h2>Fotografías</h2>
-          <div class="galeria-publica">
-            @for (f of x.fotos; track f.id) {
-              <a [href]="f.url" target="_blank" rel="noopener"><img [src]="f.url" [alt]="'Foto ' + f.categoria" loading="lazy" /></a>
-            }
-          </div>
-        </div>
-      }
-
       <div class="card tabla-scroll">
         <div class="titulo-tarjeta"><h2>Cobros</h2></div>
         <table>
@@ -351,6 +340,44 @@
           </div>
           @if (x.costo_refaccion == null && x.costo_mano_obra == null && x.costo_mano_externa == null) {
             <p class="ayuda">Agrega las refacciones arriba y captura la mano de obra (y la externa, si la mandaste fuera) en Editar para ver la ganancia real.</p>
+          }
+        </div>
+      }
+
+      @if (x.fotos?.length || auth.tienePermiso('ordenes.editar')) {
+        <div class="card contenido">
+          <div class="titulo-tarjeta sin-margen">
+            <h2>Fotografías</h2>
+            @if (subiendoFotos()) { <small class="tenue">Subiendo {{ subiendoFotos() }}…</small> }
+          </div>
+          @if (auth.tienePermiso('ordenes.editar')) {
+            <div class="subir-fotos">
+              <div class="segmentado" role="group" aria-label="De qué son las fotos">
+                @for (c of categoriasFoto; track c.valor) {
+                  <button type="button" [class.activo]="categoriaFoto() === c.valor" (click)="categoriaFoto.set(c.valor)">{{ c.texto }}</button>
+                }
+              </div>
+              <!-- en el celular abre la cámara o la galería; en la computadora, los archivos -->
+              <label class="btn btn-primary">
+                <app-icono n="camera" /> Subir fotos
+                <input type="file" accept="image/*" multiple hidden (change)="subirFotos(x, $event)" />
+              </label>
+            </div>
+          }
+          @if (x.fotos?.length) {
+            <div class="galeria-publica">
+              @for (f of x.fotos; track f.id) {
+                <div class="foto-orden">
+                  <a [href]="f.url" target="_blank" rel="noopener"><img [src]="f.url" [alt]="'Foto ' + f.categoria" loading="lazy" /></a>
+                  <small>{{ textoCategoria(f.categoria) }}</small>
+                  @if (auth.tienePermiso('ordenes.editar')) {
+                    <button type="button" class="quitar-foto" (click)="quitarFoto(x, f.id)" aria-label="Eliminar foto">×</button>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="ayuda">Todavía no hay fotos de esta reparación.</p>
           }
         </div>
       }
