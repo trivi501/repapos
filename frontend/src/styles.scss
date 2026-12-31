@@ -2089,6 +2089,19 @@ app-grafica-barras {
     }
   }
 
+  /*
+   * En tarjetas no hay nada que desplazar a lo ancho. Safari del iPhone, con el contenedor desplazable
+   * y las etiquetas recortadas (clip-path) dentro, dejaba de dibujar las tarjetas al bajar: solo se veía la etiqueta.
+   */
+  .tabla-scroll:has(> table.tabla-tarjetas) {
+    overflow: visible;
+  }
+
+  .tabla-tarjetas tr {
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+  }
+
   /* tablas marcadas con tablaTarjetas: cada renglón es una tarjeta "etiqueta: valor" */
   .tabla-scroll table.tabla-tarjetas,
   .tabla-tarjetas {
